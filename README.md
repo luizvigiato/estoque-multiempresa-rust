@@ -58,16 +58,38 @@ cargo test --workspace
 
 Fora do escopo: emissão de NF-e/SEFAZ, financeiro, pedidos de compra/venda.
 
-© Luiz Vigiato. Todos os direitos reservados. O código é público apenas para avaliação.
+## App desktop
 
-## App desktop: traduções
+Cliente desktop em [Slint](https://slint.dev) (`crates/app`). Com a API no ar:
 
-Textos do app usam `@tr()` (fonte em pt-BR). Para regenerar o modelo e atualizar os catálogos:
+```sh
+cargo run -p app
+```
+
+No Linux, a compilação exige bibliotecas de sistema:
+
+- Debian/Ubuntu: `sudo apt-get install libfontconfig1-dev libxkbcommon-dev libwayland-dev`
+- Arch/Manjaro: `sudo pacman -S fontconfig libxkbcommon wayland`
+
+Na primeira execução o app pergunta o endereço do servidor (padrão `http://localhost:8080`). Para trocá-lo depois, use "Configurar servidor" na tela de login. A configuração (servidor e tema) fica em:
+
+- Linux: `~/.config/estoque-app/config.json`
+- Windows: `%APPDATA%\estoque\estoque-app\config\config.json`
+- macOS: `~/Library/Application Support/br.estoque.estoque-app/config.json`
+
+### Traduções
+
+Os textos usam `@tr()` (fonte em pt-BR) e há um catálogo em inglês. Para regenerar o modelo `.pot` a partir das telas:
 
 ```sh
 cargo install slint-tr-extractor
 slint-tr-extractor $(find crates/app/ui -name "*.slint" | sort) -o crates/app/lang/estoque.pot
 ```
 
-Catálogos em `crates/app/lang/<idioma>/LC_MESSAGES/app.po` (embutidos no binário pelo `build.rs`).
-Em Linux, compilar o app exige `libfontconfig1-dev libxkbcommon-dev libwayland-dev`.
+Para adicionar um idioma, copie o `.pot` para `crates/app/lang/<idioma>/LC_MESSAGES/app.po`, preencha os `msgstr` e ajuste o cabeçalho `Language`. Os catálogos são embutidos no binário pelo `build.rs`; um teste confere que o catálogo `en` cobre todo o `.pot`.
+
+### Capturas de tela
+
+As capturas de tela serão adicionadas aqui.
+
+© Luiz Vigiato. Todos os direitos reservados. O código é público apenas para avaliação.

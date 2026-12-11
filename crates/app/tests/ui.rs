@@ -96,3 +96,105 @@ fn rotulo_acao_e_entidade_traduzem_codigos_da_api() {
     // Codigo desconhecido (API mais nova): mostra o codigo cru.
     assert_eq!(g.invoke_rotulo_acao("nova_acao".into()), "nova_acao");
 }
+
+const FALLBACK: &str = "Erro inesperado.";
+
+fn chave(c: dominio::erros::CodigoErro) -> String {
+    serde_json::to_value(c)
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[test]
+fn todas_mensagens_de_erro_cobertas() {
+    use dominio::erros::CodigoErro::*;
+    let j = janela();
+    let m = j.global::<app::Mensagens>();
+    let mut erros: Vec<String> = [
+        NaoAutenticado,
+        CredenciaisInvalidas,
+        UsuarioBloqueado,
+        PermissaoNegada,
+        FilialSemAcesso,
+        NaoEncontrado,
+        MetodoNaoPermitido,
+        Conflito,
+        DadosInvalidos,
+        Interno,
+    ]
+    .map(chave)
+    .into();
+    erros.extend(
+        [
+            "REDE",
+            "INESPERADO",
+            "URL_INVALIDA",
+            "PERFIL_EM_USO",
+            "FALHA_AO_SALVAR",
+        ]
+        .map(String::from),
+    );
+    for k in &erros {
+        let t = m.invoke_erro(k.as_str().into());
+        assert!(!t.is_empty() && t != FALLBACK, "erro sem mensagem: {k}");
+    }
+    for k in [
+        "CONEXAO_OK",
+        "CONFIG_SALVA",
+        "SALVO",
+        "EXCLUIDO",
+        "FILIAL_ATIVA_TROCADA",
+    ] {
+        let t = m.invoke_texto(k.into());
+        assert!(!t.is_empty() && t != FALLBACK, "aviso sem mensagem: {k}");
+    }
+    for k in [
+        "SENHA_CURTA",
+        "FILIAL_INATIVA",
+        "DATA_INVALIDA",
+        "PERIODO_INVALIDO",
+    ] {
+        let t = m.invoke_campo(k.into());
+        assert!(!t.is_empty() && t != FALLBACK, "campo sem mensagem: {k}");
+    }
+    assert_eq!(m.invoke_erro("QUALQUER".into()), FALLBACK);
+}
+
+/// Pares (msgctxt, msgid) com o msgstr de um arquivo .po/.pot (aspas simples, sem multilinha).
+fn pares(txt: &str) -> Vec<(String, String, String)> {
+    let valor = |l: &str, p: &str| {
+        l.strip_prefix(p)
+            .map(|r| r.trim().trim_matches('"').to_owned())
+    };
+    let (mut ctx, mut id, mut out) = (String::new(), None::<String>, vec![]);
+    for l in txt.lines() {
+        if let Some(v) = valor(l, "msgctxt ") {
+            ctx = v;
+        } else if let Some(v) = valor(l, "msgid ") {
+            id = Some(v);
+        } else if let Some(v) = valor(l, "msgstr ") {
+            if let Some(i) = id.take().filter(|i| !i.is_empty()) {
+                out.push((std::mem::take(&mut ctx), i, v));
+            }
+            ctx.clear();
+        }
+    }
+    out
+}
+
+#[test]
+fn catalogo_en_cobre_todo_o_pot() {
+    let base = concat!(env!("CARGO_MANIFEST_DIR"), "/lang/");
+    let pot = pares(&std::fs::read_to_string(format!("{base}estoque.pot")).unwrap());
+    let en = pares(&std::fs::read_to_string(format!("{base}en/LC_MESSAGES/app.po")).unwrap());
+    assert!(pot.len() > 10);
+    for (c, i, _) in &pot {
+        let t = en.iter().find(|(c2, i2, _)| c2 == c && i2 == i);
+        assert!(
+            t.is_some_and(|(_, _, s)| !s.is_empty()),
+            "sem traducao en: [{c}] {i}"
+        );
+    }
+}
