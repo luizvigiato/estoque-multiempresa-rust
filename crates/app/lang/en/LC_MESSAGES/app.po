@@ -1,0 +1,83 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"POT-Creation-Date: 2026-12-11 19:51+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: crates/app/ui/app.slint:5 crates/app/ui/app.slint:10
+msgctxt "AppWindow"
+msgid "Estoque"
+msgstr "Inventory"
+
+#: crates/app/ui/tema.slint:16
+msgctxt "Mensagens"
+msgid "Sessão expirada. Entre novamente."
+msgstr "Session expired. Please sign in again."
+
+#: crates/app/ui/tema.slint:17
+msgctxt "Mensagens"
+msgid "E-mail ou senha incorretos."
+msgstr "Incorrect e-mail or password."
+
+#: crates/app/ui/tema.slint:18
+msgctxt "Mensagens"
+msgid "Usuário bloqueado. Procure o administrador."
+msgstr "User blocked. Contact the administrator."
+
+#: crates/app/ui/tema.slint:19
+msgctxt "Mensagens"
+msgid "Você não tem permissão para esta ação."
+msgstr "You do not have permission for this action."
+
+#: crates/app/ui/tema.slint:20
+msgctxt "Mensagens"
+msgid "Você não tem acesso a esta filial."
+msgstr "You do not have access to this branch."
+
+#: crates/app/ui/tema.slint:21
+msgctxt "Mensagens"
+msgid "Registro não encontrado."
+msgstr "Record not found."
+
+#: crates/app/ui/tema.slint:22
+msgctxt "Mensagens"
+msgid "Operação não permitida."
+msgstr "Operation not allowed."
+
+#: crates/app/ui/tema.slint:23
+msgctxt "Mensagens"
+msgid "Já existe um registro com estes dados."
+msgstr "A record with this data already exists."
+
+#: crates/app/ui/tema.slint:24
+msgctxt "Mensagens"
+msgid "Dados inválidos. Revise os campos."
+msgstr "Invalid data. Please review the fields."
+
+#: crates/app/ui/tema.slint:25
+msgctxt "Mensagens"
+msgid "Erro interno do servidor. Tente novamente."
+msgstr "Internal server error. Please try again."
+
+#: crates/app/ui/tema.slint:26
+msgctxt "Mensagens"
+msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
+msgstr "Could not connect to the server. Check the address and network."
+
+#: crates/app/ui/tema.slint:27
+msgctxt "Mensagens"
+msgid "Ocorreu um erro inesperado."
+msgstr "An unexpected error occurred."
+
+#: crates/app/ui/tema.slint:28
+msgctxt "Mensagens"
+msgid "Erro inesperado."
+msgstr "Unexpected error."

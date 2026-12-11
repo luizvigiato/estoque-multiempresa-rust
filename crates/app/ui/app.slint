@@ -1,0 +1,14 @@
+import { Tema } from "tema.slint";
+export { Tema, Mensagens } from "tema.slint";
+
+export component AppWindow inherits Window {
+    title: @tr("Estoque");
+    min-width: 800px;
+    min-height: 600px;
+    background: Tema.fundo;
+    Text {
+        text: @tr("Estoque");
+        color: Tema.texto;
+        font-size: 24px;
+    }
+}

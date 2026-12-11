@@ -59,3 +59,15 @@ cargo test --workspace
 Fora do escopo: emissão de NF-e/SEFAZ, financeiro, pedidos de compra/venda.
 
 © Luiz Vigiato. Todos os direitos reservados. O código é público apenas para avaliação.
+
+## App desktop: traduções
+
+Textos do app usam `@tr()` (fonte em pt-BR). Para regenerar o modelo e atualizar os catálogos:
+
+```sh
+cargo install slint-tr-extractor
+slint-tr-extractor crates/app/ui/*.slint -o crates/app/lang/estoque.pot
+```
+
+Catálogos em `crates/app/lang/<idioma>/LC_MESSAGES/app.po` (embutidos no binário pelo `build.rs`).
+Em Linux, compilar o app exige `libfontconfig1-dev libxkbcommon-dev libwayland-dev`.

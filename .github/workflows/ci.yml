@@ -30,6 +30,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Dependencias de sistema do app (Slint)
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev
       - name: Inicializar banco
         run: psql -h localhost -U postgres -f docker/postgres/init.sql
       - run: cargo fmt --check

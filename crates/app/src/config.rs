@@ -1,0 +1,84 @@
+//! Configuracao persistida do app (somente `url_api` e `tema`; nunca o token).
+use directories::ProjectDirs;
+use serde::{Deserialize, Serialize};
+use std::{io, path::Path, path::PathBuf};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Tema {
+    Claro,
+    Escuro,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Config {
+    pub url_api: String,
+    pub tema: Tema,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            url_api: "http://localhost:8080".into(),
+            tema: Tema::Claro,
+        }
+    }
+}
+
+impl Config {
+    #[must_use]
+    pub fn carregar_de(caminho: &Path) -> Config {
+        std::fs::read_to_string(caminho)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn salvar_em(&self, caminho: &Path) -> io::Result<()> {
+        if let Some(pai) = caminho.parent() {
+            std::fs::create_dir_all(pai)?;
+        }
+        std::fs::write(caminho, serde_json::to_string_pretty(self)?)
+    }
+
+    #[must_use]
+    pub fn caminho_padrao() -> PathBuf {
+        ProjectDirs::from("br", "estoque", "estoque-app").map_or_else(
+            || PathBuf::from("config.json"),
+            |d| d.config_dir().join("config.json"),
+        )
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn config_ausente_usa_padrao() {
+        let d = tempfile::tempdir().unwrap();
+        let c = Config::carregar_de(&d.path().join("nao-existe.json"));
+        assert_eq!(c, Config::default());
+        assert_eq!(c.url_api, "http://localhost:8080");
+        assert_eq!(c.tema, Tema::Claro);
+    }
+
+    #[test]
+    fn config_corrompida_usa_padrao() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("config.json");
+        std::fs::write(&p, "{lixo").unwrap();
+        assert_eq!(Config::carregar_de(&p), Config::default());
+    }
+
+    #[test]
+    fn salvar_e_carregar_ida_e_volta() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("sub/config.json");
+        let c = Config {
+            url_api: "https://api.exemplo.com".into(),
+            tema: Tema::Escuro,
+        };
+        c.salvar_em(&p).unwrap();
+        assert_eq!(Config::carregar_de(&p), c);
+    }
+}

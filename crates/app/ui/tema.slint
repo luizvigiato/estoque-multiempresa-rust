@@ -1,0 +1,30 @@
+export global Tema {
+    in-out property <bool> escuro: false;
+    out property <color> fundo: escuro ? #12161C : #F6F7F9;
+    out property <color> superficie: escuro ? #1A2029 : #FFFFFF;
+    out property <color> borda: escuro ? #2A323D : #E3E6EB;
+    out property <color> texto: escuro ? #E6EAF0 : #1C2430;
+    out property <color> texto-suave: escuro ? #9AA5B4 : #5B6675;
+    out property <color> primaria: escuro ? #5B8DF0 : #2F6FEB;
+    out property <color> primaria-texto: escuro ? #0B0F14 : #FFFFFF;
+    out property <color> perigo: escuro ? #E5655E : #C7362F;
+    out property <color> sucesso: escuro ? #3DB57D : #1E8E5A;
+}
+
+export global Mensagens {
+    pure public function erro(codigo: string) -> string {
+        if codigo == "NAO_AUTENTICADO" { return @tr("Sessão expirada. Entre novamente."); }
+        if codigo == "CREDENCIAIS_INVALIDAS" { return @tr("E-mail ou senha incorretos."); }
+        if codigo == "USUARIO_BLOQUEADO" { return @tr("Usuário bloqueado. Procure o administrador."); }
+        if codigo == "PERMISSAO_NEGADA" { return @tr("Você não tem permissão para esta ação."); }
+        if codigo == "FILIAL_SEM_ACESSO" { return @tr("Você não tem acesso a esta filial."); }
+        if codigo == "NAO_ENCONTRADO" { return @tr("Registro não encontrado."); }
+        if codigo == "METODO_NAO_PERMITIDO" { return @tr("Operação não permitida."); }
+        if codigo == "CONFLITO" { return @tr("Já existe um registro com estes dados."); }
+        if codigo == "DADOS_INVALIDOS" { return @tr("Dados inválidos. Revise os campos."); }
+        if codigo == "INTERNO" { return @tr("Erro interno do servidor. Tente novamente."); }
+        if codigo == "REDE" { return @tr("Não foi possível conectar ao servidor. Verifique o endereço e a rede."); }
+        if codigo == "INESPERADO" { return @tr("Ocorreu um erro inesperado."); }
+        @tr("Erro inesperado.")
+    }
+}
