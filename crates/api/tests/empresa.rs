@@ -184,3 +184,23 @@ async fn put_empresa_audita_antes_depois(pool: PgPool) {
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(v["campo"], "regime_tributario");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn empresa_editar_so_na_filial_403(pool: PgPool) {
+    let (empresa, matriz) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(
+        &pool,
+        empresa,
+        "a@x.com",
+        SENHA,
+        &["empresa.editar"],
+        Some(matriz),
+    )
+    .await;
+    let a = app(Estado { pool });
+    let t = login(&a, "a@x.com", SENHA).await;
+    let (_, v) = chamar(&a, Method::GET, "/empresa", Some(&t), Some(matriz), None).await;
+    let (s, v2) = chamar(&a, Method::PUT, "/empresa", Some(&t), Some(matriz), Some(v)).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{v2}");
+    assert_eq!(v2["codigo"], "PERMISSAO_NEGADA");
+}

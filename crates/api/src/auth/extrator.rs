@@ -21,6 +21,8 @@ pub struct Autenticado {
     pub sessao_id: Uuid,
     pub filial_ativa: Option<Uuid>,
     pub permissoes: HashSet<Permissao>,
+    /// So atribuicoes com escopo "todas as filiais".
+    pub permissoes_globais: HashSet<Permissao>,
 }
 
 impl Autenticado {
@@ -28,6 +30,20 @@ impl Autenticado {
     /// `PermissaoNegada` se a permissao nao esta no conjunto efetivo.
     pub fn exigir(&self, p: Permissao) -> Result<(), ErroApi> {
         if self.permissoes.contains(&p) {
+            Ok(())
+        } else {
+            Err(ErroApi::novo(CodigoErro::PermissaoNegada))
+        }
+    }
+}
+
+impl Autenticado {
+    /// Permissao de nivel empresa: exige atribuicao global, nao so da filial ativa.
+    ///
+    /// # Errors
+    /// `PermissaoNegada` se nao houver atribuicao global.
+    pub fn exigir_global(&self, p: Permissao) -> Result<(), ErroApi> {
+        if self.permissoes_globais.contains(&p) {
             Ok(())
         } else {
             Err(ErroApi::novo(CodigoErro::PermissaoNegada))
@@ -100,6 +116,7 @@ impl FromRequestParts<Estado> for Autenticado {
             sessao_id,
             filial_ativa,
             permissoes: permissoes_efetivas(&atribuicoes, filial_ativa),
+            permissoes_globais: permissoes_efetivas(&atribuicoes, None),
         })
     }
 }

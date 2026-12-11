@@ -68,14 +68,14 @@ pub async fn criar(
     auth: Autenticado,
     Json(e): Json<FilialEntrada>,
 ) -> Result<(StatusCode, axum::Json<FilialSaida>), ErroApi> {
-    auth.exigir(Permissao::EmpresaEditar)?;
+    auth.exigir_global(Permissao::EmpresaEditar)?;
     let cnpj_invalido = || ErroApi::com_campo(CodigoErro::DadosInvalidos, "cnpj");
     let cnpj = Cnpj::parse(&e.cnpj).map_err(|_| cnpj_invalido())?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let cnpj_matriz: String = sqlx::query_scalar("SELECT cnpj FROM filial WHERE matriz")
         .fetch_one(&mut *tx)
         .await?;
-    if cnpj_matriz[..8] != *cnpj.raiz() {
+    if cnpj_matriz.get(..8) != Some(cnpj.raiz()) {
         return Err(cnpj_invalido());
     }
     let l: Linha = sqlx::query_as(&format!(
@@ -123,7 +123,7 @@ pub async fn atualizar(
     Path(id): Path<Uuid>,
     Json(e): Json<FilialAtualizacao>,
 ) -> Result<axum::Json<FilialSaida>, ErroApi> {
-    auth.exigir(Permissao::EmpresaEditar)?;
+    auth.exigir_global(Permissao::EmpresaEditar)?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let antes: Linha = sqlx::query_as(&format!(
         "SELECT {COLUNAS} FROM filial WHERE id = $1 FOR UPDATE"

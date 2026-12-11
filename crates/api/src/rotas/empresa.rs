@@ -75,7 +75,7 @@ pub async fn atualizar(
     auth: Autenticado,
     Json(e): Json<EmpresaEntrada>,
 ) -> Result<axum::Json<EmpresaSaida>, ErroApi> {
-    auth.exigir(Permissao::EmpresaEditar)?;
+    auth.exigir_global(Permissao::EmpresaEditar)?;
     if !["simples", "presumido", "real"].contains(&e.regime_tributario.as_str()) {
         return Err(ErroApi::com_campo(
             CodigoErro::DadosInvalidos,
