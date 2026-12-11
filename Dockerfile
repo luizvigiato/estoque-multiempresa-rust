@@ -1,7 +1,7 @@
 FROM rust:1.99 AS builder
 WORKDIR /w
 COPY . .
-RUN cargo build --release -p api -p cli
+RUN cargo build --release --locked -p api -p cli
 
 FROM debian:trixie-slim
 RUN useradd --system --uid 10001 estoque

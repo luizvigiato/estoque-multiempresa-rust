@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main, master]
   pull_request:
 
 env:
@@ -31,10 +32,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Inicializar banco
         run: psql -h localhost -U postgres -f docker/postgres/init.sql
-      - name: Instalar sqlx-cli
-        run: cargo install sqlx-cli --no-default-features --features postgres
-      - name: Migrations
-        run: sqlx migrate run --source crates/api/migrations
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo test --workspace --locked

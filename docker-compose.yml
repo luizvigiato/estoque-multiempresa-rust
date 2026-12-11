@@ -19,7 +19,8 @@ services:
     image: estoque-api
     command: ["estoque-cli", "migrate"]
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/estoque
+      # Dono do banco (nao superusuario): migrations e estoque-cli criar-empresa.
+      DATABASE_URL: postgres://estoque_owner:dev_owner@postgres:5432/estoque
     depends_on:
       postgres:
         condition: service_healthy
