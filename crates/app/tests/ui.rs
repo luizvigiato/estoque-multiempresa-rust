@@ -1,4 +1,6 @@
 //! Smoke da UI sem display (`i-slint-backend-testing`).
+mod comum;
+
 use app::{AppWindow, Tela, Tema, config::Config, telas::shell};
 use slint::ComponentHandle;
 use std::path::PathBuf;
@@ -12,7 +14,7 @@ fn caminho_tmp() -> (tempfile::TempDir, PathBuf) {
 
 fn janela() -> AppWindow {
     i_slint_backend_testing::init_no_event_loop();
-    AppWindow::new().unwrap()
+    comum::nova_janela()
 }
 
 #[test]
@@ -109,7 +111,13 @@ fn chave(c: dominio::erros::CodigoErro) -> String {
 
 #[test]
 fn todas_mensagens_de_erro_cobertas() {
-    use dominio::erros::CodigoErro::*;
+    use dominio::erros::CodigoErro::{self, *};
+    // Exaustivo: uma variante nova quebra a compilacao ate entrar na lista abaixo.
+    let _ = |c: CodigoErro| match c {
+        NaoAutenticado | CredenciaisInvalidas | UsuarioBloqueado | PermissaoNegada
+        | FilialSemAcesso | NaoEncontrado | MetodoNaoPermitido | Conflito | DadosInvalidos
+        | Interno => (),
+    };
     let j = janela();
     let m = j.global::<app::Mensagens>();
     let mut erros: Vec<String> = [
@@ -162,23 +170,41 @@ fn todas_mensagens_de_erro_cobertas() {
     assert_eq!(m.invoke_erro("QUALQUER".into()), FALLBACK);
 }
 
-/// Pares (msgctxt, msgid) com o msgstr de um arquivo .po/.pot (aspas simples, sem multilinha).
-fn pares(txt: &str) -> Vec<(String, String, String)> {
-    let valor = |l: &str, p: &str| {
-        l.strip_prefix(p)
-            .map(|r| r.trim().trim_matches('"').to_owned())
-    };
-    let (mut ctx, mut id, mut out) = (String::new(), None::<String>, vec![]);
-    for l in txt.lines() {
-        if let Some(v) = valor(l, "msgctxt ") {
-            ctx = v;
-        } else if let Some(v) = valor(l, "msgid ") {
-            id = Some(v);
-        } else if let Some(v) = valor(l, "msgstr ") {
-            if let Some(i) = id.take().filter(|i| !i.is_empty()) {
-                out.push((std::mem::take(&mut ctx), i, v));
+/// Entradas (msgctxt, msgid, msgstr[]) de um .po/.pot: junta linhas de continuacao
+/// e formas plurais (`msgstr[n]`); ignora o cabecalho (msgid vazio) e comentarios.
+fn pares(txt: &str) -> Vec<(String, String, Vec<String>)> {
+    // Entrada atual: [msgctxt, msgid, msgstr...]; `campo` = indice da que recebe continuacoes.
+    let (mut e, mut campo, mut out) = (vec![String::new(); 2], None::<usize>, vec![]);
+    for l in txt.lines().map(str::trim).chain([""]) {
+        if l.is_empty() {
+            if !e[1].is_empty() {
+                let s = e.split_off(2);
+                out.push((std::mem::take(&mut e[0]), std::mem::take(&mut e[1]), s));
             }
-            ctx.clear();
+            e = vec![String::new(); 2];
+            campo = None;
+            continue;
+        }
+        if !l.starts_with('"') {
+            let chave = l.split(' ').next().unwrap_or_default();
+            campo = match chave {
+                "msgctxt" => Some(0),
+                "msgid" => Some(1),
+                k if k == "msgstr" || k.starts_with("msgstr[") => {
+                    e.push(String::new());
+                    Some(e.len() - 1)
+                }
+                _ => None, // comentarios e msgid_plural
+            };
+        }
+        if let Some(c) = campo {
+            // Conteudo entre a primeira e a ultima aspa da linha.
+            let v = l.find('"').map_or("", |i| &l[i..]);
+            e[c].push_str(
+                v.strip_prefix('"')
+                    .and_then(|v| v.strip_suffix('"'))
+                    .unwrap_or(""),
+            );
         }
     }
     out
@@ -190,11 +216,32 @@ fn catalogo_en_cobre_todo_o_pot() {
     let pot = pares(&std::fs::read_to_string(format!("{base}estoque.pot")).unwrap());
     let en = pares(&std::fs::read_to_string(format!("{base}en/LC_MESSAGES/app.po")).unwrap());
     assert!(pot.len() > 10);
+    assert!(
+        pot.iter()
+            .any(|(_, i, _)| i.starts_with("A cadeia de hashes")
+                && i.ends_with("anteriores estão íntegros.")),
+        "msgid em varias linhas nao foi lido"
+    );
+    assert!(
+        pot.iter()
+            .any(|(_, i, s)| i == "{n} permissão" && s.len() == 2),
+        "entrada plural nao foi lida"
+    );
     for (c, i, _) in &pot {
         let t = en.iter().find(|(c2, i2, _)| c2 == c && i2 == i);
         assert!(
-            t.is_some_and(|(_, _, s)| !s.is_empty()),
+            t.is_some_and(|(_, _, s)| !s.is_empty() && s.iter().all(|s| !s.is_empty())),
             "sem traducao en: [{c}] {i}"
         );
     }
+}
+
+#[test]
+fn catalogo_en_traduz_em_execucao() {
+    let j = janela();
+    slint::select_bundled_translation("en").unwrap();
+    assert_eq!(
+        j.global::<app::Mensagens>().invoke_erro("REDE".into()),
+        "Could not connect to the server. Check the address and network."
+    );
 }

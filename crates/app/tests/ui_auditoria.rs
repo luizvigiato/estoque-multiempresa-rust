@@ -42,7 +42,7 @@ async fn auditoria_pagina_filtra_e_verifica(pool: PgPool) {
         i_slint_backend_testing::init_integration_test_with_system_time();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let dir = tempfile::tempdir().unwrap();
-        let j = AppWindow::new().unwrap();
+        let j = comum::nova_janela();
         let config = Config {
             url_api: url2,
             ..Config::default()

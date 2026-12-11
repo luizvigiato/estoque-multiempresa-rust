@@ -157,3 +157,11 @@ pub async fn adicionar_atribuicao(
     .await
     .unwrap();
 }
+
+/// Cria a janela e fixa o idioma-fonte (pt-BR): os testes nao dependem do LANG do host.
+/// Chame depois de iniciar o backend de testes.
+pub fn nova_janela() -> AppWindow {
+    let j = AppWindow::new().unwrap();
+    slint::select_bundled_translation("").unwrap();
+    j
+}

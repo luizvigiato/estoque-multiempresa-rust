@@ -2,7 +2,7 @@
 //! Um unico `#[test]` por binario: o backend com laco de eventos so inicia uma vez por processo.
 mod comum;
 
-use app::{AppWindow, Tela, config::Config, telas::shell};
+use app::{Tela, config::Config, telas::shell};
 use comum::{
     adicionar_atribuicao, criar_empresa_teste, criar_usuario_teste, esperar, esperar_ms, subir_api,
 };
@@ -27,7 +27,7 @@ async fn login_filial_e_sair(pool: PgPool) {
     tokio::task::spawn_blocking(move || {
         i_slint_backend_testing::init_integration_test_with_system_time();
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let j = AppWindow::new().unwrap();
+        let j = comum::nova_janela();
         let dir = tempfile::tempdir().unwrap();
         let caminho = dir.path().join("config.json");
         let config = Config {
