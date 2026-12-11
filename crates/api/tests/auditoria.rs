@@ -102,3 +102,15 @@ async fn auditoria_concorrente_cadeia_valida(pool: PgPool) {
         .unwrap();
     assert_eq!(n, 20);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn json_normalizado_nao_gera_falso_alarme(pool: PgPool) {
+    let ctx = preparar(&pool).await;
+    let mut tx = iniciar(&pool, &ctx).await.unwrap();
+    let mut ev = evento(0);
+    ev.depois = Some(serde_json::json!({"z": -0.0, "a": 1.5, "m": {"y": 1, "b": [1.0, 2]}}));
+    registrar(&mut tx, &ctx, ev).await.unwrap();
+    tx.commit().await.unwrap();
+    let mut c = pool.acquire().await.unwrap();
+    assert_eq!(verificar(&mut c, ctx.empresa_id).await.unwrap(), None);
+}

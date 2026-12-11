@@ -25,12 +25,11 @@ fn calcular_hash(
     acao: &str,
     entidade: &str,
     entidade_id: &str,
-    antes: Option<&serde_json::Value>,
-    depois: Option<&serde_json::Value>,
+    antes: Option<&str>,
+    depois: Option<&str>,
     criado_em: DateTime<Utc>,
     hash_anterior: &[u8],
 ) -> Vec<u8> {
-    let json = |v: Option<&serde_json::Value>| v.map(ToString::to_string).unwrap_or_default();
     let uuid = |v: Option<Uuid>| v.map(|v| v.to_string()).unwrap_or_default();
     let texto = [
         empresa_id.to_string(),
@@ -40,8 +39,8 @@ fn calcular_hash(
         acao.to_string(),
         entidade.to_string(),
         entidade_id.to_string(),
-        json(antes),
-        json(depois),
+        antes.unwrap_or_default().to_string(),
+        depois.unwrap_or_default().to_string(),
         criado_em.to_rfc3339_opts(SecondsFormat::Micros, true),
         hex::encode(hash_anterior),
     ]
@@ -49,6 +48,7 @@ fn calcular_hash(
     Sha256::digest(texto.as_bytes()).to_vec()
 }
 
+/// A cadeia exige READ COMMITTED (advisory lock + snapshot novo a cada comando).
 pub async fn registrar(
     tx: &mut PgConnection,
     ctx: &Contexto,
@@ -76,6 +76,13 @@ pub async fn registrar(
         ),
         None => None,
     };
+    // Texto canonico do jsonb: e o que `verificar` le de volta.
+    let (antes, depois): (Option<String>, Option<String>) =
+        sqlx::query_as("SELECT $1::jsonb::text, $2::jsonb::text")
+            .bind(&ev.antes)
+            .bind(&ev.depois)
+            .fetch_one(&mut *tx)
+            .await?;
     let criado_em = Utc::now().trunc_subsecs(6);
     let hash = calcular_hash(
         ctx.empresa_id,
@@ -85,15 +92,15 @@ pub async fn registrar(
         ev.acao,
         ev.entidade,
         &ev.entidade_id,
-        ev.antes.as_ref(),
-        ev.depois.as_ref(),
+        antes.as_deref(),
+        depois.as_deref(),
         criado_em,
         &hash_anterior,
     );
     sqlx::query(
         "INSERT INTO auditoria (empresa_id, usuario_id, filial_id, ip, acao, entidade, entidade_id, \
          antes, depois, criado_em, hash_anterior, hash) \
-         VALUES ($1, $2, $3, $4::text::inet, $5, $6, $7, $8, $9, $10, $11, $12)",
+         VALUES ($1, $2, $3, $4::text::inet, $5, $6, $7, $8::jsonb, $9::jsonb, $10, $11, $12)",
     )
     .bind(ctx.empresa_id)
     .bind(ctx.usuario_id)
@@ -102,8 +109,8 @@ pub async fn registrar(
     .bind(ev.acao)
     .bind(ev.entidade)
     .bind(&ev.entidade_id)
-    .bind(ev.antes)
-    .bind(ev.depois)
+    .bind(antes)
+    .bind(depois)
     .bind(criado_em)
     .bind(hash_anterior)
     .bind(hash)
@@ -118,7 +125,7 @@ pub async fn verificar(
     empresa_id: Uuid,
 ) -> Result<Option<i64>, sqlx::Error> {
     let linhas = sqlx::query(
-        "SELECT id, usuario_id, filial_id, host(ip) AS ip, acao, entidade, entidade_id, antes, depois, \
+        "SELECT id, usuario_id, filial_id, host(ip) AS ip, acao, entidade, entidade_id, antes::text AS antes, depois::text AS depois, \
          criado_em, hash_anterior, hash FROM auditoria WHERE empresa_id = $1 ORDER BY id",
     )
     .bind(empresa_id)
@@ -128,8 +135,8 @@ pub async fn verificar(
     for l in linhas {
         let id: i64 = l.get("id");
         let hash_anterior: Vec<u8> = l.get("hash_anterior");
-        let antes: Option<serde_json::Value> = l.get("antes");
-        let depois: Option<serde_json::Value> = l.get("depois");
+        let antes: Option<String> = l.get("antes");
+        let depois: Option<String> = l.get("depois");
         let ip: Option<String> = l.get("ip");
         let calculado = calcular_hash(
             empresa_id,
@@ -139,8 +146,8 @@ pub async fn verificar(
             l.get("acao"),
             l.get("entidade"),
             l.get("entidade_id"),
-            antes.as_ref(),
-            depois.as_ref(),
+            antes.as_deref(),
+            depois.as_deref(),
             l.get("criado_em"),
             &hash_anterior,
         );

@@ -11,7 +11,8 @@ CREATE TABLE auditoria (
     depois jsonb,
     criado_em timestamptz NOT NULL,
     hash_anterior bytea NOT NULL,
-    hash bytea NOT NULL
+    hash bytea NOT NULL,
+    FOREIGN KEY (empresa_id, filial_id) REFERENCES filial (empresa_id, id)
 );
 CREATE INDEX auditoria_empresa_id_idx ON auditoria (empresa_id, id);
 ALTER TABLE auditoria ENABLE ROW LEVEL SECURITY;
