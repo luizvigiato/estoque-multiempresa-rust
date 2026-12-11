@@ -221,49 +221,49 @@ component EditorAtribuicoes inherits VerticalLayout {
             }
 
             for a[i] in UsuariosUi.atribuicoes: VerticalLayout {
-              spacing: 4px;
-              HorizontalLayout {
-                spacing: 8px;
-                ComboBox {
-                    horizontal-stretch: 1;
-                    model: UsuariosUi.opcoes-filiais;
-                    current-index: a.filial;
-                    enabled: root.habilitado;
-                    accessible-label: @tr("Filial");
-                    selected => {
-                        UsuariosUi.atribuicoes[i].filial = self.current-index;
-                        UsuariosUi.atribuicoes[i].filial-inativa = "";
-                        ErroCampo.campo = "";
-                    }
-                }
-                ComboBox {
-                    horizontal-stretch: 1;
-                    model: UsuariosUi.opcoes-perfis;
-                    current-index: a.perfil;
-                    enabled: root.habilitado;
-                    accessible-label: @tr("Perfil");
-                    selected => {
-                        UsuariosUi.atribuicoes[i].perfil = self.current-index;
-                        ErroCampo.campo = "";
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    BotaoIcone {
-                        comandos: Icones.fechar;
-                        dica: @tr("Remover atribuição");
-                        clicado => {
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    ComboBox {
+                        horizontal-stretch: 1;
+                        model: UsuariosUi.opcoes-filiais;
+                        current-index: a.filial;
+                        enabled: root.habilitado;
+                        accessible-label: @tr("Filial");
+                        selected => {
+                            UsuariosUi.atribuicoes[i].filial = self.current-index;
+                            UsuariosUi.atribuicoes[i].filial-inativa = "";
                             ErroCampo.campo = "";
-                            UsuariosUi.remover-atribuicao(i);
+                        }
+                    }
+                    ComboBox {
+                        horizontal-stretch: 1;
+                        model: UsuariosUi.opcoes-perfis;
+                        current-index: a.perfil;
+                        enabled: root.habilitado;
+                        accessible-label: @tr("Perfil");
+                        selected => {
+                            UsuariosUi.atribuicoes[i].perfil = self.current-index;
+                            ErroCampo.campo = "";
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        BotaoIcone {
+                            comandos: Icones.fechar;
+                            dica: @tr("Remover atribuição");
+                            clicado => {
+                                ErroCampo.campo = "";
+                                UsuariosUi.remover-atribuicao(i);
+                            }
                         }
                     }
                 }
-              }
-              if a.filial-inativa != "": Text {
-                text: @tr("Filial inativa: {}", a.filial-inativa);
-                color: Tema.perigo;
-                font-size: 12px;
-              }
+                if a.filial-inativa != "": Text {
+                    text: @tr("Filial inativa: {}", a.filial-inativa);
+                    color: Tema.perigo;
+                    font-size: 12px;
+                }
             }
 
             if UsuariosUi.atribuicoes.length == 0: Text {
@@ -297,6 +297,7 @@ export component DialogoUsuario inherits Modal {
     confirmar => { UsuariosUi.salvar(); }
     cancelar => {
         UsuariosUi.dialogo-aberto = false;
+        UsuariosUi.senha = ""; // nao deixa a senha digitada na memoria da UI
         root.aviso = "";
     }
 

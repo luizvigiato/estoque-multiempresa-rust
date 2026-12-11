@@ -5,11 +5,21 @@ use uuid::Uuid;
 /// Chave de traducao do rotulo de "sem filial" (a UI mapeia via `@tr`).
 pub const TODAS_AS_FILIAIS: &str = "TODAS_AS_FILIAIS";
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Sessao {
     pub token: String,
     pub eu: RespostaEu,
     pub filial_ativa: Option<Uuid>,
+}
+
+/// Sem o token: nao vaza credencial em logs.
+impl std::fmt::Debug for Sessao {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Sessao")
+            .field("eu", &self.eu)
+            .field("filial_ativa", &self.filial_ativa)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Sessao {

@@ -88,8 +88,6 @@ slint-tr-extractor $(find crates/app/ui -name "*.slint" | sort) -o crates/app/la
 
 Para adicionar um idioma, copie o `.pot` para `crates/app/lang/<idioma>/LC_MESSAGES/app.po`, preencha os `msgstr` e ajuste o cabeçalho `Language`. Os catálogos são embutidos no binário pelo `build.rs`; um teste confere que o catálogo `en` cobre todo o `.pot`.
 
-### Capturas de tela
-
-As capturas de tela serão adicionadas aqui.
+<!-- capturas de tela: Plano 7 -->
 
 © Luiz Vigiato. Todos os direitos reservados. O código é público apenas para avaliação.

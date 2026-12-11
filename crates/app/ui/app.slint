@@ -108,6 +108,7 @@ component ItemMenu inherits Rectangle {
 export component AppWindow inherits Window {
     // Estado de exibicao; a logica fica em `telas::shell` (Rust).
     in-out property <Tela> tela-atual: Tela.configuracao;
+    property <length> largura-menu: 232px;
     in-out property <string> url-api;
     in property <bool> config-salva;
     in-out property <string> login-email;
@@ -205,7 +206,7 @@ export component AppWindow inherits Window {
 
         // Menu lateral
         Rectangle {
-            width: 232px;
+            width: root.largura-menu;
             background: Tema.superficie;
 
             VerticalLayout {
@@ -390,7 +391,7 @@ export component AppWindow inherits Window {
 
                 if tela-atual == Tela.auditoria: TelaAuditoria {
                     vertical-stretch: 1;
-                    largura-conteudo: root.width - 232px - 48px; // menu lateral e margens
+                    largura-conteudo: root.width - root.largura-menu - 48px; // menu lateral e margens
                     carregando: root.carregando;
                     ocupado: root.ocupado;
                 }
