@@ -1,6 +1,6 @@
 //! Erro padronizado da API: sempre JSON `{"codigo": "...", "campo": ...}`.
 use axum::{
-    extract::{FromRequest, Request},
+    extract::{FromRequest, FromRequestParts, Request},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -78,6 +78,23 @@ impl<S: Send + Sync, T: serde::de::DeserializeOwned> FromRequest<S> for Json<T> 
         axum::Json::<T>::from_request(req, estado)
             .await
             .map(|axum::Json(v)| Self(v))
+            .map_err(|_| ErroApi::novo(CodigoErro::DadosInvalidos))
+    }
+}
+
+/// Query string de entrada; qualquer rejeicao vira 422 `DADOS_INVALIDOS`.
+pub struct Query<T>(pub T);
+
+impl<S: Send + Sync, T: serde::de::DeserializeOwned> FromRequestParts<S> for Query<T> {
+    type Rejection = ErroApi;
+
+    async fn from_request_parts(
+        partes: &mut axum::http::request::Parts,
+        estado: &S,
+    ) -> Result<Self, ErroApi> {
+        axum::extract::Query::<T>::from_request_parts(partes, estado)
+            .await
+            .map(|axum::extract::Query(v)| Self(v))
             .map_err(|_| ErroApi::novo(CodigoErro::DadosInvalidos))
     }
 }

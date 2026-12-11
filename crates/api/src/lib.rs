@@ -27,6 +27,8 @@ pub fn app(estado: Estado) -> Router {
         .route("/auth/login", post(auth::rotas::login))
         .route("/auth/logout", post(auth::rotas::logout))
         .route("/auth/eu", get(auth::rotas::eu))
+        .route("/auditoria", get(rotas::auditoria::listar))
+        .route("/auditoria/verificar", get(rotas::auditoria::verificar))
         .route(
             "/empresa",
             get(rotas::empresa::obter).put(rotas::empresa::atualizar),

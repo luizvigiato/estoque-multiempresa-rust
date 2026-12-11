@@ -1,3 +1,4 @@
+pub mod auditoria;
 pub mod empresa;
 pub mod filiais;
 pub mod perfis;

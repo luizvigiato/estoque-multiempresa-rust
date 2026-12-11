@@ -25,6 +25,8 @@ impl Modify for EsquemaBearer {
         crate::auth::rotas::login,
         crate::auth::rotas::logout,
         crate::auth::rotas::eu,
+        crate::rotas::auditoria::listar,
+        crate::rotas::auditoria::verificar,
         crate::rotas::empresa::obter,
         crate::rotas::empresa::atualizar,
         crate::rotas::filiais::listar,

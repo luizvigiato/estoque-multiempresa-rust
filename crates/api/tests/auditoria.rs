@@ -2,7 +2,9 @@ mod comum;
 
 use api::auditoria::{Evento, registrar, verificar};
 use api::db::tenant::{Contexto, iniciar};
-use comum::criar_empresa_teste;
+use api::{app, estado::Estado};
+use axum::http::{Method, StatusCode};
+use comum::{chamar, criar_empresa_teste, criar_usuario_teste, login};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -113,4 +115,138 @@ async fn json_normalizado_nao_gera_falso_alarme(pool: PgPool) {
     tx.commit().await.unwrap();
     let mut c = pool.acquire().await.unwrap();
     assert_eq!(verificar(&mut c, ctx.empresa_id).await.unwrap(), None);
+}
+
+async fn ambiente(pool: &PgPool, permissoes: &[&str]) -> (axum::Router, Contexto, String) {
+    let (empresa_id, _) = criar_empresa_teste(pool, "11222333000181").await;
+    let usuario = criar_usuario_teste(
+        pool,
+        empresa_id,
+        "a@x.com",
+        "senha-forte-1",
+        permissoes,
+        None,
+    )
+    .await;
+    let a = app(Estado { pool: pool.clone() });
+    let token = login(&a, "a@x.com", "senha-forte-1").await;
+    let ctx = Contexto {
+        empresa_id,
+        usuario_id: Some(usuario),
+    };
+    (a, ctx, token)
+}
+
+async fn registrar_lote(pool: &PgPool, ctx: &Contexto, n: usize, entidade: &'static str) {
+    let mut tx = iniciar(pool, ctx).await.unwrap();
+    for i in 0..n {
+        let mut ev = evento(i);
+        ev.entidade = entidade;
+        registrar(&mut tx, ctx, ev).await.unwrap();
+    }
+    tx.commit().await.unwrap();
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn lista_filtrada_por_entidade(pool: PgPool) {
+    let (a, ctx, token) = ambiente(&pool, &["auditoria.ver"]).await;
+    registrar_lote(&pool, &ctx, 3, "produto").await;
+    registrar_lote(&pool, &ctx, 2, "filial").await;
+    let (st, v) = chamar(
+        &a,
+        Method::GET,
+        "/auditoria?entidade=filial",
+        Some(&token),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    let itens = v["itens"].as_array().unwrap();
+    assert_eq!(itens.len(), 2);
+    assert!(itens.iter().all(|i| i["entidade"] == "filial"));
+    assert_eq!(itens[0]["usuario_email"], "a@x.com");
+    assert_eq!(itens[0]["ip"], "10.0.0.1");
+    assert!(itens[0]["id"].as_i64() > itens[1]["id"].as_i64());
+    assert!(v["proximo"].is_null());
+    let (st, v) = chamar(
+        &a,
+        Method::GET,
+        "/auditoria?usuario_id=nao-e-uuid",
+        Some(&token),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v["codigo"], "DADOS_INVALIDOS");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn paginacao_cursor(pool: PgPool) {
+    let (a, ctx, token) = ambiente(&pool, &["auditoria.ver"]).await;
+    registrar_lote(&pool, &ctx, 60, "produto").await;
+    let (_, v) = chamar(
+        &a,
+        Method::GET,
+        "/auditoria?entidade=produto&limite=50",
+        Some(&token),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(v["itens"].as_array().unwrap().len(), 50);
+    let proximo = v["proximo"].as_i64().unwrap();
+    let uri = format!("/auditoria?entidade=produto&limite=50&antes_de_id={proximo}");
+    let (_, v) = chamar(&a, Method::GET, &uri, Some(&token), None, None).await;
+    assert_eq!(v["itens"].as_array().unwrap().len(), 10);
+    assert!(v["proximo"].is_null());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn verificar_endpoint_valida(pool: PgPool) {
+    let (a, ctx, token) = ambiente(&pool, &["auditoria.ver"]).await;
+    registrar_lote(&pool, &ctx, 3, "produto").await;
+    let (st, v) = chamar(
+        &a,
+        Method::GET,
+        "/auditoria/verificar",
+        Some(&token),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(v["valida"], true);
+    assert!(v["primeiro_invalido"].is_null());
+    let (_, v) = chamar(
+        &a,
+        Method::GET,
+        "/auditoria?entidade=auditoria",
+        Some(&token),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(v["itens"][0]["acao"], "verificar");
+    let (_, v) = chamar(
+        &a,
+        Method::GET,
+        "/auditoria/verificar",
+        Some(&token),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(v["valida"], true);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn auditoria_sem_permissao_403(pool: PgPool) {
+    let (a, _, token) = ambiente(&pool, &["empresa.editar"]).await;
+    for uri in ["/auditoria", "/auditoria/verificar"] {
+        let (st, v) = chamar(&a, Method::GET, uri, Some(&token), None, None).await;
+        assert_eq!(st, StatusCode::FORBIDDEN);
+        assert_eq!(v["codigo"], "PERMISSAO_NEGADA");
+    }
 }
