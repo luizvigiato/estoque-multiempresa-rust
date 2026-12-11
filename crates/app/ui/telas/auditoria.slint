@@ -323,6 +323,8 @@ component PainelDetalhe inherits Rectangle {
 export component TelaAuditoria inherits VerticalLayout {
     in property <bool> carregando;
     in property <bool> ocupado;
+    // Largura da area de conteudo (vem da janela: a do proprio layout criaria um ciclo).
+    in property <length> largura-conteudo;
 
     spacing: 16px;
 
@@ -433,8 +435,8 @@ export component TelaAuditoria inherits VerticalLayout {
             Tabela {
                 vertical-stretch: 1;
                 colunas: [
-                    { titulo: @tr("Nº"), peso: 5 },
-                    { titulo: @tr("Data e hora"), peso: 13 },
+                    { titulo: @tr("Nº"), largura: 56px },
+                    { titulo: @tr("Data e hora"), largura: 150px },
                     { titulo: @tr("Usuário"), peso: 11 },
                     { titulo: @tr("Ação"), peso: 16 },
                 ];
@@ -447,12 +449,12 @@ export component TelaAuditoria inherits VerticalLayout {
                     clicada => { AuditoriaUi.selecionada = i; }
                     ativada => { AuditoriaUi.selecionada = i; }
                     Celula {
-                        peso: 5;
+                        largura: 56px;
                         text: "#" + l.id;
                         color: Tema.texto-suave;
                     }
                     Celula {
-                        peso: 13;
+                        largura: 150px;
                         text: l.data;
                     }
                     Celula {
@@ -508,11 +510,8 @@ export component TelaAuditoria inherits VerticalLayout {
         }
 
         PainelDetalhe {
-            // Cresce com a janela ate 360px; a tabela fica com o resto.
-            min-width: 280px;
-            max-width: 360px;
-            preferred-width: 0;
-            horizontal-stretch: 0.5;
+            // ~38% do conteudo entre 240px (janela minima) e 360px; a tabela fica com o resto.
+            width: clamp(root.largura-conteudo * 0.38, 240px, 360px);
         }
     }
 }

@@ -54,6 +54,7 @@ export global Mensagens {
         if codigo == "DADOS_INVALIDOS" { return @tr("Valor inválido."); }
         if codigo == "CONFLITO" { return @tr("Já está em uso."); }
         if codigo == "SENHA_CURTA" { return @tr("Use no mínimo 10 caracteres."); }
+        if codigo == "FILIAL_INATIVA" { return @tr("Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."); }
         if codigo == "DATA_INVALIDA" { return @tr("Data inválida."); }
         if codigo == "PERIODO_INVALIDO" { return @tr("Antes da data inicial."); }
         erro(codigo)

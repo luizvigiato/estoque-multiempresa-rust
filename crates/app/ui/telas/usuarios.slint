@@ -1,5 +1,5 @@
 import { ComboBox } from "std-widgets.slint";
-import { Tema } from "../tema.slint";
+import { Tema, Mensagens } from "../tema.slint";
 import { Icones } from "../componentes/icones.slint";
 import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
 import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
@@ -16,10 +16,12 @@ export struct LinhaUsuario {
     proprio: bool, // usuario da sessao: nunca oferece desativar
 }
 
-// Indices em `opcoes-filiais` (0 = todas) e `opcoes-perfis`.
+// Indices em `opcoes-filiais` (0 = todas) e `opcoes-perfis`; `filial-inativa` = nome da
+// filial inativa da atribuicao existente (fora das opcoes, `filial` = -1).
 export struct LinhaAtribuicao {
     filial: int,
     perfil: int,
+    filial-inativa: string,
 }
 
 // Dados da tela Usuarios e dos dialogos (lidos e preenchidos por `telas::usuarios`).
@@ -218,7 +220,9 @@ component EditorAtribuicoes inherits VerticalLayout {
                 }
             }
 
-            for a[i] in UsuariosUi.atribuicoes: HorizontalLayout {
+            for a[i] in UsuariosUi.atribuicoes: VerticalLayout {
+              spacing: 4px;
+              HorizontalLayout {
                 spacing: 8px;
                 ComboBox {
                     horizontal-stretch: 1;
@@ -228,6 +232,7 @@ component EditorAtribuicoes inherits VerticalLayout {
                     accessible-label: @tr("Filial");
                     selected => {
                         UsuariosUi.atribuicoes[i].filial = self.current-index;
+                        UsuariosUi.atribuicoes[i].filial-inativa = "";
                         ErroCampo.campo = "";
                     }
                 }
@@ -253,6 +258,12 @@ component EditorAtribuicoes inherits VerticalLayout {
                         }
                     }
                 }
+              }
+              if a.filial-inativa != "": Text {
+                text: @tr("Filial inativa: {}", a.filial-inativa);
+                color: Tema.perigo;
+                font-size: 12px;
+              }
             }
 
             if UsuariosUi.atribuicoes.length == 0: Text {
@@ -265,7 +276,8 @@ component EditorAtribuicoes inherits VerticalLayout {
     }
 
     if root.com-erro: Text {
-        text: UsuariosUi.proprio
+        text: ErroCampo.chave == "FILIAL_INATIVA" ? Mensagens.campo(ErroCampo.chave)
+            : UsuariosUi.proprio
             ? @tr("Mantenha uma atribuição em “Todas as filiais” com gestão de usuários para você.")
             : @tr("Revise as atribuições: filial ou perfil inválido.");
         color: Tema.perigo;

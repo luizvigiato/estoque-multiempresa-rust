@@ -163,10 +163,12 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
         }
     });
     g.on_carregar_mais(move || mais(()));
-    let verificar = s.com(|s, _, ()| {
+    let verificar = s.com(|s, j, ()| {
         let Some(c) = s.estado.borrow().cliente_sessao() else {
             return;
         };
+        j.global::<AuditoriaUi>()
+            .set_verificacao(SharedString::new());
         s.enviar(
             &[],
             async move { c.verificar_auditoria().await },

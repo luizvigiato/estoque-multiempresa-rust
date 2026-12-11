@@ -57,19 +57,27 @@ pub fn linha_do_usuario(
     }
 }
 
-/// Indices da UI -> atribuicoes (filial 0 = todas), sem pares repetidos; `None` = indice invalido.
+/// Indices da UI -> atribuicoes (filial 0 = todas, `filiais` = so as ativas), sem pares
+/// repetidos; erro = chave da mensagem (linha ainda em filial inativa ou indice invalido).
 fn atribuicoes_da_ui(
     linhas: &[LinhaAtribuicao],
     filiais: &[FilialSaida],
     perfis: &[Uuid],
-) -> Option<Vec<AtribuicaoEntrada>> {
+) -> Result<Vec<AtribuicaoEntrada>, &'static str> {
+    if linhas.iter().any(|l| !l.filial_inativa.is_empty()) {
+        return Err("FILIAL_INATIVA");
+    }
+    let invalido = "DADOS_INVALIDOS";
     let mut v: Vec<AtribuicaoEntrada> = Vec::new();
     for l in linhas {
-        let filial_id = match usize::try_from(l.filial).ok()? {
+        let filial_id = match usize::try_from(l.filial).map_err(|_| invalido)? {
             0 => None,
-            i => Some(filiais.get(i - 1)?.id),
+            i => Some(filiais.get(i - 1).ok_or(invalido)?.id),
         };
-        let perfil_id = *perfis.get(usize::try_from(l.perfil).ok()?)?;
+        let perfil_id = *usize::try_from(l.perfil)
+            .ok()
+            .and_then(|i| perfis.get(i))
+            .ok_or(invalido)?;
         if !v
             .iter()
             .any(|a| a.filial_id == filial_id && a.perfil_id == perfil_id)
@@ -80,7 +88,35 @@ fn atribuicoes_da_ui(
             });
         }
     }
-    Some(v)
+    Ok(v)
+}
+
+/// Atribuicoes -> linhas do editor; filial inativa (fora das opcoes) fica sem indice e com o nome.
+fn linhas_atribuicao(
+    atrs: &[AtribuicaoSaida],
+    filiais: &[FilialSaida],
+    perfis: &[Uuid],
+) -> Vec<LinhaAtribuicao> {
+    let ativas = filiais_ativas(filiais);
+    atrs.iter()
+        .map(|a| {
+            let posicao = a
+                .filial_id
+                .map(|id| ativas.iter().position(|f| f.id == id).map(|i| i + 1));
+            let inativa = match (a.filial_id, posicao) {
+                (Some(id), Some(None)) => filiais
+                    .iter()
+                    .find(|f| f.id == id)
+                    .map_or("?", |f| f.nome.as_str()),
+                _ => "",
+            };
+            LinhaAtribuicao {
+                filial: posicao.map_or(0, indice),
+                perfil: indice(perfis.iter().position(|p| *p == a.perfil_id)),
+                filial_inativa: inativa.into(),
+            }
+        })
+        .collect()
 }
 
 /// Opcoes de filial das atribuicoes: so as ativas (indice da UI - 1).
@@ -116,10 +152,7 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let adicionar = s.com(|_, j, ()| {
         let g = j.global::<UsuariosUi>();
         let mut v: Vec<_> = g.get_atribuicoes().iter().collect();
-        v.push(LinhaAtribuicao {
-            filial: 0,
-            perfil: 0,
-        });
+        v.push(LinhaAtribuicao::default());
         g.set_atribuicoes(modelo(v));
     });
     g.on_adicionar_atribuicao(move || adicionar(()));
@@ -147,17 +180,8 @@ fn editar_atribuicoes(s: &Shell, j: &AppWindow, linha: LinhaUsuario) {
     else {
         return;
     };
-    let ativas = filiais_ativas(&e.filiais);
-    let linhas = usuario
-        .atribuicoes
-        .iter()
-        .map(|a| LinhaAtribuicao {
-            filial: a.filial_id.map_or(0, |id| {
-                indice(ativas.iter().position(|f| f.id == id).map(|i| i + 1))
-            }),
-            perfil: indice(e.perfis.iter().position(|p| p.id == a.perfil_id)),
-        })
-        .collect();
+    let perfis: Vec<Uuid> = e.perfis.iter().map(|p| p.id).collect();
+    let linhas = linhas_atribuicao(&usuario.atribuicoes, &e.filiais, &perfis);
     j.global::<ErroCampo>().set_campo(SharedString::new());
     let g = j.global::<UsuariosUi>();
     g.set_id(linha.id);
@@ -223,8 +247,9 @@ fn salvar(s: &Shell, j: &AppWindow) {
         let eu = estado.sessao.as_ref().map(|s| s.eu.usuario.id);
         (cliente, atribuicoes, eu)
     };
-    let Some(atribuicoes) = atribuicoes else {
-        return erro_campo(j, "atribuicoes", "DADOS_INVALIDOS");
+    let atribuicoes = match atribuicoes {
+        Ok(v) => v,
+        Err(chave) => return erro_campo(j, "atribuicoes", chave),
     };
     let concluir = |s: &Shell, j: &AppWindow, _: UsuarioSaida| {
         let g = j.global::<UsuariosUi>();
@@ -390,14 +415,58 @@ mod testes {
     fn atribuicoes_da_ui_mapeia_e_remove_repetidas() {
         let f = filial("F");
         let p = Uuid::new_v4();
-        let l = |filial, perfil| LinhaAtribuicao { filial, perfil };
+        let l = |filial, perfil| LinhaAtribuicao {
+            filial,
+            perfil,
+            ..Default::default()
+        };
         let v = atribuicoes_da_ui(&[l(0, 0), l(1, 0), l(0, 0)], std::slice::from_ref(&f), &[p])
             .unwrap();
         assert_eq!(v.len(), 2);
         assert_eq!((v[0].filial_id, v[0].perfil_id), (None, p));
         assert_eq!(v[1].filial_id, Some(f.id));
-        assert!(atribuicoes_da_ui(&[l(2, 0)], std::slice::from_ref(&f), &[p]).is_none());
-        assert!(atribuicoes_da_ui(&[l(0, -1)], &[f], &[p]).is_none());
+        let invalido = Some("DADOS_INVALIDOS");
+        assert_eq!(
+            atribuicoes_da_ui(&[l(2, 0)], std::slice::from_ref(&f), &[p]).err(),
+            invalido
+        );
+        assert_eq!(atribuicoes_da_ui(&[l(0, -1)], &[f], &[p]).err(), invalido);
+    }
+
+    #[test]
+    fn atribuicao_em_filial_inativa_fica_marcada_e_bloqueia_salvar() {
+        let ativa = filial("Matriz");
+        let fechada = FilialSaida {
+            ativa: false,
+            ..filial("Fechada")
+        };
+        let filiais = [ativa.clone(), fechada.clone()];
+        let (a1, a2) = (atrib(Some(ativa.id), "X"), atrib(Some(fechada.id), "Y"));
+        let perfis = [a1.perfil_id, a2.perfil_id];
+        let linhas = linhas_atribuicao(&[a1, a2], &filiais, &perfis);
+        assert_eq!(
+            (linhas[0].filial, linhas[0].filial_inativa.as_str()),
+            (1, "")
+        );
+        assert_eq!(
+            (linhas[1].filial, linhas[1].filial_inativa.as_str()),
+            (-1, "Fechada")
+        );
+        let ativas = filiais_ativas(&filiais);
+        assert_eq!(
+            atribuicoes_da_ui(&linhas, &ativas, &perfis).err(),
+            Some("FILIAL_INATIVA")
+        );
+        // Escolher outra filial na linha limpa a marca (feito pela UI) e libera o envio.
+        let mut corrigida = linhas.clone();
+        corrigida[1].filial = 0;
+        corrigida[1].filial_inativa = SharedString::new();
+        assert_eq!(
+            atribuicoes_da_ui(&corrigida, &ativas, &perfis)
+                .unwrap()
+                .len(),
+            2
+        );
     }
 
     #[test]

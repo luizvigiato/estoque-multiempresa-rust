@@ -390,6 +390,7 @@ export component AppWindow inherits Window {
 
                 if tela-atual == Tela.auditoria: TelaAuditoria {
                     vertical-stretch: 1;
+                    largura-conteudo: root.width - 232px - 48px; // menu lateral e margens
                     carregando: root.carregando;
                     ocupado: root.ocupado;
                 }

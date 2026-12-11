@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 20:59+0000\n"
+"POT-Creation-Date: 2026-12-11 21:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -77,58 +77,58 @@ msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:461
-#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:461
+#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:462
+#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:462
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:430
+#: crates/app/ui/app.slint:431
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:430
+#: crates/app/ui/app.slint:431
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:432
+#: crates/app/ui/app.slint:433
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr ""
 
-#: crates/app/ui/app.slint:433
+#: crates/app/ui/app.slint:434
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:434
+#: crates/app/ui/app.slint:435
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:434
+#: crates/app/ui/app.slint:435
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:448
+#: crates/app/ui/app.slint:449
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:449
+#: crates/app/ui/app.slint:450
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:450
+#: crates/app/ui/app.slint:451
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
-#: crates/app/ui/app.slint:462
+#: crates/app/ui/app.slint:463
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""
@@ -148,12 +148,12 @@ msgctxt "Modal"
 msgid "Cancelar"
 msgstr ""
 
-#: crates/app/ui/componentes/tabela.slint:175
+#: crates/app/ui/componentes/tabela.slint:179
 msgctxt "Tabela"
 msgid "Carregando…"
 msgstr ""
 
-#: crates/app/ui/componentes/tabela.slint:175
+#: crates/app/ui/componentes/tabela.slint:179
 msgctxt "Tabela"
 msgid "Nenhum registro"
 msgstr ""
@@ -315,86 +315,86 @@ msgctxt "PainelDetalhe"
 msgid "Este registro não traz dados de antes nem de depois."
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:330
+#: crates/app/ui/telas/auditoria.slint:332
 msgctxt "TelaAuditoria"
 msgid "Auditoria"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:331
+#: crates/app/ui/telas/auditoria.slint:333
 msgctxt "TelaAuditoria"
 msgid "Trilha de alterações encadeada por hash"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:336
+#: crates/app/ui/telas/auditoria.slint:338
 msgctxt "TelaAuditoria"
 msgid "Verificar integridade"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:363
-#: crates/app/ui/telas/auditoria.slint:363
+#: crates/app/ui/telas/auditoria.slint:365
+#: crates/app/ui/telas/auditoria.slint:365
 msgctxt "TelaAuditoria"
 msgid "Entidade"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:379
+#: crates/app/ui/telas/auditoria.slint:381
 msgctxt "TelaAuditoria"
 msgid "De"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:380
-#: crates/app/ui/telas/auditoria.slint:380
+#: crates/app/ui/telas/auditoria.slint:382
+#: crates/app/ui/telas/auditoria.slint:382
 msgctxt "TelaAuditoria"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:388
+#: crates/app/ui/telas/auditoria.slint:390
 msgctxt "TelaAuditoria"
 msgid "Até"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:406
+#: crates/app/ui/telas/auditoria.slint:408
 msgctxt "TelaAuditoria"
 msgid "Filtrar"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:410
+#: crates/app/ui/telas/auditoria.slint:412
 msgctxt "TelaAuditoria"
 msgid "Limpar"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:436
+#: crates/app/ui/telas/auditoria.slint:438
 msgctxt "TelaAuditoria"
 msgid "Nº"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:437
+#: crates/app/ui/telas/auditoria.slint:439
 msgctxt "TelaAuditoria"
 msgid "Data e hora"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:438
+#: crates/app/ui/telas/auditoria.slint:440
 msgctxt "TelaAuditoria"
 msgid "Usuário"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:439
+#: crates/app/ui/telas/auditoria.slint:441
 msgctxt "TelaAuditoria"
 msgid "Ação"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:460
+#: crates/app/ui/telas/auditoria.slint:462
 msgctxt "TelaAuditoria"
 msgid "sistema"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:495
+#: crates/app/ui/telas/auditoria.slint:497
 msgctxt "TelaAuditoria"
 msgid "{n} registro carregado"
 msgid_plural "{n} registros carregados"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/auditoria.slint:502
+#: crates/app/ui/telas/auditoria.slint:504
 msgctxt "TelaAuditoria"
 msgid "Carregar mais"
 msgstr ""
@@ -877,172 +877,177 @@ msgid "Feito com Slint"
 msgstr ""
 
 #. Rotulos usados pelo Rust ao montar opcoes e resumos.
-#: crates/app/ui/telas/usuarios.slint:32
+#: crates/app/ui/telas/usuarios.slint:34
 msgctxt "UsuariosUi"
 msgid "todas"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:33
+#: crates/app/ui/telas/usuarios.slint:35
 msgctxt "UsuariosUi"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:62
+#: crates/app/ui/telas/usuarios.slint:64
 msgctxt "TelaUsuarios"
 msgid "Usuários"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:63
+#: crates/app/ui/telas/usuarios.slint:65
 msgctxt "TelaUsuarios"
 msgid "Acesso ao sistema e perfis por filial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:71
+#: crates/app/ui/telas/usuarios.slint:73
 msgctxt "TelaUsuarios"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:71
+#: crates/app/ui/telas/usuarios.slint:73
 msgctxt "TelaUsuarios"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:76
+#: crates/app/ui/telas/usuarios.slint:78
 msgctxt "TelaUsuarios"
 msgid "Atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:82
+#: crates/app/ui/telas/usuarios.slint:84
 msgctxt "TelaUsuarios"
 msgid "Novo usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:92
+#: crates/app/ui/telas/usuarios.slint:94
 msgctxt "TelaUsuarios"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:93
+#: crates/app/ui/telas/usuarios.slint:95
 msgctxt "TelaUsuarios"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:94
+#: crates/app/ui/telas/usuarios.slint:96
 msgctxt "TelaUsuarios"
 msgid "Perfis e filiais"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:95
+#: crates/app/ui/telas/usuarios.slint:97
 msgctxt "TelaUsuarios"
 msgid "Ativo"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:133
+#: crates/app/ui/telas/usuarios.slint:135
 msgctxt "TelaUsuarios"
 msgid "você"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:149
+#: crates/app/ui/telas/usuarios.slint:151
 msgctxt "TelaUsuarios"
 msgid "Sem atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:154
+#: crates/app/ui/telas/usuarios.slint:156
 msgctxt "TelaUsuarios"
 msgid "Sim"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:154
+#: crates/app/ui/telas/usuarios.slint:156
 msgctxt "TelaUsuarios"
 msgid "Não"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:172
+#: crates/app/ui/telas/usuarios.slint:174
 msgctxt "EditorAtribuicoes"
 msgid "Atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:180
+#: crates/app/ui/telas/usuarios.slint:182
 msgctxt "EditorAtribuicoes"
 msgid "Adicionar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:204
-#: crates/app/ui/telas/usuarios.slint:204
+#: crates/app/ui/telas/usuarios.slint:206
+#: crates/app/ui/telas/usuarios.slint:206
 msgctxt "EditorAtribuicoes"
 msgid "Filial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:211
-#: crates/app/ui/telas/usuarios.slint:211
+#: crates/app/ui/telas/usuarios.slint:213
+#: crates/app/ui/telas/usuarios.slint:213
 msgctxt "EditorAtribuicoes"
 msgid "Perfil"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:249
+#: crates/app/ui/telas/usuarios.slint:254
 msgctxt "EditorAtribuicoes"
 msgid "Remover atribuição"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:259
+#: crates/app/ui/telas/usuarios.slint:263
+msgctxt "EditorAtribuicoes"
+msgid "Filial inativa: {}"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:270
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:269
+#: crates/app/ui/telas/usuarios.slint:281
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Mantenha uma atribuição em “Todas as filiais” com gestão de usuários "
 "para você."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:270
+#: crates/app/ui/telas/usuarios.slint:282
 msgctxt "EditorAtribuicoes"
 msgid "Revise as atribuições: filial ou perfil inválido."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:282
+#: crates/app/ui/telas/usuarios.slint:294
 msgctxt "DialogoUsuario"
 msgid "Novo usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:282
+#: crates/app/ui/telas/usuarios.slint:294
 msgctxt "DialogoUsuario"
 msgid "Atribuições de {}"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:283
+#: crates/app/ui/telas/usuarios.slint:295
 msgctxt "DialogoUsuario"
 msgid "Criar usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:283
+#: crates/app/ui/telas/usuarios.slint:295
 msgctxt "DialogoUsuario"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:296
+#: crates/app/ui/telas/usuarios.slint:308
 msgctxt "DialogoUsuario"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:305
+#: crates/app/ui/telas/usuarios.slint:317
 msgctxt "DialogoUsuario"
 msgid "CPF"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:319
+#: crates/app/ui/telas/usuarios.slint:331
 msgctxt "DialogoUsuario"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:330
+#: crates/app/ui/telas/usuarios.slint:342
 msgctxt "DialogoUsuario"
 msgid "Senha inicial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:338
+#: crates/app/ui/telas/usuarios.slint:350
 msgctxt "DialogoUsuario"
 msgid "{} de no mínimo 10 caracteres"
 msgstr ""
@@ -1173,10 +1178,16 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:57
 msgctxt "Mensagens"
-msgid "Data inválida."
+msgid ""
+"Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
 #: crates/app/ui/tema.slint:58
+msgctxt "Mensagens"
+msgid "Data inválida."
+msgstr ""
+
+#: crates/app/ui/tema.slint:59
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr ""

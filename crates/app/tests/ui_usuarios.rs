@@ -45,7 +45,11 @@ fn posicao<T>(v: &[T], f: impl Fn(&T) -> bool) -> i32 {
 fn atribuicoes(v: Vec<(i32, i32)>) -> ModelRc<LinhaAtribuicao> {
     ModelRc::new(VecModel::from(
         v.into_iter()
-            .map(|(filial, perfil)| LinhaAtribuicao { filial, perfil })
+            .map(|(filial, perfil)| LinhaAtribuicao {
+                filial,
+                perfil,
+                ..Default::default()
+            })
             .collect::<Vec<_>>(),
     ))
 }

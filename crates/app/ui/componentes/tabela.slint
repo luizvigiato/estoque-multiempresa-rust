@@ -2,18 +2,21 @@ import { ScrollView, Spinner } from "std-widgets.slint";
 import { Tema } from "../tema.slint";
 
 // `peso` da coluna = fatia da largura; as celulas da linha usam o mesmo peso.
+// `largura` > 0 fixa a coluna (nunca encolhe nem corta), ignorando o peso.
 export struct ColunaTabela {
     titulo: string,
     peso: float,
+    largura: length,
 }
 
 // Largura so pelo peso (preferida 0) para cabecalho e linhas alinharem.
 export component Celula inherits Text {
     in property <float> peso: 1;
+    in property <length> largura;
 
-    horizontal-stretch: peso;
-    min-width: 0;
-    preferred-width: 0;
+    horizontal-stretch: largura > 0 ? 0 : peso;
+    min-width: largura;
+    preferred-width: largura;
     color: Tema.texto;
     font-size: 13px;
     vertical-alignment: center;
@@ -127,6 +130,7 @@ export component Tabela inherits Rectangle {
                 spacing: 12px;
                 for c in root.colunas: Celula {
                     peso: c.peso;
+                    largura: c.largura;
                     text: c.titulo;
                     color: Tema.texto-suave;
                     font-size: 12px;
