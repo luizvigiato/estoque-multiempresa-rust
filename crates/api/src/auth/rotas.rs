@@ -7,10 +7,11 @@ use axum::{
     http::StatusCode,
 };
 use chrono::{DateTime, Utc};
-use dominio::erros::CodigoErro;
-use serde::{Deserialize, Serialize};
+use dominio::{
+    auth::{EuAtribuicao, EuEmpresa, EuUsuario, PedidoLogin, RespostaEu, RespostaLogin},
+    erros::CodigoErro,
+};
 use serde_json::json;
-use utoipa::ToSchema;
 use uuid::Uuid;
 
 use super::{Autenticado, iniciar_sem_empresa, permissoes, senha, sessao};
@@ -26,18 +27,6 @@ const MAX_TENTATIVAS: i32 = 5;
 /// Hash real com os mesmos parametros: e-mail desconhecido custa o mesmo tempo.
 pub(crate) static HASH_FICTICIO: LazyLock<String> =
     LazyLock::new(|| senha::gerar_hash("senha-ficticia"));
-
-#[derive(Deserialize, ToSchema)]
-pub struct PedidoLogin {
-    pub email: String,
-    pub senha: String,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct RespostaLogin {
-    pub token: String,
-    pub expira_em: DateTime<Utc>,
-}
 
 type Ip = Option<Extension<ConnectInfo<SocketAddr>>>;
 
@@ -225,35 +214,6 @@ pub async fn logout(
     .await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct EuUsuario {
-    id: Uuid,
-    email: String,
-    nome: String,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct EuEmpresa {
-    id: Uuid,
-    nome_fantasia: String,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct EuAtribuicao {
-    filial_id: Option<Uuid>,
-    filial_nome: Option<String>,
-    perfil: String,
-    #[schema(value_type = Vec<String>)]
-    permissoes: Vec<dominio::permissoes::Permissao>,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct RespostaEu {
-    usuario: EuUsuario,
-    empresa: EuEmpresa,
-    atribuicoes: Vec<EuAtribuicao>,
 }
 
 /// Usuario autenticado, empresa e atribuicoes.

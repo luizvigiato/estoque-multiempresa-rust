@@ -1,4 +1,6 @@
 //! Regras de negocio do estoque.
+pub mod auditoria;
+pub mod auth;
 pub mod cadastros;
 pub mod documentos;
 pub mod erros;

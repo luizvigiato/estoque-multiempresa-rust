@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
+use crate::permissoes::Permissao;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct EmpresaSaida {
@@ -81,7 +83,8 @@ pub struct PerfilEntrada {
 pub struct PerfilSaida {
     pub id: Uuid,
     pub nome: String,
-    pub permissoes: Vec<String>,
+    #[cfg_attr(feature = "openapi", schema(value_type = Vec<String>))]
+    pub permissoes: Vec<Permissao>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

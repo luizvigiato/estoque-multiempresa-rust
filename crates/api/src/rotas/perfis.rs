@@ -32,10 +32,11 @@ async fn buscar(c: &mut PgConnection, id: Option<Uuid>) -> Result<Vec<PerfilSaid
     .await?;
     Ok(linhas
         .into_iter()
-        .map(|(id, nome, permissoes)| PerfilSaida {
+        .map(|(id, nome, textos)| PerfilSaida {
             id,
             nome,
-            permissoes,
+            // Mesmo criterio de `carregar_atribuicoes`: texto desconhecido no banco e ignorado.
+            permissoes: textos.iter().filter_map(|t| t.parse().ok()).collect(),
         })
         .collect())
 }

@@ -21,3 +21,31 @@ async fn openapi_lista_saude(pool: PgPool) {
     assert_eq!(s, StatusCode::OK);
     assert!(v["paths"]["/saude"].is_object());
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn openapi_tem_dtos_do_dominio(pool: PgPool) {
+    let a = app(Estado { pool });
+    let (_, v) = chamar(&a, Method::GET, "/openapi.json", None, None, None).await;
+    let esquemas = &v["components"]["schemas"];
+    for nome in [
+        "PedidoLogin",
+        "RespostaEu",
+        "PaginaAuditoria",
+        "ResultadoVerificacao",
+        "PerfilSaida",
+    ] {
+        assert!(esquemas[nome].is_object(), "{nome} ausente");
+    }
+    assert_eq!(
+        esquemas["PerfilSaida"]["properties"]["permissoes"]["items"]["type"],
+        "string"
+    );
+    let params = v["paths"]["/auditoria"]["get"]["parameters"]
+        .as_array()
+        .unwrap();
+    assert!(
+        params
+            .iter()
+            .any(|p| p["name"] == "limite" && p["in"] == "query")
+    );
+}
