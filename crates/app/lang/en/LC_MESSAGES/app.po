@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 20:47+0000\n"
+"POT-Creation-Date: 2026-12-11 20:59+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,127 +12,122 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: crates/app/ui/app.slint:25
+#: crates/app/ui/app.slint:27
 msgctxt "Navegacao"
 msgid "Início"
 msgstr "Home"
 
-#: crates/app/ui/app.slint:26
+#: crates/app/ui/app.slint:28
 msgctxt "Navegacao"
 msgid "Empresa"
 msgstr "Company"
 
-#: crates/app/ui/app.slint:27
+#: crates/app/ui/app.slint:29
 msgctxt "Navegacao"
 msgid "Filiais"
 msgstr "Branches"
 
-#: crates/app/ui/app.slint:28
+#: crates/app/ui/app.slint:30
 msgctxt "Navegacao"
 msgid "Usuários"
 msgstr "Users"
 
-#: crates/app/ui/app.slint:29
+#: crates/app/ui/app.slint:31
 msgctxt "Navegacao"
 msgid "Perfis"
 msgstr "Roles"
 
-#: crates/app/ui/app.slint:30
+#: crates/app/ui/app.slint:32
 msgctxt "Navegacao"
 msgid "Auditoria"
 msgstr "Audit"
 
-#: crates/app/ui/app.slint:31
+#: crates/app/ui/app.slint:33
 msgctxt "Navegacao"
 msgid "Sobre"
 msgstr "About"
 
-#: crates/app/ui/app.slint:124
+#: crates/app/ui/app.slint:126
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr "All branches"
 
-#: crates/app/ui/app.slint:142 crates/app/ui/app.slint:223
+#: crates/app/ui/app.slint:144 crates/app/ui/app.slint:225
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr "Inventory"
 
-#: crates/app/ui/app.slint:195 crates/app/ui/app.slint:326
+#: crates/app/ui/app.slint:197 crates/app/ui/app.slint:328
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr "Use light theme"
 
-#: crates/app/ui/app.slint:195 crates/app/ui/app.slint:326
+#: crates/app/ui/app.slint:197 crates/app/ui/app.slint:328
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr "Use dark theme"
 
-#: crates/app/ui/app.slint:240
+#: crates/app/ui/app.slint:242
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr "Version {}"
 
-#: crates/app/ui/app.slint:283
+#: crates/app/ui/app.slint:285
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr "Active branch"
 
-#: crates/app/ui/app.slint:334 crates/app/ui/app.slint:466
+#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:461
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr "Sign out"
 
-#: crates/app/ui/app.slint:397
-msgctxt "AppWindow"
-msgid "Esta tela estará disponível em breve."
-msgstr "This screen will be available soon."
-
-#: crates/app/ui/app.slint:435
+#: crates/app/ui/app.slint:430
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr "Deactivate user"
 
-#: crates/app/ui/app.slint:435
+#: crates/app/ui/app.slint:430
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr "Reactivate user"
 
-#: crates/app/ui/app.slint:437
+#: crates/app/ui/app.slint:432
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr "{} will no longer be able to sign in and open sessions will be ended."
 
-#: crates/app/ui/app.slint:438
+#: crates/app/ui/app.slint:433
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr "{} will be able to sign in again with the current password."
 
-#: crates/app/ui/app.slint:439
+#: crates/app/ui/app.slint:434
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr "Deactivate"
 
-#: crates/app/ui/app.slint:439
+#: crates/app/ui/app.slint:434
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr "Reactivate"
 
-#: crates/app/ui/app.slint:453
+#: crates/app/ui/app.slint:448
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr "Delete role"
 
-#: crates/app/ui/app.slint:454
+#: crates/app/ui/app.slint:449
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr "Delete the role “{}”? This cannot be undone."
 
-#: crates/app/ui/app.slint:455
+#: crates/app/ui/app.slint:450
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr "Delete"
 
-#: crates/app/ui/app.slint:467
+#: crates/app/ui/app.slint:462
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr "Do you want to end your session?"
@@ -161,6 +156,243 @@ msgstr "Loading…"
 msgctxt "Tabela"
 msgid "Nenhum registro"
 msgstr "No records"
+
+#: crates/app/ui/telas/auditoria.slint:48
+msgctxt "AuditoriaUi"
+msgid "Criação"
+msgstr "Created"
+
+#: crates/app/ui/telas/auditoria.slint:49
+msgctxt "AuditoriaUi"
+msgid "Alteração"
+msgstr "Updated"
+
+#: crates/app/ui/telas/auditoria.slint:50
+msgctxt "AuditoriaUi"
+msgid "Exclusão"
+msgstr "Deleted"
+
+#: crates/app/ui/telas/auditoria.slint:51
+msgctxt "AuditoriaUi"
+msgid "Atribuições alteradas"
+msgstr "Assignments changed"
+
+#: crates/app/ui/telas/auditoria.slint:52
+msgctxt "AuditoriaUi"
+msgid "Desativação"
+msgstr "Deactivated"
+
+#: crates/app/ui/telas/auditoria.slint:53
+msgctxt "AuditoriaUi"
+msgid "Reativação"
+msgstr "Reactivated"
+
+#: crates/app/ui/telas/auditoria.slint:54
+msgctxt "AuditoriaUi"
+msgid "Entrada"
+msgstr "Sign-in"
+
+#: crates/app/ui/telas/auditoria.slint:55
+msgctxt "AuditoriaUi"
+msgid "Entrada recusada"
+msgstr "Sign-in rejected"
+
+#: crates/app/ui/telas/auditoria.slint:56
+msgctxt "AuditoriaUi"
+msgid "Saída"
+msgstr "Sign-out"
+
+#: crates/app/ui/telas/auditoria.slint:57
+msgctxt "AuditoriaUi"
+msgid "Verificação de integridade"
+msgstr "Integrity check"
+
+#: crates/app/ui/telas/auditoria.slint:62
+msgctxt "AuditoriaUi"
+msgid "Todas"
+msgstr "All"
+
+#: crates/app/ui/telas/auditoria.slint:63
+msgctxt "AuditoriaUi"
+msgid "Empresa"
+msgstr "Company"
+
+#: crates/app/ui/telas/auditoria.slint:64
+msgctxt "AuditoriaUi"
+msgid "Filial"
+msgstr "Branch"
+
+#: crates/app/ui/telas/auditoria.slint:65
+msgctxt "AuditoriaUi"
+msgid "Usuário"
+msgstr "User"
+
+#: crates/app/ui/telas/auditoria.slint:66
+msgctxt "AuditoriaUi"
+msgid "Atribuição"
+msgstr "Assignment"
+
+#: crates/app/ui/telas/auditoria.slint:67
+msgctxt "AuditoriaUi"
+msgid "Perfil"
+msgstr "Role"
+
+#: crates/app/ui/telas/auditoria.slint:68
+msgctxt "AuditoriaUi"
+msgid "Auditoria"
+msgstr "Audit"
+
+#: crates/app/ui/telas/auditoria.slint:115
+msgctxt "CartaoVerificacao"
+msgid "Trilha íntegra"
+msgstr "Audit trail intact"
+
+#: crates/app/ui/telas/auditoria.slint:115
+msgctxt "CartaoVerificacao"
+msgid "Adulteração detectada no registro #{}"
+msgstr "Tampering detected at record #{}"
+
+#: crates/app/ui/telas/auditoria.slint:122
+msgctxt "CartaoVerificacao"
+msgid "Todos os registros conferem com a cadeia de hashes."
+msgstr "Every record matches the hash chain."
+
+#: crates/app/ui/telas/auditoria.slint:123
+msgctxt "CartaoVerificacao"
+msgid "A cadeia de hashes não confere a partir deste registro; os anteriores estão íntegros."
+msgstr "The hash chain breaks at this record; earlier records are intact."
+
+#: crates/app/ui/telas/auditoria.slint:134
+msgctxt "CartaoVerificacao"
+msgid "Fechar resultado"
+msgstr "Close result"
+
+#: crates/app/ui/telas/auditoria.slint:246
+msgctxt "PainelDetalhe"
+msgid "Selecione um registro para ver o que mudou."
+msgstr "Select a record to see what changed."
+
+#: crates/app/ui/telas/auditoria.slint:268
+msgctxt "PainelDetalhe"
+msgid "{} · registro #{}"
+msgstr "{} · record #{}"
+
+#: crates/app/ui/telas/auditoria.slint:275
+msgctxt "PainelDetalhe"
+msgid "Data e hora"
+msgstr "Date and time"
+
+#: crates/app/ui/telas/auditoria.slint:279
+msgctxt "PainelDetalhe"
+msgid "Usuário"
+msgstr "User"
+
+#: crates/app/ui/telas/auditoria.slint:280
+msgctxt "PainelDetalhe"
+msgid "sistema"
+msgstr "system"
+
+#: crates/app/ui/telas/auditoria.slint:283
+msgctxt "PainelDetalhe"
+msgid "Identificador afetado"
+msgstr "Affected ID"
+
+#: crates/app/ui/telas/auditoria.slint:287
+msgctxt "PainelDetalhe"
+msgid "Endereço IP"
+msgstr "IP address"
+
+#: crates/app/ui/telas/auditoria.slint:297
+msgctxt "PainelDetalhe"
+msgid "Alterações"
+msgstr "Changes"
+
+#: crates/app/ui/telas/auditoria.slint:304
+msgctxt "PainelDetalhe"
+msgid "Este registro não traz dados de antes nem de depois."
+msgstr "This record has no before or after data."
+
+#: crates/app/ui/telas/auditoria.slint:330
+msgctxt "TelaAuditoria"
+msgid "Auditoria"
+msgstr "Audit"
+
+#: crates/app/ui/telas/auditoria.slint:331
+msgctxt "TelaAuditoria"
+msgid "Trilha de alterações encadeada por hash"
+msgstr "Hash-chained change trail"
+
+#: crates/app/ui/telas/auditoria.slint:336
+msgctxt "TelaAuditoria"
+msgid "Verificar integridade"
+msgstr "Verify integrity"
+
+#: crates/app/ui/telas/auditoria.slint:363
+msgctxt "TelaAuditoria"
+msgid "Entidade"
+msgstr "Entity"
+
+#: crates/app/ui/telas/auditoria.slint:379
+msgctxt "TelaAuditoria"
+msgid "De"
+msgstr "From"
+
+#: crates/app/ui/telas/auditoria.slint:380
+msgctxt "TelaAuditoria"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+#: crates/app/ui/telas/auditoria.slint:388
+msgctxt "TelaAuditoria"
+msgid "Até"
+msgstr "To"
+
+#: crates/app/ui/telas/auditoria.slint:406
+msgctxt "TelaAuditoria"
+msgid "Filtrar"
+msgstr "Filter"
+
+#: crates/app/ui/telas/auditoria.slint:410
+msgctxt "TelaAuditoria"
+msgid "Limpar"
+msgstr "Clear"
+
+#: crates/app/ui/telas/auditoria.slint:436
+msgctxt "TelaAuditoria"
+msgid "Nº"
+msgstr "No."
+
+#: crates/app/ui/telas/auditoria.slint:437
+msgctxt "TelaAuditoria"
+msgid "Data e hora"
+msgstr "Date and time"
+
+#: crates/app/ui/telas/auditoria.slint:438
+msgctxt "TelaAuditoria"
+msgid "Usuário"
+msgstr "User"
+
+#: crates/app/ui/telas/auditoria.slint:439
+msgctxt "TelaAuditoria"
+msgid "Ação"
+msgstr "Action"
+
+#: crates/app/ui/telas/auditoria.slint:460
+msgctxt "TelaAuditoria"
+msgid "sistema"
+msgstr "system"
+
+#: crates/app/ui/telas/auditoria.slint:495
+msgctxt "TelaAuditoria"
+msgid "{n} registro carregado"
+msgid_plural "{n} registros carregados"
+msgstr[0] "{n} record loaded"
+msgstr[1] "{n} records loaded"
+
+#: crates/app/ui/telas/auditoria.slint:502
+msgctxt "TelaAuditoria"
+msgid "Carregar mais"
+msgstr "Load more"
 
 #: crates/app/ui/telas/configuracao.slint:16
 msgctxt "TelaConfiguracao"
@@ -924,3 +1156,13 @@ msgstr "Already in use."
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr "Use at least 10 characters."
+
+#: crates/app/ui/tema.slint:57
+msgctxt "Mensagens"
+msgid "Data inválida."
+msgstr "Invalid date."
+
+#: crates/app/ui/tema.slint:58
+msgctxt "Mensagens"
+msgid "Antes da data inicial."
+msgstr "Before the start date."

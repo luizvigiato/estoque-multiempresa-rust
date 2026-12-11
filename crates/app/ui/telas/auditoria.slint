@@ -1,0 +1,518 @@
+import { ComboBox, ScrollView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
+import { Tabela, LinhaTabela, Celula } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+
+export enum TipoDiferenca { igual, alterada, adicionada, removida }
+
+// Um campo do JSON antes/depois; valores aninhados vem como JSON compacto.
+export struct LinhaDiferenca {
+    chave: string,
+    antes: string,
+    depois: string,
+    tipo: TipoDiferenca,
+}
+
+// `acao` e `entidade` sao codigos da API (traduzidos aqui); `usuario` vazio = sistema.
+export struct LinhaAuditoria {
+    id: string,
+    data: string,
+    usuario: string,
+    acao: string,
+    entidade: string,
+    entidade-id: string,
+    ip: string,
+    diferencas: [LinhaDiferenca],
+}
+
+// Dados da tela Auditoria (lidos e preenchidos por `telas::auditoria`).
+export global AuditoriaUi {
+    in property <[LinhaAuditoria]> linhas;
+    in-out property <int> selecionada: -1;
+    in property <bool> tem-mais;
+    in property <[string]> opcoes-entidades;
+    in-out property <int> entidade: 0;
+    in-out property <string> de;
+    in-out property <string> ate;
+    // "" = nao verificada, "ok" ou "falha" (com `primeiro-invalido`).
+    in-out property <string> verificacao;
+    in property <string> primeiro-invalido;
+    callback filtrar();
+    callback carregar-mais();
+    callback verificar();
+
+    pure public function rotulo-acao(codigo: string) -> string {
+        if codigo == "criar" { return @tr("Criação"); }
+        if codigo == "atualizar" { return @tr("Alteração"); }
+        if codigo == "excluir" { return @tr("Exclusão"); }
+        if codigo == "atualizar_atribuicoes" { return @tr("Atribuições alteradas"); }
+        if codigo == "desativar" { return @tr("Desativação"); }
+        if codigo == "reativar" { return @tr("Reativação"); }
+        if codigo == "login" { return @tr("Entrada"); }
+        if codigo == "login_falha" { return @tr("Entrada recusada"); }
+        if codigo == "logout" { return @tr("Saída"); }
+        if codigo == "verificar" { return @tr("Verificação de integridade"); }
+        codigo
+    }
+
+    pure public function rotulo-entidade(codigo: string) -> string {
+        if codigo == "" { return @tr("Todas"); }
+        if codigo == "empresa" { return @tr("Empresa"); }
+        if codigo == "filial" { return @tr("Filial"); }
+        if codigo == "usuario" { return @tr("Usuário"); }
+        if codigo == "atribuicao" { return @tr("Atribuição"); }
+        if codigo == "perfil" { return @tr("Perfil"); }
+        if codigo == "auditoria" { return @tr("Auditoria"); }
+        codigo
+    }
+}
+
+// Resultado de "Verificar integridade" (verde = trilha integra; vermelho = primeiro registro adulterado).
+component CartaoVerificacao inherits Rectangle {
+    property <bool> ok: AuditoriaUi.verificacao == "ok";
+    property <color> cor: ok ? Tema.sucesso : Tema.perigo;
+
+    height: i-layout.preferred-height;
+    background: ok ? Tema.sucesso-suave : Tema.perigo-suave;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: cor.transparentize(60%);
+    accessible-role: text;
+    accessible-label: i-titulo.text;
+
+    i-layout := HorizontalLayout {
+        padding: 14px;
+        padding-right: 8px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: root.cor;
+                Path {
+                    width: 18px;
+                    height: 18px;
+                    commands: root.ok ? Icones.confere : Icones.alerta;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: Tema.primaria-texto;
+                    stroke-width: 2.2px;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            i-titulo := Text {
+                text: root.ok ? @tr("Trilha íntegra") : @tr("Adulteração detectada no registro #{}", AuditoriaUi.primeiro-invalido);
+                color: root.cor;
+                font-size: 14px;
+                font-weight: 700;
+            }
+            Text {
+                text: root.ok
+                    ? @tr("Todos os registros conferem com a cadeia de hashes.")
+                    : @tr("A cadeia de hashes não confere a partir deste registro; os anteriores estão íntegros.");
+                color: Tema.texto;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            BotaoIcone {
+                comandos: Icones.fechar;
+                dica: @tr("Fechar resultado");
+                clicado => { AuditoriaUi.verificacao = ""; }
+            }
+        }
+    }
+}
+
+// Rotulo pequeno + conteudo, no painel de detalhe.
+component Metadado inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+
+    spacing: 2px;
+    Text {
+        text: root.rotulo;
+        color: Tema.texto-suave;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.valor;
+        color: Tema.texto;
+        font-size: 13px;
+        // Dados (UUID, e-mail, JSON) nao tem espacos para quebrar.
+        wrap: char-wrap;
+    }
+}
+
+// Valor com fundo colorido: `sinal` "-" (antes, perigo) ou "+" (depois, sucesso).
+component ValorDiferenca inherits Rectangle {
+    in property <string> texto;
+    in property <string> sinal;
+
+    property <color> cor: sinal == "-" ? Tema.perigo : Tema.sucesso;
+
+    height: i-layout.preferred-height;
+    border-radius: 6px;
+    background: sinal == "-" ? Tema.perigo-suave : Tema.sucesso-suave;
+
+    i-layout := HorizontalLayout {
+        padding: 6px;
+        padding-left: 8px;
+        spacing: 6px;
+        Text {
+            text: root.sinal == "-" ? "−" : "+";
+            color: root.cor;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        Text {
+            text: root.texto;
+            color: Tema.texto;
+            font-size: 13px;
+            wrap: char-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+component BlocoDiferenca inherits VerticalLayout {
+    in property <LinhaDiferenca> d;
+
+    spacing: 4px;
+    Text {
+        text: root.d.chave;
+        color: root.d.tipo == TipoDiferenca.igual ? Tema.texto-suave : Tema.texto;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    if root.d.tipo == TipoDiferenca.igual: Text {
+        text: root.d.depois;
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: char-wrap;
+    }
+    if root.d.tipo == TipoDiferenca.alterada || root.d.tipo == TipoDiferenca.removida: ValorDiferenca {
+        texto: root.d.antes;
+        sinal: "-";
+    }
+    if root.d.tipo == TipoDiferenca.alterada || root.d.tipo == TipoDiferenca.adicionada: ValorDiferenca {
+        texto: root.d.depois;
+        sinal: "+";
+    }
+}
+
+component PainelDetalhe inherits Rectangle {
+    property <bool> com-selecao: AuditoriaUi.selecionada >= 0 && AuditoriaUi.selecionada < AuditoriaUi.linhas.length;
+    property <LinhaAuditoria> l: com-selecao ? AuditoriaUi.linhas[AuditoriaUi.selecionada] : { };
+
+    background: Tema.superficie;
+    border-color: Tema.borda;
+    border-width: 1px;
+    border-radius: 10px;
+    clip: true;
+
+    if !root.com-selecao: VerticalLayout {
+        alignment: center;
+        padding: 24px;
+        spacing: 12px;
+        HorizontalLayout {
+            alignment: center;
+            Path {
+                width: 32px;
+                height: 32px;
+                commands: Icones.auditoria;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: Tema.texto-suave;
+                stroke-width: 1.5px;
+            }
+        }
+        Text {
+            text: @tr("Selecione um registro para ver o que mudou.");
+            color: Tema.texto-suave;
+            font-size: 13px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.com-selecao: VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        VerticalLayout {
+            spacing: 2px;
+            Text {
+                text: AuditoriaUi.rotulo-acao(root.l.acao);
+                color: Tema.texto;
+                font-size: 16px;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("{} · registro #{}", AuditoriaUi.rotulo-entidade(root.l.entidade), root.l.id);
+                color: Tema.texto-suave;
+                font-size: 12px;
+            }
+        }
+
+        Metadado {
+            rotulo: @tr("Data e hora");
+            valor: root.l.data;
+        }
+        Metadado {
+            rotulo: @tr("Usuário");
+            valor: root.l.usuario == "" ? @tr("sistema") : root.l.usuario;
+        }
+        Metadado {
+            rotulo: @tr("Identificador afetado");
+            valor: root.l.entidade-id;
+        }
+        if root.l.ip != "": Metadado {
+            rotulo: @tr("Endereço IP");
+            valor: root.l.ip;
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Tema.borda;
+        }
+
+        Text {
+            text: @tr("Alterações");
+            color: Tema.texto;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        if root.l.diferencas.length == 0: Text {
+            text: @tr("Este registro não traz dados de antes nem de depois.");
+            color: Tema.texto-suave;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                for d in root.l.diferencas: BlocoDiferenca {
+                    d: d;
+                }
+            }
+        }
+    }
+}
+
+export component TelaAuditoria inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Auditoria");
+        subtitulo: @tr("Trilha de alterações encadeada por hash");
+
+        VerticalLayout {
+            alignment: center;
+            Botao {
+                texto: @tr("Verificar integridade");
+                estilo: EstiloBotao.secundario;
+                habilitado: !root.ocupado;
+                clicado => { AuditoriaUi.verificar(); }
+            }
+        }
+    }
+
+    if AuditoriaUi.verificacao != "": CartaoVerificacao { }
+
+    // Filtros: aplicados com "Filtrar" (ou Enter numa data); "Limpar" volta a tudo.
+    Rectangle {
+        background: Tema.superficie;
+        border-color: Tema.borda;
+        border-width: 1px;
+        border-radius: 10px;
+        height: i-filtros.preferred-height;
+
+        i-filtros := HorizontalLayout {
+            padding: 16px;
+            spacing: 12px;
+            alignment: start;
+
+            VerticalLayout {
+                spacing: 6px;
+                alignment: start;
+                Text {
+                    text: @tr("Entidade");
+                    color: Tema.texto;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                ComboBox {
+                    min-width: 140px;
+                    preferred-width: 200px;
+                    model: AuditoriaUi.opcoes-entidades;
+                    current-index <=> AuditoriaUi.entidade;
+                    accessible-label: @tr("Entidade");
+                }
+            }
+            CampoTexto {
+                min-width: 112px;
+                preferred-width: 150px;
+                rotulo: @tr("De");
+                dica: @tr("dd/mm/aaaa");
+                campo: "de";
+                texto <=> AuditoriaUi.de;
+                confirmado => { AuditoriaUi.filtrar(); }
+            }
+            CampoTexto {
+                min-width: 112px;
+                preferred-width: 150px;
+                rotulo: @tr("Até");
+                dica: @tr("dd/mm/aaaa");
+                campo: "ate";
+                texto <=> AuditoriaUi.ate;
+                confirmado => { AuditoriaUi.filtrar(); }
+            }
+            VerticalLayout {
+                spacing: 6px;
+                alignment: start;
+                // Espaco do rotulo: o botao alinha com os campos.
+                Text {
+                    text: " ";
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Botao {
+                        texto: @tr("Filtrar");
+                        clicado => { AuditoriaUi.filtrar(); }
+                    }
+                    Botao {
+                        texto: @tr("Limpar");
+                        estilo: EstiloBotao.fantasma;
+                        clicado => {
+                            AuditoriaUi.entidade = 0;
+                            AuditoriaUi.de = "";
+                            AuditoriaUi.ate = "";
+                            ErroCampo.campo = "";
+                            AuditoriaUi.filtrar();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 16px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 12px;
+
+            Tabela {
+                vertical-stretch: 1;
+                colunas: [
+                    { titulo: @tr("Nº"), peso: 5 },
+                    { titulo: @tr("Data e hora"), peso: 13 },
+                    { titulo: @tr("Usuário"), peso: 11 },
+                    { titulo: @tr("Ação"), peso: 16 },
+                ];
+                vazia: AuditoriaUi.linhas.length == 0;
+                carregando: root.carregando;
+
+                for l[i] in AuditoriaUi.linhas: LinhaTabela {
+                    selecionada: i == AuditoriaUi.selecionada;
+                    rotulo: AuditoriaUi.rotulo-acao(l.acao) + " #" + l.id;
+                    clicada => { AuditoriaUi.selecionada = i; }
+                    ativada => { AuditoriaUi.selecionada = i; }
+                    Celula {
+                        peso: 5;
+                        text: "#" + l.id;
+                        color: Tema.texto-suave;
+                    }
+                    Celula {
+                        peso: 13;
+                        text: l.data;
+                    }
+                    Celula {
+                        peso: 11;
+                        text: l.usuario == "" ? @tr("sistema") : l.usuario;
+                        color: l.usuario == "" ? Tema.texto-suave : Tema.texto;
+                    }
+                    // Acao em destaque e a entidade ao lado, em tom suave (mesmo peso da coluna).
+                    HorizontalLayout {
+                        horizontal-stretch: 16;
+                        min-width: 0;
+                        preferred-width: 0;
+                        spacing: 6px;
+                        Text {
+                            min-width: 0;
+                            horizontal-stretch: 0;
+                            text: AuditoriaUi.rotulo-acao(l.acao);
+                            color: Tema.texto;
+                            font-size: 13px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            min-width: 0;
+                            horizontal-stretch: 1;
+                            text: "· " + AuditoriaUi.rotulo-entidade(l.entidade);
+                            color: Tema.texto-suave;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                Text {
+                    text: @tr("{n} registro carregado" | "{n} registros carregados" % AuditoriaUi.linhas.length);
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                if AuditoriaUi.tem-mais: Botao {
+                    texto: @tr("Carregar mais");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: !root.carregando;
+                    clicado => { AuditoriaUi.carregar-mais(); }
+                }
+            }
+        }
+
+        PainelDetalhe {
+            // Cresce com a janela ate 360px; a tabela fica com o resto.
+            min-width: 280px;
+            max-width: 360px;
+            preferred-width: 0;
+            horizontal-stretch: 0.5;
+        }
+    }
+}

@@ -77,3 +77,22 @@ fn tema_nao_grava_config_antes_de_salvar_servidor() {
     assert_eq!(salva.url_api, "http://localhost:9999");
     assert_eq!(salva.tema, app::config::Tema::Escuro);
 }
+
+#[test]
+fn rotulo_acao_e_entidade_traduzem_codigos_da_api() {
+    use app::{
+        AuditoriaUi,
+        telas::auditoria::{ACOES, ENTIDADES},
+    };
+    let j = janela();
+    let g = j.global::<AuditoriaUi>();
+    assert_eq!(g.invoke_rotulo_acao("criar".into()), "Criação");
+    for a in ACOES {
+        assert_ne!(g.invoke_rotulo_acao(a.into()), a, "{a}");
+    }
+    for e in ENTIDADES {
+        assert_ne!(g.invoke_rotulo_entidade(e.into()), e, "{e}");
+    }
+    // Codigo desconhecido (API mais nova): mostra o codigo cru.
+    assert_eq!(g.invoke_rotulo_acao("nova_acao".into()), "nova_acao");
+}

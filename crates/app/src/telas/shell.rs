@@ -3,7 +3,7 @@
 //! O estado vive na thread da UI (`Rc<RefCell<_>>`); so dados `Send` (cliente, DTOs) vao
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
-use super::{empresa, filiais, perfis, usuarios};
+use super::{auditoria, empresa, filiais, perfis, usuarios};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
 use crate::estado::{
@@ -39,6 +39,7 @@ pub(crate) struct Estado {
     pub(crate) filiais: Vec<FilialSaida>,
     pub(crate) usuarios: Vec<UsuarioSaida>,
     pub(crate) perfis: Vec<PerfilSaida>,
+    pub(crate) auditoria: auditoria::Consulta,
 }
 
 impl Estado {
@@ -101,6 +102,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             filiais: Vec::new(),
             usuarios: Vec::new(),
             perfis: Vec::new(),
+            auditoria: auditoria::Consulta::default(),
         })),
     };
 
@@ -169,6 +171,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
     filiais::conectar(&s, janela);
     usuarios::conectar(&s, janela);
     perfis::conectar(&s, janela);
+    auditoria::conectar(&s, janela);
 }
 
 impl Shell {
@@ -345,6 +348,7 @@ impl Shell {
             crate::Tela::Filiais => filiais::carregar(self),
             crate::Tela::Usuarios => usuarios::carregar(self),
             crate::Tela::Perfis => perfis::carregar(self),
+            crate::Tela::Auditoria => auditoria::carregar(self, j),
             _ => {}
         }
     }
@@ -411,6 +415,7 @@ impl Shell {
         e.filiais.clear();
         e.usuarios.clear();
         e.perfis.clear();
+        e.auditoria = auditoria::Consulta::default();
         drop(e);
         j.set_ocupado(false);
         j.set_carregando(false);
@@ -419,6 +424,7 @@ impl Shell {
         filiais::limpar(j);
         usuarios::limpar(j);
         perfis::limpar(j);
+        auditoria::limpar(j);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));
