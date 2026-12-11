@@ -1,4 +1,4 @@
-use dominio::{auth::RespostaEu, permissoes::Permissao};
+use dominio::{auth::RespostaEu, cadastros::FilialSaida, permissoes::Permissao};
 use std::collections::{BTreeSet, HashSet};
 use uuid::Uuid;
 
@@ -55,5 +55,24 @@ impl Sessao {
             .collect();
         v.extend(filiais.into_iter().map(|(n, id)| (Some(id), n)));
         v
+    }
+
+    /// Reflete no seletor uma filial salva: novo nome; inativa sai das atribuicoes usaveis.
+    /// Se era a ativa e saiu, volta para "Todas" (global) ou a primeira restante; devolve se trocou.
+    pub fn aplicar_filial(&mut self, f: &FilialSaida) -> bool {
+        self.eu
+            .atribuicoes
+            .retain(|a| f.ativa || a.filial_id != Some(f.id));
+        for a in &mut self.eu.atribuicoes {
+            if a.filial_id == Some(f.id) {
+                a.filial_nome = Some(f.nome.clone());
+            }
+        }
+        let disponiveis = self.filiais_disponiveis();
+        if disponiveis.iter().any(|(id, _)| *id == self.filial_ativa) {
+            return false;
+        }
+        self.filial_ativa = disponiveis.first().and_then(|f| f.0);
+        true
     }
 }

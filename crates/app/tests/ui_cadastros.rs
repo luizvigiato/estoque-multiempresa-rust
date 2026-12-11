@@ -4,7 +4,10 @@ mod comum;
 use app::{
     AppWindow, EmpresaUi, ErroCampo, FiliaisUi, LinhaFilial, Tela, config::Config, telas::shell,
 };
-use comum::{criar_empresa_teste, criar_usuario_teste, esperar, esperar_ms, subir_api};
+use comum::{
+    adicionar_atribuicao, criar_empresa_teste, criar_usuario_teste, esperar, esperar_ms, subir_api,
+};
+use i_slint_backend_testing::ElementHandle;
 use slint::{ComponentHandle, Model};
 use sqlx::PgPool;
 
@@ -35,9 +38,10 @@ fn linhas(j: &AppWindow) -> Vec<LinhaFilial> {
 #[sqlx::test(migrations = "../api/migrations")]
 async fn empresa_e_filiais(pool: PgPool) {
     let (emp, _) = criar_empresa_teste(&pool, "11222333000181").await;
-    criar_usuario_teste(&pool, emp, "adm@x.com", SENHA, &["empresa.editar"], None).await;
+    let adm = criar_usuario_teste(&pool, emp, "adm@x.com", SENHA, &["empresa.editar"], None).await;
     criar_usuario_teste(&pool, emp, "leitor@x.com", SENHA, &[], None).await;
-    let url = subir_api(pool).await;
+    let url = subir_api(pool.clone()).await;
+    let externo = tokio::runtime::Handle::current();
 
     tokio::task::spawn_blocking(move || {
         i_slint_backend_testing::init_integration_test_with_system_time();
@@ -141,7 +145,13 @@ async fn empresa_e_filiais(pool: PgPool) {
         salvar(&j, |_| filiais.invoke_salvar());
         assert_eq!(j.get_aviso(), "CONFLITO");
         assert!(filiais.get_dialogo_aberto());
-        filiais.set_dialogo_aberto(false);
+        // Cancelar fecha o dialogo e limpa o aviso.
+        ElementHandle::find_by_accessible_label(&j, "Cancelar")
+            .next()
+            .unwrap()
+            .invoke_accessible_default_action();
+        assert!(!filiais.get_dialogo_aberto());
+        assert_eq!(j.get_aviso(), "");
 
         // Matriz nunca e desativada; filial comum sim.
         filiais.invoke_editar(linhas(&j)[0].clone());
@@ -149,11 +159,35 @@ async fn empresa_e_filiais(pool: PgPool) {
         salvar(&j, |_| filiais.invoke_salvar());
         assert!(linhas(&j)[0].matriz && linhas(&j)[0].ativa);
 
-        filiais.invoke_editar(centro);
+        // Seletor do cabecalho: Centro atribuido ao adm e ativo no cabecalho.
+        let id_centro = centro.id.parse().unwrap();
+        externo.block_on(adicionar_atribuicao(&pool, emp, adm, &[], Some(id_centro)));
+        j.invoke_sair();
+        entrar(&j, "adm@x.com");
+        let nomes = |j: &AppWindow| -> Vec<String> {
+            j.get_filiais().iter().map(|n| n.to_string()).collect()
+        };
+        assert_eq!(nomes(&j), ["Todas as filiais", "Centro"]);
+        j.set_filial_indice(1);
+        j.invoke_selecionar_filial(1);
+        abrir(&j, Tela::Filiais);
+
+        // Renomear atualiza o seletor sem relogar.
+        filiais.invoke_editar(centro.clone());
         assert!(!filiais.get_matriz());
         filiais.set_nome("Centro 2".into());
+        salvar(&j, |_| filiais.invoke_salvar());
+        assert_eq!(j.get_aviso(), "SALVO");
+        assert_eq!(nomes(&j), ["Todas as filiais", "Centro 2"]);
+        assert_eq!(j.get_filial_indice(), 1);
+
+        // Desativar a filial ativa: volta para "Todas" e avisa; a lista recarrega sem 403.
+        filiais.invoke_editar(linhas(&j).into_iter().find(|f| !f.matriz).unwrap());
         filiais.set_ativa(false);
         salvar(&j, |_| filiais.invoke_salvar());
+        assert_eq!(j.get_aviso(), "FILIAL_ATIVA_TROCADA");
+        assert_eq!(nomes(&j), ["Todas as filiais"]);
+        assert_eq!(j.get_filial_indice(), 0);
         let c = linhas(&j).into_iter().find(|f| !f.matriz).unwrap();
         assert_eq!((c.nome.as_str(), c.ativa), ("Centro 2", false));
 

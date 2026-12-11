@@ -39,11 +39,12 @@ export global Mensagens {
         if chave == "CONEXAO_OK" { return @tr("Conexão com o servidor estabelecida."); }
         if chave == "CONFIG_SALVA" { return @tr("Configuração salva."); }
         if chave == "SALVO" { return @tr("Alterações salvas."); }
+        if chave == "FILIAL_ATIVA_TROCADA" { return @tr("Alterações salvas. A filial ativa foi desativada; o seletor mudou de filial."); }
         erro(chave)
     }
 
     pure public function sucesso(chave: string) -> bool {
-        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO"
+        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA"
     }
 
     /// Mensagem curta sob um campo destacado.

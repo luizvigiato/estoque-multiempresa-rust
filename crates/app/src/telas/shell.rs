@@ -341,7 +341,7 @@ impl Shell {
         }
     }
 
-    fn mostrar_sessao(&self, j: &AppWindow) {
+    pub(crate) fn mostrar_sessao(&self, j: &AppWindow) {
         {
             let e = self.estado.borrow();
             let Some(s) = &e.sessao else { return };

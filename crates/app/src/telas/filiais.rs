@@ -63,9 +63,24 @@ fn salvar(s: &Shell, j: &AppWindow) {
     let Some(c) = s.estado.borrow().cliente_sessao() else {
         return;
     };
-    let concluir = |s: &Shell, j: &AppWindow, _: FilialSaida| {
+    let concluir = |s: &Shell, j: &AppWindow, f: FilialSaida| {
         j.global::<FiliaisUi>().set_dialogo_aberto(false);
-        j.set_aviso("SALVO".into());
+        // O seletor do cabecalho acompanha nome/situacao sem relogar.
+        let trocou = s
+            .estado
+            .borrow_mut()
+            .sessao
+            .as_mut()
+            .is_some_and(|sessao| sessao.aplicar_filial(&f));
+        s.mostrar_sessao(j);
+        j.set_aviso(
+            if trocou {
+                "FILIAL_ATIVA_TROCADA"
+            } else {
+                "SALVO"
+            }
+            .into(),
+        );
         carregar(s);
     };
     let id = g.get_id();

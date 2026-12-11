@@ -128,4 +128,42 @@ mod testes {
             ]
         );
     }
+
+    #[test]
+    fn filial_salva_atualiza_seletor() {
+        use dominio::cadastros::FilialSaida;
+        let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
+        let filial = |id, nome: &str, ativa| FilialSaida {
+            id,
+            nome: nome.into(),
+            cnpj: String::new(),
+            endereco: serde_json::json!({}),
+            matriz: false,
+            ativa,
+        };
+        // Sem global: renomeia; desativar a ativa cai na primeira restante.
+        let mut s = sessao(
+            vec![atrib(Some(a), vec![]), atrib(Some(b), vec![])],
+            Some(a),
+        );
+        assert!(!s.aplicar_filial(&filial(a, "Nova", true)));
+        assert!(
+            s.filiais_disponiveis()
+                .contains(&(Some(a), "Nova".to_owned()))
+        );
+        assert!(s.aplicar_filial(&filial(a, "Nova", false)));
+        assert_eq!(s.filial_ativa, Some(b));
+        assert_eq!(s.filiais_disponiveis().len(), 1);
+        // Com global: volta para "Todas as filiais".
+        let mut s = sessao(vec![atrib(None, vec![]), atrib(Some(a), vec![])], Some(a));
+        assert!(s.aplicar_filial(&filial(a, "X", false)));
+        assert_eq!(s.filial_ativa, None);
+        // Outra filial desativada nao troca a ativa.
+        let mut s = sessao(
+            vec![atrib(Some(a), vec![]), atrib(Some(b), vec![])],
+            Some(a),
+        );
+        assert!(!s.aplicar_filial(&filial(b, "B", false)));
+        assert_eq!(s.filial_ativa, Some(a));
+    }
 }

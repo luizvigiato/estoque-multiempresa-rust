@@ -132,7 +132,10 @@ export component DialogoFilial inherits Modal {
     texto-confirmar: @tr("Salvar");
     largura: 460px;
     confirmar => { FiliaisUi.salvar(); }
-    cancelar => { FiliaisUi.dialogo-aberto = false; }
+    cancelar => {
+        FiliaisUi.dialogo-aberto = false;
+        root.aviso = "";
+    }
 
     i-nome := CampoTexto {
         rotulo: @tr("Nome");

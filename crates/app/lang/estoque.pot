@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 20:23+0000\n"
+"POT-Creation-Date: 2026-12-11 20:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -283,27 +283,27 @@ msgctxt "DialogoFilial"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/filiais.slint:138
+#: crates/app/ui/telas/filiais.slint:141
 msgctxt "DialogoFilial"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/filiais.slint:146
+#: crates/app/ui/telas/filiais.slint:149
 msgctxt "DialogoFilial"
 msgid "CNPJ"
 msgstr ""
 
-#: crates/app/ui/telas/filiais.slint:156
+#: crates/app/ui/telas/filiais.slint:159
 msgctxt "DialogoFilial"
 msgid "O CNPJ deve ter a mesma raiz (8 primeiros dígitos) da matriz."
 msgstr ""
 
-#: crates/app/ui/telas/filiais.slint:165
+#: crates/app/ui/telas/filiais.slint:168
 msgctxt "DialogoFilial"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/telas/filiais.slint:170
+#: crates/app/ui/telas/filiais.slint:173
 msgctxt "DialogoFilial"
 msgid "A matriz não pode ser desativada."
 msgstr ""
@@ -493,12 +493,19 @@ msgctxt "Mensagens"
 msgid "Alterações salvas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:51
+#: crates/app/ui/tema.slint:42
+msgctxt "Mensagens"
+msgid ""
+"Alterações salvas. A filial ativa foi desativada; o seletor mudou de "
+"filial."
+msgstr ""
+
+#: crates/app/ui/tema.slint:52
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:52
+#: crates/app/ui/tema.slint:53
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr ""
