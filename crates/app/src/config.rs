@@ -10,6 +10,7 @@ pub enum Tema {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub url_api: String,
     pub tema: Tema,
@@ -38,6 +39,13 @@ impl Config {
             std::fs::create_dir_all(pai)?;
         }
         std::fs::write(caminho, serde_json::to_string_pretty(self)?)
+    }
+
+    /// So `http://` ou `https://` com host (ex.: "localhost:8080" sem esquema e invalido).
+    #[must_use]
+    pub fn url_valida(&self) -> bool {
+        reqwest::Url::parse(&self.url_api)
+            .is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.has_host())
     }
 
     #[must_use]
@@ -80,5 +88,28 @@ mod testes {
         };
         c.salvar_em(&p).unwrap();
         assert_eq!(Config::carregar_de(&p), c);
+    }
+
+    #[test]
+    fn config_parcial_preserva_url() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("config.json");
+        std::fs::write(&p, r#"{"url_api":"https://api.exemplo.com"}"#).unwrap();
+        let c = Config::carregar_de(&p);
+        assert_eq!(c.url_api, "https://api.exemplo.com");
+        assert_eq!(c.tema, Tema::Claro);
+    }
+
+    #[test]
+    fn url_valida_exige_http_ou_https() {
+        let com = |u: &str| Config {
+            url_api: u.into(),
+            ..Config::default()
+        };
+        assert!(com("http://localhost:8080").url_valida());
+        assert!(com("https://api.exemplo.com/").url_valida());
+        assert!(!com("localhost:8080").url_valida());
+        assert!(!com("ftp://x.com").url_valida());
+        assert!(!com("").url_valida());
     }
 }

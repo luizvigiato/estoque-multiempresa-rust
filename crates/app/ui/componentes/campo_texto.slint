@@ -1,0 +1,34 @@
+import { LineEdit } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+
+// Rotulo acima de um LineEdit.
+export component CampoTexto inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> dica;
+    in property <bool> senha: false;
+    in property <bool> habilitado: true;
+    in-out property <string> texto;
+    callback confirmado();
+
+    spacing: 6px;
+
+    Text {
+        text: rotulo;
+        color: Tema.texto;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    i-edicao := LineEdit {
+        text <=> root.texto;
+        placeholder-text: dica;
+        input-type: senha ? InputType.password : InputType.text;
+        enabled: habilitado;
+        accessible-label: rotulo;
+        accepted => { root.confirmado(); }
+    }
+
+    public function focar() {
+        i-edicao.focus();
+    }
+}

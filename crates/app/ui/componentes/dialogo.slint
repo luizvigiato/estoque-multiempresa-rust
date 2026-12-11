@@ -1,0 +1,65 @@
+import { Tema } from "../tema.slint";
+import { Botao, EstiloBotao } from "botao.slint";
+
+// Confirmacao modal sobreposta (usada pelas telas de cadastro).
+export component Dialogo inherits Rectangle {
+    in property <string> titulo;
+    in property <string> mensagem;
+    in property <string> texto-confirmar: @tr("Confirmar");
+    in property <bool> perigoso: false;
+    callback confirmar();
+    callback cancelar();
+
+    background: #00000080;
+
+    // Bloqueia cliques no conteudo de baixo.
+    TouchArea { }
+
+    Rectangle {
+        width: min(420px, root.width - 48px);
+        height: i-corpo.preferred-height;
+        background: Tema.superficie;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000040;
+        accessible-role: groupbox;
+        accessible-label: titulo;
+
+        i-corpo := VerticalLayout {
+            padding: 24px;
+            spacing: 12px;
+
+            Text {
+                text: titulo;
+                color: Tema.texto;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+            Text {
+                text: mensagem;
+                color: Tema.texto-suave;
+                font-size: 14px;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                padding-top: 8px;
+                Botao {
+                    texto: @tr("Cancelar");
+                    estilo: EstiloBotao.secundario;
+                    clicado => { root.cancelar(); }
+                }
+                Botao {
+                    texto: root.texto-confirmar;
+                    estilo: root.perigoso ? EstiloBotao.perigo : EstiloBotao.primario;
+                    clicado => { root.confirmar(); }
+                }
+            }
+        }
+    }
+}

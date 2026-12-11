@@ -1,0 +1,94 @@
+import { Tema } from "../tema.slint";
+
+export component Cartao inherits Rectangle {
+    in property <length> preenchimento: 24px;
+
+    background: Tema.superficie;
+    border-color: Tema.borda;
+    border-width: 1px;
+    border-radius: 10px;
+
+    VerticalLayout {
+        padding: root.preenchimento;
+        spacing: 12px;
+        @children
+    }
+}
+
+// Marca do app: quadrado na cor primaria com icone de caixa.
+export component Marca inherits Rectangle {
+    in property <string> comandos;
+    in property <length> tamanho: 40px;
+
+    width: tamanho;
+    height: tamanho;
+    border-radius: tamanho / 4;
+    background: Tema.primaria;
+
+    Path {
+        width: tamanho * 0.55;
+        height: tamanho * 0.55;
+        commands: comandos;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: Tema.primaria-texto;
+        stroke-width: 2px;
+    }
+}
+
+// Cartao centralizado (telas de configuracao e login), largura maxima 400px.
+export component CartaoCentral inherits Rectangle {
+    in property <string> titulo;
+    in property <string> subtitulo;
+    in property <string> icone;
+
+    VerticalLayout {
+        alignment: center;
+        padding: 24px;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: min(400px, root.width - 48px);
+                height: i-corpo.preferred-height;
+                background: Tema.superficie;
+                border-color: Tema.borda;
+                border-width: 1px;
+                border-radius: 12px;
+                drop-shadow-blur: 16px;
+                drop-shadow-offset-y: 4px;
+                drop-shadow-color: Tema.escuro ? #00000060 : #1C243014;
+
+                i-corpo := VerticalLayout {
+                    padding: 32px;
+                    spacing: 16px;
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        Marca {
+                            comandos: root.icone;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: root.titulo;
+                                color: Tema.texto;
+                                font-size: 20px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: root.subtitulo;
+                                color: Tema.texto-suave;
+                                font-size: 13px;
+                            }
+                        }
+                    }
+
+                    @children
+                }
+            }
+        }
+    }
+}

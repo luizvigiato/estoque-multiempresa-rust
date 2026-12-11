@@ -12,72 +12,313 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: crates/app/ui/app.slint:5 crates/app/ui/app.slint:10
+#: crates/app/ui/app.slint:19
+msgctxt "Navegacao"
+msgid "Início"
+msgstr "Home"
+
+#: crates/app/ui/app.slint:20
+msgctxt "Navegacao"
+msgid "Empresa"
+msgstr "Company"
+
+#: crates/app/ui/app.slint:21
+msgctxt "Navegacao"
+msgid "Filiais"
+msgstr "Branches"
+
+#: crates/app/ui/app.slint:22
+msgctxt "Navegacao"
+msgid "Usuários"
+msgstr "Users"
+
+#: crates/app/ui/app.slint:23
+msgctxt "Navegacao"
+msgid "Perfis"
+msgstr "Roles"
+
+#: crates/app/ui/app.slint:24
+msgctxt "Navegacao"
+msgid "Auditoria"
+msgstr "Audit"
+
+#: crates/app/ui/app.slint:25
+msgctxt "Navegacao"
+msgid "Sobre"
+msgstr "About"
+
+#: crates/app/ui/app.slint:116
+msgctxt "AppWindow"
+msgid "Todas as filiais"
+msgstr "All branches"
+
+#: crates/app/ui/app.slint:134 crates/app/ui/app.slint:215
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr "Inventory"
 
-#: crates/app/ui/tema.slint:16
+#: crates/app/ui/app.slint:187 crates/app/ui/app.slint:318
+msgctxt "AppWindow"
+msgid "Usar tema claro"
+msgstr "Use light theme"
+
+#: crates/app/ui/app.slint:187 crates/app/ui/app.slint:318
+msgctxt "AppWindow"
+msgid "Usar tema escuro"
+msgstr "Use dark theme"
+
+#: crates/app/ui/app.slint:232
+msgctxt "AppWindow"
+msgid "Versão {}"
+msgstr "Version {}"
+
+#: crates/app/ui/app.slint:275
+msgctxt "AppWindow"
+msgid "Filial ativa"
+msgstr "Active branch"
+
+#: crates/app/ui/app.slint:326 crates/app/ui/app.slint:382
+#: crates/app/ui/app.slint:326 crates/app/ui/app.slint:382
+msgctxt "AppWindow"
+msgid "Sair"
+msgstr "Sign out"
+
+#: crates/app/ui/app.slint:369
+msgctxt "AppWindow"
+msgid "Esta tela estará disponível em breve."
+msgstr "This screen will be available soon."
+
+#: crates/app/ui/app.slint:383
+msgctxt "AppWindow"
+msgid "Deseja encerrar a sessão?"
+msgstr "Do you want to end your session?"
+
+#: crates/app/ui/componentes/aviso.slint:47
+msgctxt "Aviso"
+msgid "Fechar aviso"
+msgstr "Dismiss notice"
+
+#: crates/app/ui/componentes/dialogo.slint:8
+msgctxt "Dialogo"
+msgid "Confirmar"
+msgstr "Confirm"
+
+#: crates/app/ui/componentes/dialogo.slint:53
+msgctxt "Dialogo"
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: crates/app/ui/telas/configuracao.slint:16
+msgctxt "TelaConfiguracao"
+msgid "Configurar servidor"
+msgstr "Configure server"
+
+#: crates/app/ui/telas/configuracao.slint:17
+msgctxt "TelaConfiguracao"
+msgid "Endereço da API do Estoque"
+msgstr "Inventory API address"
+
+#: crates/app/ui/telas/configuracao.slint:21
+msgctxt "TelaConfiguracao"
+msgid "URL da API"
+msgstr "API URL"
+
+#: crates/app/ui/telas/configuracao.slint:29
+msgctxt "TelaConfiguracao"
+msgid "Exemplo: http://localhost:8080"
+msgstr "Example: http://localhost:8080"
+
+#: crates/app/ui/telas/configuracao.slint:45
+msgctxt "TelaConfiguracao"
+msgid "Voltar"
+msgstr "Back"
+
+#: crates/app/ui/telas/configuracao.slint:51
+msgctxt "TelaConfiguracao"
+msgid "Testar conexão"
+msgstr "Test connection"
+
+#: crates/app/ui/telas/configuracao.slint:57
+msgctxt "TelaConfiguracao"
+msgid "Salvar"
+msgstr "Save"
+
+#: crates/app/ui/telas/inicio.slint:43
+msgctxt "TelaInicio"
+msgid "Olá, {}"
+msgstr "Hello, {}"
+
+#: crates/app/ui/telas/inicio.slint:49
+msgctxt "TelaInicio"
+msgid "Bem-vindo ao controle de estoque."
+msgstr "Welcome to inventory control."
+
+#: crates/app/ui/telas/inicio.slint:58
+msgctxt "TelaInicio"
+msgid "Empresa"
+msgstr "Company"
+
+#: crates/app/ui/telas/inicio.slint:62
+msgctxt "TelaInicio"
+msgid "Filial ativa"
+msgstr "Active branch"
+
+#: crates/app/ui/telas/inicio.slint:69
+msgctxt "TelaInicio"
+msgid "Seus perfis de acesso"
+msgstr "Your access roles"
+
+#: crates/app/ui/telas/inicio.slint:75
+msgctxt "TelaInicio"
+msgid "Nenhum perfil atribuído. Procure o administrador."
+msgstr "No role assigned. Contact your administrator."
+
+#: crates/app/ui/telas/inicio.slint:95
+msgctxt "TelaInicio"
+msgid "Todas as filiais"
+msgstr "All branches"
+
+#: crates/app/ui/telas/login.slint:16
+msgctxt "TelaLogin"
+msgid "Estoque"
+msgstr "Inventory"
+
+#: crates/app/ui/telas/login.slint:17
+msgctxt "TelaLogin"
+msgid "Entre com sua conta"
+msgstr "Sign in to your account"
+
+#: crates/app/ui/telas/login.slint:21
+msgctxt "TelaLogin"
+msgid "E-mail"
+msgstr "E-mail"
+
+#: crates/app/ui/telas/login.slint:22
+msgctxt "TelaLogin"
+msgid "voce@empresa.com"
+msgstr "you@company.com"
+
+#: crates/app/ui/telas/login.slint:29
+msgctxt "TelaLogin"
+msgid "Senha"
+msgstr "Password"
+
+#: crates/app/ui/telas/login.slint:46
+msgctxt "TelaLogin"
+msgid "Entrar"
+msgstr "Sign in"
+
+#: crates/app/ui/telas/login.slint:70
+msgctxt "TelaLogin"
+msgid "Configurar servidor"
+msgstr "Configure server"
+
+#: crates/app/ui/telas/sobre.slint:24
+msgctxt "TelaSobre"
+msgid "Estoque"
+msgstr "Inventory"
+
+#: crates/app/ui/telas/sobre.slint:30
+msgctxt "TelaSobre"
+msgid "Versão {}"
+msgstr "Version {}"
+
+#: crates/app/ui/telas/sobre.slint:37
+msgctxt "TelaSobre"
+msgid "Controle de estoque multiempresa e multifilial, com trilha de auditoria."
+msgstr "Multi-company, multi-branch inventory control with an audit trail."
+
+#: crates/app/ui/telas/sobre.slint:43
+msgctxt "TelaSobre"
+msgid "Todos os direitos reservados."
+msgstr "All rights reserved."
+
+#: crates/app/ui/telas/sobre.slint:51
+msgctxt "TelaSobre"
+msgid "Feito com Slint"
+msgstr "Made with Slint"
+
+#: crates/app/ui/tema.slint:20
 msgctxt "Mensagens"
 msgid "Sessão expirada. Entre novamente."
 msgstr "Session expired. Please sign in again."
 
-#: crates/app/ui/tema.slint:17
+#: crates/app/ui/tema.slint:21
 msgctxt "Mensagens"
 msgid "E-mail ou senha incorretos."
 msgstr "Incorrect e-mail or password."
 
-#: crates/app/ui/tema.slint:18
+#: crates/app/ui/tema.slint:22
 msgctxt "Mensagens"
 msgid "Usuário bloqueado. Procure o administrador."
 msgstr "User blocked. Contact the administrator."
 
-#: crates/app/ui/tema.slint:19
+#: crates/app/ui/tema.slint:23
 msgctxt "Mensagens"
 msgid "Você não tem permissão para esta ação."
 msgstr "You do not have permission for this action."
 
-#: crates/app/ui/tema.slint:20
+#: crates/app/ui/tema.slint:24
 msgctxt "Mensagens"
 msgid "Você não tem acesso a esta filial."
 msgstr "You do not have access to this branch."
 
-#: crates/app/ui/tema.slint:21
+#: crates/app/ui/tema.slint:25
 msgctxt "Mensagens"
 msgid "Registro não encontrado."
 msgstr "Record not found."
 
-#: crates/app/ui/tema.slint:22
+#: crates/app/ui/tema.slint:26
 msgctxt "Mensagens"
 msgid "Operação não permitida."
 msgstr "Operation not allowed."
 
-#: crates/app/ui/tema.slint:23
+#: crates/app/ui/tema.slint:27
 msgctxt "Mensagens"
 msgid "Já existe um registro com estes dados."
 msgstr "A record with this data already exists."
 
-#: crates/app/ui/tema.slint:24
+#: crates/app/ui/tema.slint:28
 msgctxt "Mensagens"
 msgid "Dados inválidos. Revise os campos."
 msgstr "Invalid data. Please review the fields."
 
-#: crates/app/ui/tema.slint:25
+#: crates/app/ui/tema.slint:29
 msgctxt "Mensagens"
 msgid "Erro interno do servidor. Tente novamente."
 msgstr "Internal server error. Please try again."
 
-#: crates/app/ui/tema.slint:26
+#: crates/app/ui/tema.slint:30
 msgctxt "Mensagens"
 msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
 msgstr "Could not connect to the server. Check the address and network."
 
-#: crates/app/ui/tema.slint:27
+#: crates/app/ui/tema.slint:31
 msgctxt "Mensagens"
 msgid "Ocorreu um erro inesperado."
 msgstr "An unexpected error occurred."
 
-#: crates/app/ui/tema.slint:28
+#: crates/app/ui/tema.slint:32
+msgctxt "Mensagens"
+msgid "Endereço inválido. Use http:// ou https://."
+msgstr "Invalid address. Use http:// or https://."
+
+#: crates/app/ui/tema.slint:33
+msgctxt "Mensagens"
+msgid "Não foi possível salvar a configuração."
+msgstr "Could not save the configuration."
+
+#: crates/app/ui/tema.slint:34
 msgctxt "Mensagens"
 msgid "Erro inesperado."
 msgstr "Unexpected error."
+
+#: crates/app/ui/tema.slint:39
+msgctxt "Mensagens"
+msgid "Conexão com o servidor estabelecida."
+msgstr "Connected to the server."
+
+#: crates/app/ui/tema.slint:40
+msgctxt "Mensagens"
+msgid "Configuração salva."
+msgstr "Configuration saved."

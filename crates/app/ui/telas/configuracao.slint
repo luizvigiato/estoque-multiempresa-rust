@@ -1,0 +1,62 @@
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CartaoCentral } from "../componentes/cartao.slint";
+import { CampoTexto } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Spinner } from "std-widgets.slint";
+
+export component TelaConfiguracao inherits CartaoCentral {
+    in-out property <string> url;
+    in property <bool> ocupado;
+    in property <bool> pode-voltar;
+    callback testar(string);
+    callback salvar(string);
+    callback voltar();
+
+    titulo: @tr("Configurar servidor");
+    subtitulo: @tr("Endereço da API do Estoque");
+    icone: Icones.servidor;
+
+    CampoTexto {
+        rotulo: @tr("URL da API");
+        dica: "https://estoque.exemplo.com";
+        texto <=> root.url;
+        habilitado: !root.ocupado;
+        confirmado => { root.salvar(root.url); }
+    }
+
+    Text {
+        text: @tr("Exemplo: http://localhost:8080");
+        color: Tema.texto-suave;
+        font-size: 12px;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        padding-top: 8px;
+        alignment: end;
+
+        if root.ocupado: Spinner {
+            indeterminate: true;
+            width: 30px;
+            height: 30px;
+        }
+        if root.pode-voltar: Botao {
+            texto: @tr("Voltar");
+            estilo: EstiloBotao.fantasma;
+            habilitado: !root.ocupado;
+            clicado => { root.voltar(); }
+        }
+        Botao {
+            texto: @tr("Testar conexão");
+            estilo: EstiloBotao.secundario;
+            habilitado: !root.ocupado;
+            clicado => { root.testar(root.url); }
+        }
+        Botao {
+            texto: @tr("Salvar");
+            habilitado: !root.ocupado;
+            clicado => { root.salvar(root.url); }
+        }
+    }
+}

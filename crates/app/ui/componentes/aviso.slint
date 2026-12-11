@@ -1,0 +1,66 @@
+import { Tema, Mensagens } from "../tema.slint";
+
+// Faixa de aviso; `chave` vazia = oculto. Texto vem de Mensagens (traduzido).
+export component Aviso inherits Rectangle {
+    in property <string> chave;
+    callback fechar();
+
+    property <bool> ok: Mensagens.sucesso(chave);
+    property <color> cor: ok ? Tema.sucesso : Tema.perigo;
+
+    visible: chave != "";
+    height: chave != "" ? max(44px, i-layout.preferred-height) : 0;
+    background: ok ? Tema.sucesso-suave : Tema.perigo-suave;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: cor.transparentize(60%);
+    accessible-role: text;
+    accessible-label: Mensagens.texto(chave);
+
+    i-layout := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+
+        Rectangle {
+            width: 4px;
+            border-radius: 2px;
+            background: cor;
+        }
+
+        Text {
+            text: Mensagens.texto(chave);
+            color: Tema.texto;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        Rectangle {
+            width: 28px;
+            border-radius: 6px;
+            background: i-fechar.has-hover ? cor.transparentize(85%) : transparent;
+            accessible-role: button;
+            accessible-label: @tr("Fechar aviso");
+            accessible-action-default => { root.fechar(); }
+
+            Path {
+                width: 12px;
+                height: 12px;
+                commands: "M6 6 L18 18 M18 6 L6 18";
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: Tema.texto-suave;
+                stroke-width: 1.8px;
+            }
+
+            i-fechar := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.fechar(); }
+            }
+        }
+    }
+}

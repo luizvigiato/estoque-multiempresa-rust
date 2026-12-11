@@ -1,14 +1,391 @@
-import { Tema } from "tema.slint";
-export { Tema, Mensagens } from "tema.slint";
+import { ComboBox, Palette } from "std-widgets.slint";
+import { Tema, Mensagens } from "tema.slint";
+import { Icones } from "componentes/icones.slint";
+import { Aviso } from "componentes/aviso.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "componentes/botao.slint";
+import { Cartao, Marca } from "componentes/cartao.slint";
+import { Dialogo } from "componentes/dialogo.slint";
+import { TelaConfiguracao } from "telas/configuracao.slint";
+import { TelaLogin } from "telas/login.slint";
+import { TelaInicio, PerfilUi } from "telas/inicio.slint";
+import { TelaSobre } from "telas/sobre.slint";
+
+export { Tema, Mensagens, PerfilUi }
+
+export enum Tela { configuracao, login, inicio, empresa, filiais, usuarios, perfis, auditoria, sobre }
+
+global Navegacao {
+    pure public function rotulo(t: Tela) -> string {
+        if t == Tela.inicio { return @tr("Início"); }
+        if t == Tela.empresa { return @tr("Empresa"); }
+        if t == Tela.filiais { return @tr("Filiais"); }
+        if t == Tela.usuarios { return @tr("Usuários"); }
+        if t == Tela.perfis { return @tr("Perfis"); }
+        if t == Tela.auditoria { return @tr("Auditoria"); }
+        if t == Tela.sobre { return @tr("Sobre"); }
+        ""
+    }
+
+    pure public function icone(t: Tela) -> string {
+        if t == Tela.inicio { return Icones.inicio; }
+        if t == Tela.empresa { return Icones.empresa; }
+        if t == Tela.filiais { return Icones.filiais; }
+        if t == Tela.usuarios { return Icones.usuarios; }
+        if t == Tela.perfis { return Icones.perfis; }
+        if t == Tela.auditoria { return Icones.auditoria; }
+        Icones.sobre
+    }
+}
+
+component ItemMenu inherits Rectangle {
+    in property <Tela> tela;
+    in property <bool> ativo;
+    callback clicado();
+
+    height: 40px;
+    border-radius: 8px;
+    background: ativo ? Tema.primaria-suave : i-toque.has-hover ? Tema.realce : transparent;
+    accessible-role: button;
+    accessible-label: Navegacao.rotulo(tela);
+    accessible-action-default => { clicado(); }
+
+    i-foco := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                root.clicado();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    i-toque := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicado(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            Path {
+                width: 20px;
+                height: 20px;
+                commands: Navegacao.icone(root.tela);
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: root.ativo ? Tema.primaria : Tema.texto-suave;
+                stroke-width: 1.8px;
+            }
+        }
+        Text {
+            text: Navegacao.rotulo(root.tela);
+            color: root.ativo ? Tema.primaria : Tema.texto;
+            font-size: 14px;
+            font-weight: root.ativo ? 700 : 500;
+            vertical-alignment: center;
+        }
+    }
+
+    if i-foco.has-focus: Rectangle {
+        border-radius: root.border-radius;
+        border-width: 2px;
+        border-color: Tema.primaria;
+    }
+}
 
 export component AppWindow inherits Window {
+    // Estado de exibicao; a logica fica em `telas::shell` (Rust).
+    in-out property <Tela> tela-atual: Tela.configuracao;
+    in-out property <string> url-api;
+    in property <bool> config-salva;
+    in-out property <string> login-email;
+    in-out property <string> login-senha;
+    in property <bool> ocupado;
+    in-out property <string> aviso;
+    in property <[Tela]> itens-menu;
+    in property <string> nome-empresa;
+    in property <string> nome-usuario;
+    in property <[string]> filiais;
+    in-out property <int> filial-indice;
+    in property <[PerfilUi]> perfis;
+    in property <string> versao;
+    out property <string> rotulo-todas-filiais: @tr("Todas as filiais");
+
+    callback testar-conexao(string);
+    callback salvar-config(string);
+    callback entrar(string, string);
+    callback sair();
+    callback selecionar-filial(int);
+    callback navegar(Tela);
+    callback alternar-tema();
+
+    property <bool> autenticacao: tela-atual == Tela.configuracao || tela-atual == Tela.login;
+    property <bool> confirmar-saida;
+    property <bool> escuro: Tema.escuro;
+
+    // Mantem os std-widgets no mesmo esquema de cores do Tema.
+    changed escuro => { Palette.color-scheme = escuro ? ColorScheme.dark : ColorScheme.light; }
+    init => { Palette.color-scheme = escuro ? ColorScheme.dark : ColorScheme.light; }
+
     title: @tr("Estoque");
-    min-width: 800px;
-    min-height: 600px;
+    icon: @image-url("icone.svg");
+    min-width: 960px;
+    min-height: 640px;
+    preferred-width: 1200px;
+    preferred-height: 760px;
     background: Tema.fundo;
-    Text {
-        text: @tr("Estoque");
-        color: Tema.texto;
-        font-size: 24px;
+    default-font-size: 14px;
+
+    if autenticacao: Rectangle {
+        width: 100%;
+        height: 100%;
+
+        if tela-atual == Tela.configuracao: TelaConfiguracao {
+            width: 100%;
+            height: 100%;
+            url <=> root.url-api;
+            ocupado: root.ocupado;
+            pode-voltar: root.config-salva;
+            testar(u) => { root.testar-conexao(u); }
+            salvar(u) => { root.salvar-config(u); }
+            voltar => {
+                root.aviso = "";
+                root.tela-atual = Tela.login;
+            }
+        }
+
+        if tela-atual == Tela.login: TelaLogin {
+            width: 100%;
+            height: 100%;
+            email <=> root.login-email;
+            senha <=> root.login-senha;
+            url: root.url-api;
+            ocupado: root.ocupado;
+            entrar(e, s) => { root.entrar(e, s); }
+            configurar => {
+                root.aviso = "";
+                root.tela-atual = Tela.configuracao;
+            }
+        }
+
+        Aviso {
+            chave: root.aviso;
+            x: (parent.width - self.width) / 2;
+            y: 24px;
+            width: min(480px, parent.width - 48px);
+            fechar => { root.aviso = ""; }
+        }
+
+        BotaoIcone {
+            x: parent.width - self.width - 16px;
+            y: 16px;
+            comandos: Tema.escuro ? Icones.sol : Icones.lua;
+            dica: Tema.escuro ? @tr("Usar tema claro") : @tr("Usar tema escuro");
+            clicado => { root.alternar-tema(); }
+        }
+    }
+
+    if !autenticacao: HorizontalLayout {
+        width: 100%;
+        height: 100%;
+
+        // Menu lateral
+        Rectangle {
+            width: 232px;
+            background: Tema.superficie;
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+
+                HorizontalLayout {
+                    padding: 8px;
+                    padding-bottom: 20px;
+                    spacing: 10px;
+                    alignment: start;
+                    Marca {
+                        comandos: Icones.caixa;
+                        tamanho: 32px;
+                    }
+                    Text {
+                        text: @tr("Estoque");
+                        color: Tema.texto;
+                        font-size: 17px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+
+                for t in root.itens-menu: ItemMenu {
+                    tela: t;
+                    ativo: t == root.tela-atual;
+                    clicado => { root.navegar(t); }
+                }
+
+                Rectangle { }
+
+                Text {
+                    text: @tr("Versão {}", root.versao);
+                    color: Tema.texto-suave;
+                    font-size: 11px;
+                    horizontal-alignment: center;
+                }
+            }
+
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                background: Tema.borda;
+            }
+        }
+
+        VerticalLayout {
+            // Cabecalho
+            Rectangle {
+                height: 56px;
+                background: Tema.superficie;
+
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 16px;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 12px;
+
+                    Text {
+                        text: root.nome-empresa;
+                        color: Tema.texto;
+                        font-size: 16px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        ComboBox {
+                            width: 220px;
+                            model: root.filiais;
+                            current-index <=> root.filial-indice;
+                            accessible-label: @tr("Filial ativa");
+                            selected => { root.selecionar-filial(self.current-index); }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 1px;
+                        background: Tema.borda;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 16px;
+                                background: Tema.primaria-suave;
+                                Path {
+                                    width: 18px;
+                                    height: 18px;
+                                    commands: Icones.usuario;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: Tema.primaria;
+                                    stroke-width: 1.8px;
+                                }
+                            }
+                        }
+                        Text {
+                            text: root.nome-usuario;
+                            color: Tema.texto;
+                            font-size: 14px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        BotaoIcone {
+                            comandos: Tema.escuro ? Icones.sol : Icones.lua;
+                            dica: Tema.escuro ? @tr("Usar tema claro") : @tr("Usar tema escuro");
+                            clicado => { root.alternar-tema(); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Botao {
+                            texto: @tr("Sair");
+                            estilo: EstiloBotao.secundario;
+                            clicado => { root.confirmar-saida = true; }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Tema.borda;
+                }
+            }
+
+            // Conteudo
+            VerticalLayout {
+                padding: 24px;
+                spacing: 16px;
+
+                if root.aviso != "": Aviso {
+                    chave: root.aviso;
+                    fechar => { root.aviso = ""; }
+                }
+
+                if tela-atual == Tela.inicio: TelaInicio {
+                    nome-usuario: root.nome-usuario;
+                    nome-empresa: root.nome-empresa;
+                    filial-ativa: root.filiais[root.filial-indice];
+                    perfis: root.perfis;
+                }
+
+                if tela-atual == Tela.sobre: TelaSobre {
+                    versao: root.versao;
+                }
+
+                if tela-atual != Tela.inicio && tela-atual != Tela.sobre: Cartao {
+                    Text {
+                        text: Navegacao.rotulo(root.tela-atual);
+                        color: Tema.texto;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: @tr("Esta tela estará disponível em breve.");
+                        color: Tema.texto-suave;
+                    }
+                }
+
+                Rectangle { }
+            }
+        }
+    }
+
+    if confirmar-saida: Dialogo {
+        width: 100%;
+        height: 100%;
+        titulo: @tr("Sair");
+        mensagem: @tr("Deseja encerrar a sessão?");
+        texto-confirmar: @tr("Sair");
+        confirmar => {
+            root.confirmar-saida = false;
+            root.sair();
+        }
+        cancelar => { root.confirmar-saida = false; }
     }
 }

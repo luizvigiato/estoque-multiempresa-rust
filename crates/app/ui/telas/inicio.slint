@@ -1,0 +1,102 @@
+import { Tema } from "../tema.slint";
+import { Cartao } from "../componentes/cartao.slint";
+
+export struct PerfilUi {
+    perfil: string,
+    filial: string, // vazio = todas as filiais
+}
+
+component Info inherits Cartao {
+    in property <string> rotulo;
+    in property <string> valor;
+
+    preenchimento: 20px;
+    horizontal-stretch: 1;
+
+    Text {
+        text: root.rotulo;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    Text {
+        text: root.valor;
+        color: Tema.texto;
+        font-size: 18px;
+        font-weight: 600;
+        overflow: elide;
+    }
+}
+
+export component TelaInicio inherits VerticalLayout {
+    in property <string> nome-usuario;
+    in property <string> nome-empresa;
+    in property <string> filial-ativa;
+    in property <[PerfilUi]> perfis;
+
+    spacing: 16px;
+    alignment: start;
+
+    VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: @tr("Olá, {}", root.nome-usuario);
+            color: Tema.texto;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        Text {
+            text: @tr("Bem-vindo ao controle de estoque.");
+            color: Tema.texto-suave;
+            font-size: 14px;
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 16px;
+        Info {
+            rotulo: @tr("Empresa");
+            valor: root.nome-empresa;
+        }
+        Info {
+            rotulo: @tr("Filial ativa");
+            valor: root.filial-ativa;
+        }
+    }
+
+    Cartao {
+        Text {
+            text: @tr("Seus perfis de acesso");
+            color: Tema.texto;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        if root.perfis.length == 0: Text {
+            text: @tr("Nenhum perfil atribuído. Procure o administrador.");
+            color: Tema.texto-suave;
+            font-size: 14px;
+        }
+        for p in root.perfis: HorizontalLayout {
+            spacing: 8px;
+            Rectangle {
+                horizontal-stretch: 0;
+                width: i-perfil.preferred-width + 20px;
+                height: 26px;
+                border-radius: 13px;
+                background: Tema.primaria-suave;
+                i-perfil := Text {
+                    text: p.perfil;
+                    color: Tema.primaria;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+            }
+            Text {
+                text: p.filial == "" ? @tr("Todas as filiais") : p.filial;
+                color: Tema.texto-suave;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

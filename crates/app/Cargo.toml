@@ -28,3 +28,4 @@ sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "uuid", "migr
 tempfile = "3.27.0"
 api = { path = "../api" }
 uuid = { version = "1.29.3", features = ["v4"] }
+i-slint-backend-testing = "=1.19.1"

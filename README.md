@@ -66,7 +66,7 @@ Textos do app usam `@tr()` (fonte em pt-BR). Para regenerar o modelo e atualizar
 
 ```sh
 cargo install slint-tr-extractor
-slint-tr-extractor crates/app/ui/*.slint -o crates/app/lang/estoque.pot
+slint-tr-extractor $(find crates/app/ui -name "*.slint" | sort) -o crates/app/lang/estoque.pot
 ```
 
 Catálogos em `crates/app/lang/<idioma>/LC_MESSAGES/app.po` (embutidos no binário pelo `build.rs`).

@@ -1,0 +1,309 @@
+//! Shell: configuracao do servidor, login, filial ativa, menu lateral, tema e sair.
+//!
+//! O estado vive na thread da UI (`Rc<RefCell<_>>`); so dados `Send` (cliente, DTOs) vao
+//! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
+//! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
+use crate::cliente::{Cliente, ErroCliente};
+use crate::config::{Config, Tema};
+use crate::estado::{
+    Tela,
+    erros::{Efeito, tratar_erro},
+    formulario::Formulario,
+    menu::itens_menu,
+    sessao::{Sessao, TODAS_AS_FILIAIS},
+};
+use crate::{AppWindow, PerfilUi};
+use dominio::auth::PedidoLogin;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use std::{cell::RefCell, future::Future, rc::Rc};
+use tokio::runtime::Handle;
+
+struct Estado {
+    config: Config,
+    cliente: Cliente,
+    sessao: Option<Sessao>,
+    form: Formulario,
+}
+
+#[derive(Clone)]
+struct Shell {
+    janela: slint::Weak<AppWindow>,
+    rt: Handle,
+    estado: Rc<RefCell<Estado>>,
+}
+
+/// Liga os callbacks do shell. `config` None = primeira execucao (nada salvo).
+pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>) {
+    let pronta = config.as_ref().is_some_and(Config::url_valida);
+    let config = config.unwrap_or_default();
+    janela.set_url_api(config.url_api.as_str().into());
+    janela.set_config_salva(pronta);
+    janela.set_versao(env!("CARGO_PKG_VERSION").into());
+    janela
+        .global::<crate::Tema>()
+        .set_escuro(config.tema == Tema::Escuro);
+    janela.set_tela_atual(para_ui(if pronta {
+        Tela::Login
+    } else {
+        Tela::Configuracao
+    }));
+
+    let s = Shell {
+        janela: janela.as_weak(),
+        rt,
+        estado: Rc::new(RefCell::new(Estado {
+            cliente: Cliente::novo(&config.url_api),
+            config,
+            sessao: None,
+            form: Formulario::default(),
+        })),
+    };
+
+    janela.on_testar_conexao(s.com(|s, j, url: SharedString| {
+        let Some(url) = url_valida(&url) else {
+            return j.set_aviso("URL_INVALIDA".into());
+        };
+        let cliente = Cliente::novo(&url);
+        s.executar(async move { cliente.saude().await }, |_, j, ()| {
+            j.set_aviso("CONEXAO_OK".into());
+        });
+    }));
+
+    janela.on_salvar_config(s.com(|s, j, url: SharedString| s.salvar_config(j, &url)));
+
+    janela.on_entrar({
+        let s = s.clone();
+        move |email, senha| s.entrar(&email, &senha)
+    });
+
+    janela.on_selecionar_filial(s.com(|s, j, indice: i32| {
+        if let Some(sessao) = s.estado.borrow_mut().sessao.as_mut() {
+            let filiais = sessao.filiais_disponiveis();
+            if let Some((id, _)) = usize::try_from(indice).ok().and_then(|i| filiais.get(i)) {
+                sessao.filial_ativa = *id;
+            }
+        }
+        s.atualizar_menu(j);
+    }));
+
+    janela.on_navegar(s.com(|_, j, tela| j.set_tela_atual(tela)));
+
+    let sair = s.com(|s, j, ()| {
+        let mut e = s.estado.borrow_mut();
+        if let Some(sessao) = e.sessao.take() {
+            // Melhor esforco: a sessao local some mesmo se a API nao responder.
+            let cliente = e.cliente.com_token(sessao.token);
+            s.rt.spawn(async move {
+                let _ = cliente.logout().await;
+            });
+        }
+        drop(e);
+        ir_para_login(j, "");
+    });
+    janela.on_sair(move || sair(()));
+
+    let alternar_tema = s.com(|s, j, ()| {
+        let mut e = s.estado.borrow_mut();
+        e.config.tema = match e.config.tema {
+            Tema::Claro => Tema::Escuro,
+            Tema::Escuro => Tema::Claro,
+        };
+        j.global::<crate::Tema>()
+            .set_escuro(e.config.tema == Tema::Escuro);
+        if e.config.salvar_em(&Config::caminho_padrao()).is_err() {
+            j.set_aviso("FALHA_AO_SALVAR".into());
+        }
+    });
+    janela.on_alternar_tema(move || alternar_tema(()));
+}
+
+impl Shell {
+    fn salvar_config(&self, j: &AppWindow, url: &str) {
+        let Some(url) = url_valida(url) else {
+            return j.set_aviso("URL_INVALIDA".into());
+        };
+        let mut e = self.estado.borrow_mut();
+        let nova = Config {
+            url_api: url,
+            ..e.config.clone()
+        };
+        if nova.salvar_em(&Config::caminho_padrao()).is_err() {
+            return j.set_aviso("FALHA_AO_SALVAR".into());
+        }
+        e.cliente = Cliente::novo(&nova.url_api);
+        j.set_url_api(nova.url_api.as_str().into());
+        e.config = nova;
+        j.set_config_salva(true);
+        j.set_tela_atual(para_ui(Tela::Login));
+        j.set_aviso("CONFIG_SALVA".into());
+    }
+
+    fn entrar(&self, email: &str, senha: &str) {
+        let cliente = self.estado.borrow().cliente.clone();
+        let pedido = PedidoLogin {
+            email: email.trim().to_owned(),
+            senha: senha.to_owned(),
+        };
+        self.executar(
+            async move {
+                let token = cliente.login(&pedido).await?.token;
+                let eu = cliente.com_token(token.clone()).eu().await?;
+                Ok((token, eu))
+            },
+            |s, j, (token, eu)| {
+                let mut sessao = Sessao {
+                    token,
+                    eu,
+                    filial_ativa: None,
+                };
+                // Global => "Todas as filiais" (None); senao a primeira filial atribuida.
+                sessao.filial_ativa = sessao.filiais_disponiveis().first().and_then(|f| f.0);
+                s.estado.borrow_mut().sessao = Some(sessao);
+                j.set_login_senha(SharedString::new());
+                s.mostrar_sessao(j);
+            },
+        );
+    }
+
+    /// Adapta `f(shell, janela, arg)` a um callback da UI.
+    fn com<A>(&self, f: impl Fn(&Shell, &AppWindow, A) + 'static) -> impl Fn(A) + 'static {
+        let s = self.clone();
+        move |a| {
+            if let Some(j) = s.janela.upgrade() {
+                f(&s, &j, a);
+            }
+        }
+    }
+
+    /// Roda `tarefa` no tokio com o formulario ocupado (uma requisicao por vez).
+    fn executar<T: Send + 'static>(
+        &self,
+        tarefa: impl Future<Output = Result<T, ErroCliente>> + Send + 'static,
+        ao_concluir: impl FnOnce(&Shell, &AppWindow, T) + 'static,
+    ) {
+        let Some(j) = self.janela.upgrade() else {
+            return;
+        };
+        if !self.estado.borrow_mut().form.iniciar_envio() {
+            return;
+        }
+        j.set_ocupado(true);
+        j.set_aviso(SharedString::new());
+        let tarefa = self.rt.spawn(tarefa);
+        let s = self.clone();
+        let agendado = slint::spawn_local(async move {
+            let r = tarefa.await;
+            s.estado.borrow_mut().form.concluir();
+            let Some(j) = s.janela.upgrade() else {
+                return;
+            };
+            j.set_ocupado(false);
+            match r {
+                Ok(Ok(v)) => ao_concluir(&s, &j, v),
+                Ok(Err(e)) => s.erro(&j, &e),
+                Err(_) => j.set_aviso("INESPERADO".into()),
+            }
+        });
+        if agendado.is_err() {
+            self.estado.borrow_mut().form.concluir();
+            j.set_ocupado(false);
+            j.set_aviso("INESPERADO".into());
+        }
+    }
+
+    fn erro(&self, j: &AppWindow, e: &ErroCliente) {
+        let (chave, _campo, efeito) = tratar_erro(e);
+        if efeito == Efeito::EncerrarSessao && self.estado.borrow_mut().sessao.take().is_some() {
+            return ir_para_login(j, "NAO_AUTENTICADO");
+        }
+        j.set_aviso(chave.into());
+    }
+
+    fn mostrar_sessao(&self, j: &AppWindow) {
+        {
+            let e = self.estado.borrow();
+            let Some(s) = &e.sessao else { return };
+            let todas = j.get_rotulo_todas_filiais();
+            let filiais = s.filiais_disponiveis();
+            let nomes: Vec<SharedString> = filiais
+                .iter()
+                .map(|(_, n)| {
+                    if n == TODAS_AS_FILIAIS {
+                        todas.clone()
+                    } else {
+                        n.into()
+                    }
+                })
+                .collect();
+            let indice = filiais
+                .iter()
+                .position(|(id, _)| *id == s.filial_ativa)
+                .unwrap_or(0);
+            let perfis: Vec<PerfilUi> =
+                s.eu.atribuicoes
+                    .iter()
+                    .map(|a| PerfilUi {
+                        perfil: a.perfil.as_str().into(),
+                        filial: a.filial_nome.as_deref().unwrap_or_default().into(),
+                    })
+                    .collect();
+            j.set_nome_empresa(s.eu.empresa.nome_fantasia.as_str().into());
+            j.set_nome_usuario(s.eu.usuario.nome.as_str().into());
+            j.set_filiais(modelo(nomes));
+            j.set_filial_indice(i32::try_from(indice).unwrap_or(0));
+            j.set_perfis(modelo(perfis));
+        }
+        self.atualizar_menu(j);
+    }
+
+    /// Recalcula o menu; se a tela atual saiu do menu, volta ao Inicio.
+    fn atualizar_menu(&self, j: &AppWindow) {
+        let e = self.estado.borrow();
+        let Some(s) = &e.sessao else { return };
+        let itens = itens_menu(s);
+        if !itens.iter().any(|t| para_ui(*t) == j.get_tela_atual()) {
+            j.set_tela_atual(para_ui(Tela::Inicio));
+        }
+        j.set_itens_menu(modelo(itens.into_iter().map(para_ui).collect()));
+    }
+}
+
+fn ir_para_login(j: &AppWindow, aviso: &str) {
+    j.set_login_senha(SharedString::new());
+    j.set_itens_menu(modelo(Vec::new()));
+    j.set_filiais(modelo(Vec::new()));
+    j.set_perfis(modelo(Vec::new()));
+    j.set_tela_atual(para_ui(Tela::Login));
+    j.set_aviso(aviso.into());
+}
+
+/// URL aparada se for http(s) valida.
+fn url_valida(url: &str) -> Option<String> {
+    let url = url.trim().to_owned();
+    Config {
+        url_api: url.clone(),
+        ..Config::default()
+    }
+    .url_valida()
+    .then_some(url)
+}
+
+fn modelo<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
+    ModelRc::new(VecModel::from(v))
+}
+
+#[must_use]
+pub fn para_ui(t: Tela) -> crate::Tela {
+    use crate::Tela as U;
+    match t {
+        Tela::Configuracao => U::Configuracao,
+        Tela::Login => U::Login,
+        Tela::Inicio => U::Inicio,
+        Tela::Empresa => U::Empresa,
+        Tela::Filiais => U::Filiais,
+        Tela::Usuarios => U::Usuarios,
+        Tela::Perfis => U::Perfis,
+        Tela::Auditoria => U::Auditoria,
+        Tela::Sobre => U::Sobre,
+    }
+}

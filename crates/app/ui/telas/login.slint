@@ -1,0 +1,80 @@
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CartaoCentral } from "../componentes/cartao.slint";
+import { CampoTexto } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Spinner } from "std-widgets.slint";
+
+export component TelaLogin inherits CartaoCentral {
+    in-out property <string> email;
+    in-out property <string> senha;
+    in property <string> url;
+    in property <bool> ocupado;
+    callback entrar(string, string);
+    callback configurar();
+
+    titulo: @tr("Estoque");
+    subtitulo: @tr("Entre com sua conta");
+    icone: Icones.caixa;
+
+    i-email := CampoTexto {
+        rotulo: @tr("E-mail");
+        dica: @tr("voce@empresa.com");
+        texto <=> root.email;
+        habilitado: !root.ocupado;
+        confirmado => { i-senha.focar(); }
+    }
+
+    i-senha := CampoTexto {
+        rotulo: @tr("Senha");
+        senha: true;
+        texto <=> root.senha;
+        habilitado: !root.ocupado;
+        confirmado => { root.entrar(root.email, root.senha); }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        padding-top: 8px;
+
+        if root.ocupado: Spinner {
+            indeterminate: true;
+            width: 30px;
+            height: 30px;
+        }
+        Botao {
+            texto: @tr("Entrar");
+            horizontal-stretch: 1;
+            habilitado: !root.ocupado && root.email != "" && root.senha != "";
+            clicado => { root.entrar(root.email, root.senha); }
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Tema.borda;
+    }
+
+    HorizontalLayout {
+        spacing: 4px;
+
+        Text {
+            text: root.url;
+            color: Tema.texto-suave;
+            font-size: 12px;
+            overflow: elide;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Botao {
+            texto: @tr("Configurar servidor");
+            estilo: EstiloBotao.fantasma;
+            habilitado: !root.ocupado;
+            clicado => { root.configurar(); }
+        }
+    }
+
+    public function focar() {
+        i-email.focar();
+    }
+}

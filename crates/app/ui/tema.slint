@@ -9,6 +9,10 @@ export global Tema {
     out property <color> primaria-texto: escuro ? #0B0F14 : #FFFFFF;
     out property <color> perigo: escuro ? #E5655E : #C7362F;
     out property <color> sucesso: escuro ? #3DB57D : #1E8E5A;
+    out property <color> primaria-suave: escuro ? #1F2B42 : #E9F0FE;
+    out property <color> perigo-suave: escuro ? #3A2022 : #FCEBEA;
+    out property <color> sucesso-suave: escuro ? #17322A : #E6F4EC;
+    out property <color> realce: escuro ? #222A35 : #EEF1F5;
 }
 
 export global Mensagens {
@@ -25,6 +29,19 @@ export global Mensagens {
         if codigo == "INTERNO" { return @tr("Erro interno do servidor. Tente novamente."); }
         if codigo == "REDE" { return @tr("Não foi possível conectar ao servidor. Verifique o endereço e a rede."); }
         if codigo == "INESPERADO" { return @tr("Ocorreu um erro inesperado."); }
+        if codigo == "URL_INVALIDA" { return @tr("Endereço inválido. Use http:// ou https://."); }
+        if codigo == "FALHA_AO_SALVAR" { return @tr("Não foi possível salvar a configuração."); }
         @tr("Erro inesperado.")
+    }
+
+    /// Avisos de sucesso; o resto e erro.
+    pure public function texto(chave: string) -> string {
+        if chave == "CONEXAO_OK" { return @tr("Conexão com o servidor estabelecida."); }
+        if chave == "CONFIG_SALVA" { return @tr("Configuração salva."); }
+        erro(chave)
+    }
+
+    pure public function sucesso(chave: string) -> bool {
+        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA"
     }
 }

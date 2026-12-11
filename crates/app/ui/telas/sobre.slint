@@ -1,0 +1,60 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { Cartao, Marca } from "../componentes/cartao.slint";
+
+export component TelaSobre inherits VerticalLayout {
+    in property <string> versao;
+
+    spacing: 16px;
+    alignment: start;
+
+    Cartao {
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: start;
+            Marca {
+                comandos: Icones.caixa;
+                tamanho: 48px;
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: @tr("Estoque");
+                    color: Tema.texto;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: @tr("Versão {}", root.versao);
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                }
+            }
+        }
+        Text {
+            text: @tr("Controle de estoque multiempresa e multifilial, com trilha de auditoria.");
+            color: Tema.texto;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+        Text {
+            text: "© Luiz Vigiato. " + @tr("Todos os direitos reservados.");
+            color: Tema.texto-suave;
+            font-size: 13px;
+        }
+    }
+
+    Cartao {
+        Text {
+            text: @tr("Feito com Slint");
+            color: Tema.texto;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        AboutSlint {
+            preferred-height: 120px;
+        }
+    }
+}

@@ -1,0 +1,113 @@
+import { Tema } from "../tema.slint";
+
+export enum EstiloBotao { primario, secundario, fantasma, perigo }
+
+export component Botao inherits Rectangle {
+    in property <string> texto;
+    in property <EstiloBotao> estilo: EstiloBotao.primario;
+    in property <bool> habilitado: true;
+    callback clicado();
+
+    property <bool> cheio: estilo == EstiloBotao.primario || estilo == EstiloBotao.perigo;
+    property <color> base: estilo == EstiloBotao.perigo ? Tema.perigo : Tema.primaria;
+
+    min-height: 36px;
+    min-width: max(88px, i-rotulo.preferred-width + 32px);
+    horizontal-stretch: 0;
+    border-radius: 8px;
+    border-width: estilo == EstiloBotao.secundario ? 1px : 0;
+    border-color: Tema.borda;
+    background: cheio ? (i-toque.pressed ? base.darker(20%) : i-toque.has-hover ? base.darker(8%) : base)
+        : (i-toque.has-hover || i-toque.pressed ? Tema.realce : transparent);
+    opacity: habilitado ? 1 : 0.55;
+
+    accessible-role: button;
+    accessible-label: texto;
+    accessible-enabled: habilitado;
+    accessible-action-default => { if habilitado { clicado(); } }
+
+    animate background { duration: 120ms; }
+
+    i-foco := FocusScope {
+        enabled: habilitado;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                root.clicado();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    i-toque := TouchArea {
+        enabled: habilitado;
+        mouse-cursor: habilitado ? pointer : default;
+        clicked => { root.clicado(); }
+    }
+
+    i-rotulo := Text {
+        text: texto;
+        color: cheio ? Tema.primaria-texto : estilo == EstiloBotao.fantasma ? Tema.texto-suave : Tema.texto;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if i-foco.has-focus: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: root.border-radius + 3px;
+        border-width: 2px;
+        border-color: Tema.primaria;
+    }
+}
+
+// Botao quadrado so com icone (ex.: alternar tema).
+export component BotaoIcone inherits Rectangle {
+    in property <string> comandos;
+    in property <string> dica;
+    callback clicado();
+
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: i-toque.has-hover ? Tema.realce : transparent;
+    accessible-role: button;
+    accessible-label: dica;
+    accessible-action-default => { clicado(); }
+
+    i-foco := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                root.clicado();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    i-toque := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicado(); }
+    }
+
+    Path {
+        width: 20px;
+        height: 20px;
+        commands: comandos;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: Tema.texto-suave;
+        stroke-width: 1.8px;
+        fill: transparent;
+    }
+
+    if i-foco.has-focus: Rectangle {
+        border-radius: root.border-radius;
+        border-width: 2px;
+        border-color: Tema.primaria;
+    }
+}

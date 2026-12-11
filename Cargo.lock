@@ -299,6 +299,7 @@ dependencies = [
  "chrono",
  "directories",
  "dominio",
+ "i-slint-backend-testing",
  "reqwest",
  "rustls",
  "serde",
