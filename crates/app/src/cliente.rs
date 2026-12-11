@@ -61,6 +61,8 @@ type R<T> = Result<T, ErroCliente>;
 impl Cliente {
     #[must_use]
     pub fn novo(url_api: &str) -> Cliente {
+        // Erro = provider ja instalado; ok ignorar.
+        let _ = rustls::crypto::ring::default_provider().install_default();
         Cliente {
             http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(10))

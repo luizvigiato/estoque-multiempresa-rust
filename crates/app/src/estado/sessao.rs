@@ -53,7 +53,7 @@ impl Sessao {
             .iter()
             .filter_map(|a| Some((a.filial_nome.clone()?, a.filial_id?)))
             .collect();
-        v.extend(filiais.map(|(n, id)| (Some(id), n)));
+        v.extend(filiais.into_iter().map(|(n, id)| (Some(id), n)));
         v
     }
 }

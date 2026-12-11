@@ -139,3 +139,23 @@ async fn filial_header_enviado(pool: PgPool) {
         "{e:?}"
     );
 }
+
+#[tokio::test]
+async fn resposta_nao_json_vira_inesperado() {
+    let rota = axum::Router::new()
+        .fallback(|| async { (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "boom") });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, rota).await.unwrap() });
+    let e = Cliente::novo(&url).empresa().await.unwrap_err();
+    assert_eq!(e, ErroCliente::Inesperado(500));
+}
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn sem_filial_nao_envia_header(pool: PgPool) {
+    let (emp, _) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(&pool, emp, "g@x.com", SENHA, &["empresa.editar"], None).await;
+    let c = subir(pool).await;
+    let c = logado(&c, "g@x.com").await.com_filial(None);
+    assert!(c.empresa().await.is_ok());
+}
