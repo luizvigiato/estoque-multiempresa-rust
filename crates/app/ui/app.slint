@@ -11,9 +11,12 @@ import { TelaInicio, PerfilUi } from "telas/inicio.slint";
 import { TelaSobre } from "telas/sobre.slint";
 import { TelaEmpresa, EmpresaUi } from "telas/empresa.slint";
 import { TelaFiliais, DialogoFilial, FiliaisUi, LinhaFilial } from "telas/filiais.slint";
+import { TelaUsuarios, DialogoUsuario, UsuariosUi, LinhaUsuario, LinhaAtribuicao } from "telas/usuarios.slint";
+import { TelaPerfis, DialogoPerfil, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao } from "telas/perfis.slint";
 import { ErroCampo } from "componentes/campo_texto.slint";
 
 export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
+export { UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
 
 export enum Tela { configuracao, login, inicio, empresa, filiais, usuarios, perfis, auditoria, sobre }
 
@@ -373,7 +376,17 @@ export component AppWindow inherits Window {
                     carregando: root.carregando;
                 }
 
-                if tela-atual == Tela.usuarios || tela-atual == Tela.perfis || tela-atual == Tela.auditoria: Cartao {
+                if tela-atual == Tela.usuarios: TelaUsuarios {
+                    vertical-stretch: 1;
+                    carregando: root.carregando;
+                }
+
+                if tela-atual == Tela.perfis: TelaPerfis {
+                    vertical-stretch: 1;
+                    carregando: root.carregando;
+                }
+
+                if tela-atual == Tela.auditoria: Cartao {
                     Text {
                         text: Navegacao.rotulo(root.tela-atual);
                         color: Tema.texto;
@@ -386,7 +399,7 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if tela-atual != Tela.filiais: Rectangle { }
+                if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis: Rectangle { }
             }
         }
     }
@@ -396,6 +409,55 @@ export component AppWindow inherits Window {
         height: 100%;
         ocupado: root.ocupado;
         aviso <=> root.aviso;
+    }
+
+    if UsuariosUi.dialogo-aberto && !autenticacao: DialogoUsuario {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if PerfisUi.dialogo-aberto && !autenticacao: DialogoPerfil {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if UsuariosUi.confirmar-situacao && !autenticacao && UsuariosUi.selecionada >= 0: Dialogo {
+        property <LinhaUsuario> u: UsuariosUi.linhas[UsuariosUi.selecionada];
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+        perigoso: u.ativo;
+        titulo: u.ativo ? @tr("Desativar usuário") : @tr("Reativar usuário");
+        mensagem: u.ativo
+            ? @tr("{} não poderá mais entrar e as sessões abertas serão encerradas.", u.nome)
+            : @tr("{} poderá entrar novamente com a senha atual.", u.nome);
+        texto-confirmar: u.ativo ? @tr("Desativar") : @tr("Reativar");
+        confirmar => { UsuariosUi.alternar-situacao(); }
+        cancelar => {
+            UsuariosUi.confirmar-situacao = false;
+            root.aviso = "";
+        }
+    }
+
+    if PerfisUi.confirmar-exclusao && !autenticacao && PerfisUi.selecionada >= 0: Dialogo {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+        perigoso: true;
+        titulo: @tr("Excluir perfil");
+        mensagem: @tr("Excluir o perfil “{}”? Esta ação não pode ser desfeita.", PerfisUi.linhas[PerfisUi.selecionada].nome);
+        texto-confirmar: @tr("Excluir");
+        confirmar => { PerfisUi.excluir(); }
+        cancelar => {
+            PerfisUi.confirmar-exclusao = false;
+            root.aviso = "";
+        }
     }
 
     if confirmar-saida: Dialogo {

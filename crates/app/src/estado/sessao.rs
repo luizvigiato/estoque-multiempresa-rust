@@ -58,7 +58,7 @@ impl Sessao {
     }
 
     /// Reflete no seletor uma filial salva: novo nome; inativa sai das atribuicoes usaveis.
-    /// Se era a ativa e saiu, volta para "Todas" (global) ou a primeira restante; devolve se trocou.
+    /// Se era a ativa e saiu, troca como `garantir_filial_ativa`; devolve se trocou.
     pub fn aplicar_filial(&mut self, f: &FilialSaida) -> bool {
         self.eu
             .atribuicoes
@@ -68,6 +68,11 @@ impl Sessao {
                 a.filial_nome = Some(f.nome.clone());
             }
         }
+        self.garantir_filial_ativa()
+    }
+
+    /// Se a filial ativa nao esta mais disponivel, usa "Todas" (global) ou a primeira; devolve se trocou.
+    pub fn garantir_filial_ativa(&mut self) -> bool {
         let disponiveis = self.filiais_disponiveis();
         if disponiveis.iter().any(|(id, _)| *id == self.filial_ativa) {
             return false;

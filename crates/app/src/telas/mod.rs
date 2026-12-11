@@ -1,7 +1,9 @@
 //! Ligacao Rust <-> Slint: callbacks da UI disparam tarefas no runtime tokio.
 pub mod empresa;
 pub mod filiais;
+pub mod perfis;
 pub mod shell;
+pub mod usuarios;
 
 use dominio::documentos::Cnpj;
 

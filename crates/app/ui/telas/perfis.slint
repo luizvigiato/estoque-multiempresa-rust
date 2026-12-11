@@ -1,0 +1,230 @@
+import { CheckBox } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+
+// Rotulos traduzidos das permissoes (`modulo.acao`) e dos modulos.
+export global Rotulos {
+    pure public function permissao(codigo: string) -> string {
+        if codigo == "empresa.editar" { return @tr("Editar empresa e filiais"); }
+        if codigo == "usuario.gerenciar" { return @tr("Gerenciar usuários e perfis"); }
+        if codigo == "auditoria.ver" { return @tr("Ver trilha de auditoria"); }
+        if codigo == "produto.ver" { return @tr("Ver produtos"); }
+        if codigo == "produto.editar" { return @tr("Cadastrar e editar produtos"); }
+        if codigo == "estoque.entrada" { return @tr("Registrar entradas"); }
+        if codigo == "estoque.saida" { return @tr("Registrar saídas"); }
+        if codigo == "estoque.ajustar" { return @tr("Ajustar saldos"); }
+        if codigo == "estoque.transferir" { return @tr("Transferir entre filiais"); }
+        if codigo == "fornecedor.ver" { return @tr("Ver fornecedores"); }
+        if codigo == "fornecedor.editar" { return @tr("Cadastrar e editar fornecedores"); }
+        if codigo == "fornecedor.bloquear" { return @tr("Bloquear fornecedores"); }
+        if codigo == "rh.ver" { return @tr("Ver colaboradores"); }
+        if codigo == "rh.editar" { return @tr("Cadastrar e editar colaboradores"); }
+        if codigo == "rh.dados_sensiveis" { return @tr("Ver dados sensíveis"); }
+        if codigo == "relatorio.ver" { return @tr("Ver relatórios"); }
+        codigo
+    }
+
+    pure public function modulo(codigo: string) -> string {
+        if codigo == "empresa" { return @tr("Empresa"); }
+        if codigo == "usuario" { return @tr("Usuários"); }
+        if codigo == "auditoria" { return @tr("Auditoria"); }
+        if codigo == "produto" { return @tr("Produtos"); }
+        if codigo == "estoque" { return @tr("Estoque"); }
+        if codigo == "fornecedor" { return @tr("Fornecedores"); }
+        if codigo == "rh" { return @tr("Recursos humanos"); }
+        if codigo == "relatorio" { return @tr("Relatórios"); }
+        codigo
+    }
+}
+
+export struct LinhaPerfil {
+    id: string,
+    nome: string,
+    permissoes: int,
+}
+
+export struct ItemPermissao {
+    codigo: string,
+    modulo: string,
+    marcada: bool,
+}
+
+// Dados da tela Perfis e do dialogo (lidos e preenchidos por `telas::perfis`).
+export global PerfisUi {
+    in property <[LinhaPerfil]> linhas;
+    in-out property <int> selecionada: -1;
+    // Modulos na ordem de exibicao; itens agrupados por `modulo`.
+    in property <[string]> modulos;
+    in-out property <[ItemPermissao]> permissoes;
+
+    in-out property <bool> dialogo-aberto;
+    in-out property <bool> confirmar-exclusao;
+    in-out property <string> id; // vazio = novo perfil
+    in-out property <string> nome;
+    callback novo();
+    callback editar(LinhaPerfil);
+    callback salvar();
+    callback excluir();
+}
+
+export component TelaPerfis inherits VerticalLayout {
+    in property <bool> carregando;
+
+    property <bool> com-selecao: PerfisUi.selecionada >= 0 && PerfisUi.selecionada < PerfisUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Perfis");
+        subtitulo: @tr("Conjuntos de permissões atribuídos aos usuários");
+
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Excluir");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { PerfisUi.confirmar-exclusao = true; }
+                }
+                Botao {
+                    texto: @tr("Editar");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { PerfisUi.editar(PerfisUi.linhas[PerfisUi.selecionada]); }
+                }
+                Botao {
+                    texto: @tr("Novo perfil");
+                    clicado => { PerfisUi.novo(); }
+                }
+            }
+        }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Nome"), peso: 3 },
+            { titulo: @tr("Permissões"), peso: 2 },
+        ];
+        vazia: PerfisUi.linhas.length == 0;
+        carregando: root.carregando;
+
+        for l[i] in PerfisUi.linhas: LinhaTabela {
+            selecionada: i == PerfisUi.selecionada;
+            rotulo: l.nome;
+            clicada => { PerfisUi.selecionada = i; }
+            ativada => {
+                PerfisUi.selecionada = i;
+                PerfisUi.editar(l);
+            }
+            Celula {
+                peso: 3;
+                text: l.nome;
+                font-weight: 600;
+            }
+            Celula {
+                peso: 2;
+                text: @tr("{n} permissão" | "{n} permissões" % l.permissoes);
+                color: Tema.texto-suave;
+            }
+        }
+    }
+}
+
+// Titulo do modulo e suas permissoes (checkboxes).
+component GrupoPermissoes inherits VerticalLayout {
+    in property <string> modulo;
+    in property <bool> habilitado;
+
+    padding-bottom: 14px;
+
+    Text {
+        height: self.preferred-height + 4px;
+        vertical-alignment: top;
+        text: Rotulos.modulo(root.modulo);
+        color: Tema.texto-suave;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    // Um item por permissao; so os do modulo aparecem (os outros ficam vazios, sem espaco).
+    for p[i] in PerfisUi.permissoes: VerticalLayout {
+        padding-top: p.modulo == root.modulo ? 2px : 0;
+        if p.modulo == root.modulo: CheckBox {
+            text: Rotulos.permissao(p.codigo);
+            checked: p.marcada;
+            enabled: root.habilitado;
+            toggled => {
+                PerfisUi.permissoes[i].marcada = self.checked;
+                if ErroCampo.campo == "permissoes" {
+                    ErroCampo.campo = "";
+                }
+            }
+        }
+    }
+}
+
+// Novo perfil ou edicao: nome e permissoes agrupadas por modulo (duas colunas).
+export component DialogoPerfil inherits Modal {
+    titulo: PerfisUi.id == "" ? @tr("Novo perfil") : @tr("Editar perfil");
+    texto-confirmar: @tr("Salvar");
+    largura: 640px;
+    confirmar => { PerfisUi.salvar(); }
+    cancelar => {
+        PerfisUi.dialogo-aberto = false;
+        root.aviso = "";
+    }
+
+    i-nome := CampoTexto {
+        rotulo: @tr("Nome");
+        campo: "nome";
+        texto <=> PerfisUi.nome;
+        habilitado: !root.ocupado;
+        confirmado => { PerfisUi.salvar(); }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: @tr("Permissões");
+            color: ErroCampo.campo == "permissoes" ? Tema.perigo : Tema.texto;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        if ErroCampo.campo == "permissoes": Text {
+            text: @tr("Você não pode retirar de si a gestão de usuários em todas as filiais.");
+            color: Tema.perigo;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+
+    Rectangle {
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: ErroCampo.campo == "permissoes" ? Tema.perigo : Tema.borda;
+
+        HorizontalLayout {
+            padding: 16px;
+            padding-bottom: 4px;
+            spacing: 24px;
+            for coluna in [0, 1]: VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                for m[i] in PerfisUi.modulos: VerticalLayout {
+                    if Math.mod(i, 2) == coluna: GrupoPermissoes {
+                        modulo: m;
+                        habilitado: !root.ocupado;
+                    }
+                }
+            }
+        }
+    }
+
+    init => { i-nome.focar(); }
+}

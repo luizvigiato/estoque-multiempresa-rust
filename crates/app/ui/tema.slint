@@ -30,6 +30,7 @@ export global Mensagens {
         if codigo == "REDE" { return @tr("Não foi possível conectar ao servidor. Verifique o endereço e a rede."); }
         if codigo == "INESPERADO" { return @tr("Ocorreu um erro inesperado."); }
         if codigo == "URL_INVALIDA" { return @tr("Endereço inválido. Use http:// ou https://."); }
+        if codigo == "PERFIL_EM_USO" { return @tr("Este perfil está atribuído a usuários e não pode ser excluído. Remova as atribuições antes."); }
         if codigo == "FALHA_AO_SALVAR" { return @tr("Não foi possível salvar a configuração."); }
         @tr("Erro inesperado.")
     }
@@ -39,18 +40,20 @@ export global Mensagens {
         if chave == "CONEXAO_OK" { return @tr("Conexão com o servidor estabelecida."); }
         if chave == "CONFIG_SALVA" { return @tr("Configuração salva."); }
         if chave == "SALVO" { return @tr("Alterações salvas."); }
+        if chave == "EXCLUIDO" { return @tr("Registro excluído."); }
         if chave == "FILIAL_ATIVA_TROCADA" { return @tr("Alterações salvas. A filial ativa foi desativada; o seletor mudou de filial."); }
         erro(chave)
     }
 
     pure public function sucesso(chave: string) -> bool {
-        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA"
+        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA" || chave == "EXCLUIDO"
     }
 
     /// Mensagem curta sob um campo destacado.
     pure public function campo(codigo: string) -> string {
         if codigo == "DADOS_INVALIDOS" { return @tr("Valor inválido."); }
         if codigo == "CONFLITO" { return @tr("Já está em uso."); }
+        if codigo == "SENHA_CURTA" { return @tr("Use no mínimo 10 caracteres."); }
         erro(codigo)
     }
 }

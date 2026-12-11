@@ -3,7 +3,7 @@
 //! O estado vive na thread da UI (`Rc<RefCell<_>>`); so dados `Send` (cliente, DTOs) vao
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
-use super::{empresa, filiais};
+use super::{empresa, filiais, perfis, usuarios};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
 use crate::estado::{
@@ -16,7 +16,7 @@ use crate::estado::{
 use crate::{AppWindow, ErroCampo, PerfilUi};
 use dominio::{
     auth::PedidoLogin,
-    cadastros::{EmpresaSaida, FilialSaida},
+    cadastros::{EmpresaSaida, FilialSaida, PerfilSaida, UsuarioSaida},
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{cell::RefCell, future::Future, path::PathBuf, rc::Rc};
@@ -37,6 +37,8 @@ pub(crate) struct Estado {
     /// Ultimos dados carregados (preservam campos que as telas nao editam).
     pub(crate) empresa: Option<EmpresaSaida>,
     pub(crate) filiais: Vec<FilialSaida>,
+    pub(crate) usuarios: Vec<UsuarioSaida>,
+    pub(crate) perfis: Vec<PerfilSaida>,
 }
 
 impl Estado {
@@ -97,6 +99,8 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             cargas: 0,
             empresa: None,
             filiais: Vec::new(),
+            usuarios: Vec::new(),
+            perfis: Vec::new(),
         })),
     };
 
@@ -163,6 +167,8 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
 
     empresa::conectar(&s, janela);
     filiais::conectar(&s, janela);
+    usuarios::conectar(&s, janela);
+    perfis::conectar(&s, janela);
 }
 
 impl Shell {
@@ -337,6 +343,8 @@ impl Shell {
         match j.get_tela_atual() {
             crate::Tela::Empresa => empresa::carregar(self),
             crate::Tela::Filiais => filiais::carregar(self),
+            crate::Tela::Usuarios => usuarios::carregar(self),
+            crate::Tela::Perfis => perfis::carregar(self),
             _ => {}
         }
     }
@@ -401,12 +409,16 @@ impl Shell {
         e.cargas = 0;
         e.empresa = None;
         e.filiais.clear();
+        e.usuarios.clear();
+        e.perfis.clear();
         drop(e);
         j.set_ocupado(false);
         j.set_carregando(false);
         j.global::<ErroCampo>().set_campo(SharedString::new());
         empresa::limpar(j);
         filiais::limpar(j);
+        usuarios::limpar(j);
+        perfis::limpar(j);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));

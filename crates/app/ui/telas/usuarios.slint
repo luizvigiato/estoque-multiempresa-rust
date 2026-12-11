@@ -1,0 +1,349 @@
+import { ComboBox } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, CelulaSelo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+
+export struct LinhaUsuario {
+    id: string,
+    nome: string,
+    email: string,
+    ativo: bool,
+    resumo: string, // "Perfil (filial) · ..."
+    proprio: bool, // usuario da sessao: nunca oferece desativar
+}
+
+// Indices em `opcoes-filiais` (0 = todas) e `opcoes-perfis`.
+export struct LinhaAtribuicao {
+    filial: int,
+    perfil: int,
+}
+
+// Dados da tela Usuarios e dos dialogos (lidos e preenchidos por `telas::usuarios`).
+export global UsuariosUi {
+    in property <[LinhaUsuario]> linhas;
+    in-out property <int> selecionada: -1;
+    in property <[string]> opcoes-filiais;
+    in property <[string]> opcoes-perfis;
+    // Rotulos usados pelo Rust ao montar opcoes e resumos.
+    out property <string> rotulo-todas: @tr("todas");
+    out property <string> rotulo-todas-filiais: @tr("Todas as filiais");
+
+    in-out property <bool> dialogo-aberto;
+    in-out property <bool> confirmar-situacao;
+    in-out property <string> id; // vazio = novo usuario; senao edita atribuicoes
+    in-out property <string> nome;
+    in-out property <string> cpf;
+    in-out property <string> email;
+    in-out property <string> senha;
+    in-out property <bool> proprio;
+    in-out property <[LinhaAtribuicao]> atribuicoes;
+    callback novo();
+    callback editar-atribuicoes(LinhaUsuario);
+    callback adicionar-atribuicao();
+    callback remover-atribuicao(int);
+    callback salvar();
+    callback alternar-situacao();
+    pure callback formatar-cpf(string) -> string;
+}
+
+export component TelaUsuarios inherits VerticalLayout {
+    in property <bool> carregando;
+
+    property <bool> com-selecao: UsuariosUi.selecionada >= 0 && UsuariosUi.selecionada < UsuariosUi.linhas.length;
+    property <LinhaUsuario> atual: com-selecao ? UsuariosUi.linhas[UsuariosUi.selecionada] : { };
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Usuários");
+        subtitulo: @tr("Acesso ao sistema e perfis por filial");
+
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                // Nunca desativa a si mesmo (a API tambem recusa).
+                if root.com-selecao && !(root.atual.proprio && root.atual.ativo): Botao {
+                    texto: root.atual.ativo ? @tr("Desativar") : @tr("Reativar");
+                    estilo: EstiloBotao.secundario;
+                    clicado => { UsuariosUi.confirmar-situacao = true; }
+                }
+                Botao {
+                    texto: @tr("Atribuições");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { UsuariosUi.editar-atribuicoes(root.atual); }
+                }
+                Botao {
+                    texto: @tr("Novo usuário");
+                    clicado => { UsuariosUi.novo(); }
+                }
+            }
+        }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Nome"), peso: 3 },
+            { titulo: @tr("E-mail"), peso: 3 },
+            { titulo: @tr("Perfis e filiais"), peso: 4 },
+            { titulo: @tr("Ativo"), peso: 1 },
+        ];
+        vazia: UsuariosUi.linhas.length == 0;
+        carregando: root.carregando;
+
+        for l[i] in UsuariosUi.linhas: LinhaTabela {
+            selecionada: i == UsuariosUi.selecionada;
+            rotulo: l.nome;
+            clicada => { UsuariosUi.selecionada = i; }
+            ativada => {
+                UsuariosUi.selecionada = i;
+                UsuariosUi.editar-atribuicoes(l);
+            }
+            HorizontalLayout {
+                horizontal-stretch: 3;
+                min-width: 0;
+                preferred-width: 0;
+                spacing: 8px;
+                // Largura natural (encolhe com reticencias) para o selo ficar colado ao nome.
+                Text {
+                    min-width: 0;
+                    horizontal-stretch: 0;
+                    text: l.nome;
+                    color: Tema.texto;
+                    font-size: 13px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if l.proprio: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: i-voce.preferred-width + 14px;
+                        height: 20px;
+                        border-radius: 10px;
+                        background: Tema.primaria-suave;
+                        border-width: 1px;
+                        border-color: Tema.primaria.transparentize(60%);
+                        i-voce := Text {
+                            text: @tr("você");
+                            color: Tema.primaria;
+                            font-size: 11px;
+                            font-weight: 700;
+                        }
+                    }
+                }
+                Rectangle { }
+            }
+            Celula {
+                peso: 3;
+                text: l.email;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                peso: 4;
+                text: l.resumo == "" ? @tr("Sem atribuições") : l.resumo;
+                color: Tema.texto-suave;
+            }
+            CelulaSelo {
+                peso: 1;
+                texto: l.ativo ? @tr("Sim") : @tr("Não");
+                destaque: l.ativo;
+            }
+        }
+    }
+}
+
+// Lista editavel de pares filial x perfil (enviada inteira: substitui as atuais).
+component EditorAtribuicoes inherits VerticalLayout {
+    in property <bool> habilitado;
+
+    property <bool> com-erro: ErroCampo.campo == "atribuicoes";
+
+    spacing: 8px;
+
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: @tr("Atribuições");
+            color: root.com-erro ? Tema.perigo : Tema.texto;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Botao {
+            texto: @tr("Adicionar");
+            estilo: EstiloBotao.secundario;
+            habilitado: root.habilitado && UsuariosUi.opcoes-perfis.length > 0;
+            clicado => {
+                ErroCampo.campo = "";
+                UsuariosUi.adicionar-atribuicao();
+            }
+        }
+    }
+
+    Rectangle {
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: root.com-erro ? Tema.perigo : Tema.borda;
+        min-height: i-lista.preferred-height;
+
+        i-lista := VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+
+            if UsuariosUi.atribuicoes.length > 0: HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Filial");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Perfil");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+                Rectangle {
+                    width: 36px;
+                }
+            }
+
+            for a[i] in UsuariosUi.atribuicoes: HorizontalLayout {
+                spacing: 8px;
+                ComboBox {
+                    horizontal-stretch: 1;
+                    model: UsuariosUi.opcoes-filiais;
+                    current-index: a.filial;
+                    enabled: root.habilitado;
+                    accessible-label: @tr("Filial");
+                    selected => {
+                        UsuariosUi.atribuicoes[i].filial = self.current-index;
+                        ErroCampo.campo = "";
+                    }
+                }
+                ComboBox {
+                    horizontal-stretch: 1;
+                    model: UsuariosUi.opcoes-perfis;
+                    current-index: a.perfil;
+                    enabled: root.habilitado;
+                    accessible-label: @tr("Perfil");
+                    selected => {
+                        UsuariosUi.atribuicoes[i].perfil = self.current-index;
+                        ErroCampo.campo = "";
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    BotaoIcone {
+                        comandos: Icones.fechar;
+                        dica: @tr("Remover atribuição");
+                        clicado => {
+                            ErroCampo.campo = "";
+                            UsuariosUi.remover-atribuicao(i);
+                        }
+                    }
+                }
+            }
+
+            if UsuariosUi.atribuicoes.length == 0: Text {
+                text: @tr("Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial.");
+                color: Tema.texto-suave;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    if root.com-erro: Text {
+        text: UsuariosUi.proprio
+            ? @tr("Mantenha uma atribuição em “Todas as filiais” com gestão de usuários para você.")
+            : @tr("Revise as atribuições: filial ou perfil inválido.");
+        color: Tema.perigo;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+// Novo usuario (dados + atribuicoes) ou so as atribuicoes de um existente.
+export component DialogoUsuario inherits Modal {
+    property <bool> novo: UsuariosUi.id == "";
+    property <int> tamanho-senha: UsuariosUi.senha.character-count;
+
+    titulo: novo ? @tr("Novo usuário") : @tr("Atribuições de {}", UsuariosUi.nome);
+    texto-confirmar: novo ? @tr("Criar usuário") : @tr("Salvar");
+    largura: 640px;
+    confirmar => { UsuariosUi.salvar(); }
+    cancelar => {
+        UsuariosUi.dialogo-aberto = false;
+        root.aviso = "";
+    }
+
+    if root.novo: HorizontalLayout {
+        spacing: 16px;
+        CampoTexto {
+            // Metades exatas: as duas linhas de campos ficam alinhadas.
+            width: (parent.width - 16px) / 2;
+            rotulo: @tr("Nome");
+            campo: "nome";
+            texto <=> UsuariosUi.nome;
+            habilitado: !root.ocupado;
+            init => { self.focar(); }
+        }
+        CampoTexto {
+            // Metades exatas: as duas linhas de campos ficam alinhadas.
+            width: (parent.width - 16px) / 2;
+            rotulo: @tr("CPF");
+            dica: "000.000.000-00";
+            campo: "cpf";
+            texto <=> UsuariosUi.cpf;
+            habilitado: !root.ocupado;
+            saiu => { UsuariosUi.cpf = UsuariosUi.formatar-cpf(UsuariosUi.cpf); }
+        }
+    }
+
+    if root.novo: HorizontalLayout {
+        spacing: 16px;
+        CampoTexto {
+            // Metades exatas: as duas linhas de campos ficam alinhadas.
+            width: (parent.width - 16px) / 2;
+            rotulo: @tr("E-mail");
+            dica: "nome@empresa.com.br";
+            campo: "email";
+            texto <=> UsuariosUi.email;
+            habilitado: !root.ocupado;
+        }
+        VerticalLayout {
+            // Metades exatas: as duas linhas de campos ficam alinhadas.
+            width: (parent.width - 16px) / 2;
+            spacing: 4px;
+            CampoTexto {
+                rotulo: @tr("Senha inicial");
+                campo: "senha";
+                senha: true;
+                texto <=> UsuariosUi.senha;
+                habilitado: !root.ocupado;
+            }
+            // Mesma regra da API: no minimo 10 caracteres.
+            if ErroCampo.campo != "senha": Text {
+                text: @tr("{} de no mínimo 10 caracteres", root.tamanho-senha);
+                color: root.tamanho-senha >= 10 ? Tema.sucesso : Tema.texto-suave;
+                font-size: 12px;
+            }
+        }
+    }
+
+    EditorAtribuicoes {
+        habilitado: !root.ocupado;
+    }
+}
