@@ -24,7 +24,8 @@ use crate::{
 const MAX_TENTATIVAS: i32 = 5;
 
 /// Hash real com os mesmos parametros: e-mail desconhecido custa o mesmo tempo.
-static HASH_FICTICIO: LazyLock<String> = LazyLock::new(|| senha::gerar_hash("senha-ficticia"));
+pub(crate) static HASH_FICTICIO: LazyLock<String> =
+    LazyLock::new(|| senha::gerar_hash("senha-ficticia"));
 
 #[derive(Deserialize, ToSchema)]
 pub struct PedidoLogin {
@@ -64,6 +65,23 @@ fn evento<'a>(
     }
 }
 
+/// Conta a falha; a 5a bloqueia por 15 min e zera o contador.
+async fn contar_falha(conn: &mut sqlx::PgConnection, usuario_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE usuario SET \
+           bloqueado_ate = CASE WHEN tentativas_falhas + 1 >= $2 \
+             THEN now() + interval '15 minutes' ELSE bloqueado_ate END, \
+           tentativas_falhas = CASE WHEN tentativas_falhas + 1 >= $2 \
+             THEN 0 ELSE tentativas_falhas + 1 END \
+         WHERE id = $1",
+    )
+    .bind(usuario_id)
+    .bind(MAX_TENTATIVAS)
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// Autentica por e-mail e senha e abre uma sessao.
 #[utoipa::path(post, path = "/auth/login", request_body = PedidoLogin, responses(
     (status = 200, body = RespostaLogin),
@@ -78,66 +96,65 @@ pub async fn login(
     let credenciais_invalidas = || ErroApi::novo(CodigoErro::CredenciaisInvalidas);
 
     let mut tx = iniciar_sem_empresa(&estado.pool).await?;
-    let achado: Option<(Uuid, Uuid)> =
-        sqlx::query_as("SELECT id, empresa_id FROM auth_buscar_usuario($1)")
-            .bind(&pedido.email)
-            .fetch_optional(&mut *tx)
-            .await?;
+    let achado: Option<(Uuid, Uuid, String, bool, bool)> = sqlx::query_as(
+        "SELECT id, empresa_id, senha_hash, ativo, coalesce(bloqueado_ate > now(), false) \
+         FROM auth_buscar_usuario($1)",
+    )
+    .bind(&pedido.email)
+    .fetch_optional(&mut *tx)
+    .await?;
     tx.commit().await?;
 
-    let Some((usuario_id, empresa_id)) = achado else {
+    let Some((usuario_id, empresa_id, hash, ativo, bloqueado)) = achado else {
         conferir(pedido.senha, HASH_FICTICIO.clone()).await?;
         tracing::warn!("login com e-mail desconhecido");
         return Err(credenciais_invalidas());
     };
+
+    // Argon2 sem transacao nem conexao: nao prende o pool nem a linha do usuario.
+    // Confere mesmo se inativo: o tempo de resposta nao revela o estado da conta.
+    let senha_ok = !bloqueado && conferir(pedido.senha, hash.clone()).await?;
 
     let ctx = Contexto {
         empresa_id,
         usuario_id: Some(usuario_id),
     };
     let mut tx = iniciar(&estado.pool, &ctx).await?;
-    // FOR UPDATE serializa logins do mesmo usuario: tentativas paralelas nao furam o bloqueio.
-    let (hash, ativo, bloqueado): (String, bool, bool) = sqlx::query_as(
+    // Reconfere sob FOR UPDATE: tentativas paralelas nao furam o bloqueio.
+    let (hash_atual, ativo_atual, bloqueado_atual): (String, bool, bool) = sqlx::query_as(
         "SELECT senha_hash, ativo, coalesce(bloqueado_ate > now(), false) \
          FROM usuario WHERE id = $1 FOR UPDATE",
     )
     .bind(usuario_id)
     .fetch_one(&mut *tx)
     .await?;
+    let bloqueado = bloqueado || bloqueado_atual;
 
     let motivo = if bloqueado {
         Some("bloqueado")
+    } else if !(ativo && ativo_atual) {
+        Some("inativo")
+    } else if hash_atual != hash {
+        Some("senha_alterada")
+    } else if senha_ok {
+        None
     } else {
-        // Confere mesmo se inativo: o tempo de resposta nao revela o estado da conta.
-        let senha_ok = conferir(pedido.senha, hash).await?;
-        if !ativo {
-            Some("inativo")
-        } else if senha_ok {
-            None
-        } else {
-            sqlx::query(
-                "UPDATE usuario SET \
-                   bloqueado_ate = CASE WHEN tentativas_falhas + 1 >= $2 \
-                     THEN now() + interval '15 minutes' ELSE bloqueado_ate END, \
-                   tentativas_falhas = CASE WHEN tentativas_falhas + 1 >= $2 \
-                     THEN 0 ELSE tentativas_falhas + 1 END \
-                 WHERE id = $1",
-            )
-            .bind(usuario_id)
-            .bind(MAX_TENTATIVAS)
-            .execute(&mut *tx)
-            .await?;
-            Some("senha")
-        }
+        contar_falha(&mut tx, usuario_id).await?;
+        Some("senha")
     };
     if let Some(motivo) = motivo {
+        // Falha nao e acao do usuario autenticado; a entidade continua sendo ele.
+        let ctx_falha = Contexto {
+            empresa_id,
+            usuario_id: None,
+        };
         let ev = evento(
             "login_falha",
             usuario_id,
             &ip,
             Some(json!({ "motivo": motivo })),
         );
-        auditoria::registrar(&mut tx, &ctx, ev).await?;
+        auditoria::registrar(&mut tx, &ctx_falha, ev).await?;
         // Commit antes do erro: contador e auditoria precisam persistir.
         tx.commit().await?;
         return Err(if bloqueado {

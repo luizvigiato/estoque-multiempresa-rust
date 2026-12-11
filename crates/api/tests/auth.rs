@@ -144,3 +144,76 @@ async fn sessao_ociosa_8h_expira(pool: PgPool) {
     let (s, _) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn desativar_revoga_sessao(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    let token = login(&a, EMAIL, SENHA).await;
+    sqlx::query("UPDATE usuario SET ativo = false")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (s, _) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn inativo_senha_certa_401(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    let (_, errada) = tentar(&a, EMAIL, "errada").await;
+    sqlx::query("UPDATE usuario SET ativo = false")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (s, v) = tentar(&a, EMAIL, SENHA).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(v, errada);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn sessao_expirada_401(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    let token = login(&a, EMAIL, SENHA).await;
+    sqlx::query("UPDATE sessao SET expira_em = now() - interval '1s'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (s, _) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn desbloqueia_apos_prazo(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    for _ in 0..5 {
+        tentar(&a, EMAIL, "errada").await;
+    }
+    assert_eq!(tentar(&a, EMAIL, SENHA).await.0, StatusCode::LOCKED);
+    sqlx::query("UPDATE usuario SET bloqueado_ate = now() - interval '1s'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(tentar(&a, EMAIL, SENHA).await.0, StatusCode::OK);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn bearer_minusculo_ok(pool: PgPool) {
+    let a = preparar(pool).await;
+    let token = login(&a, EMAIL, SENHA).await;
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/auth/logout")
+        .header("authorization", format!("bearer  {token} "))
+        .body(Body::empty())
+        .unwrap();
+    let resp = a.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn metodo_errado_405_json(pool: PgPool) {
+    let a = app(Estado { pool });
+    let (s, v) = chamar(&a, Method::GET, "/auth/login", None, None, None).await;
+    assert_eq!(s, StatusCode::METHOD_NOT_ALLOWED);
+    assert_eq!(v["codigo"], "METODO_NAO_PERMITIDO");
+}

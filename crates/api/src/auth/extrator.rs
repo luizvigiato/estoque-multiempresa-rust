@@ -19,7 +19,9 @@ impl FromRequestParts<Estado> for Autenticado {
             .headers
             .get("authorization")
             .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.strip_prefix("Bearer "))
+            .and_then(|v| v.split_once(' '))
+            .filter(|(esquema, _)| esquema.eq_ignore_ascii_case("bearer"))
+            .map(|(_, t)| t.trim())
             .filter(|t| !t.is_empty())
             .ok_or(ErroApi::novo(CodigoErro::NaoAutenticado))?;
         let mut tx = iniciar_sem_empresa(&estado.pool).await?;

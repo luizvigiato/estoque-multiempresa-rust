@@ -10,6 +10,7 @@ pub enum CodigoErro {
     PermissaoNegada,
     FilialSemAcesso,
     NaoEncontrado,
+    MetodoNaoPermitido,
     Conflito,
     DadosInvalidos,
     Interno,

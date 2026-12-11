@@ -20,12 +20,15 @@ use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
 pub fn app(estado: Estado) -> Router {
+    // Gera o hash ficticio agora, nao no primeiro login com e-mail desconhecido.
+    std::sync::LazyLock::force(&auth::rotas::HASH_FICTICIO);
     Router::new()
         .route("/saude", get(rotas::saude::saude))
         .route("/auth/login", post(auth::rotas::login))
         .route("/auth/logout", post(auth::rotas::logout))
         .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
         .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
+        .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })
         .layer(TraceLayer::new_for_http())
         .with_state(estado)
 }
