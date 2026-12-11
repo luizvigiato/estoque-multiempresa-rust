@@ -419,3 +419,45 @@ async fn atribuicao_de_outra_empresa_422_e_cpf_duplicado_409(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::CONFLICT);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn ids_de_outra_empresa_404(pool: PgPool) {
+    let (a, _, _, t) = cenario(&pool).await;
+    let (empresa_b, _) = criar_empresa_teste(&pool, "45723174000110").await;
+    let usuario_b = criar_usuario_teste(
+        &pool,
+        empresa_b,
+        "b@b.com",
+        SENHA,
+        &["usuario.gerenciar"],
+        None,
+    )
+    .await;
+    let perfil_b: Uuid =
+        sqlx::query_scalar("SELECT perfil_id FROM atribuicao WHERE usuario_id = $1")
+            .bind(usuario_b)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let corpo = json!({"nome": "Invadido", "permissoes": ["usuario.gerenciar"]});
+    let (s, v) = chamar(
+        &a,
+        Method::PUT,
+        &format!("/perfis/{perfil_b}"),
+        Some(&t),
+        None,
+        Some(corpo),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{v}");
+    assert_eq!(v["codigo"], "NAO_ENCONTRADO");
+    let uri = format!("/usuarios/{usuario_b}/desativar");
+    let (s, v) = chamar(&a, Method::POST, &uri, Some(&t), None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{v}");
+    let ativo: bool = sqlx::query_scalar("SELECT ativo FROM usuario WHERE id = $1")
+        .bind(usuario_b)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(ativo);
+}

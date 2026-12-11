@@ -60,6 +60,10 @@ impl From<sqlx::Error> for ErroApi {
             sqlx::Error::Database(d) if d.code().as_deref() == Some("23505") => {
                 Self::novo(CodigoErro::Conflito)
             }
+            // Classe 22: dado recusado pelo banco (ex.: byte nulo em texto, 22021/22P05).
+            sqlx::Error::Database(d) if d.code().is_some_and(|c| c.starts_with("22")) => {
+                Self::novo(CodigoErro::DadosInvalidos)
+            }
             _ => {
                 tracing::error!(erro = %e, "erro de banco");
                 Self::novo(CodigoErro::Interno)
@@ -97,4 +101,34 @@ impl<S: Send + Sync, T: serde::de::DeserializeOwned> FromRequestParts<S> for Que
             .map(|axum::extract::Query(v)| Self(v))
             .map_err(|_| ErroApi::novo(CodigoErro::DadosInvalidos))
     }
+}
+
+/// Parametro de caminho; rejeicao vira 404 `NAO_ENCONTRADO` (id malformado equivale a inexistente).
+pub struct Path<T>(pub T);
+
+impl<S: Send + Sync, T: serde::de::DeserializeOwned + Send> FromRequestParts<S> for Path<T> {
+    type Rejection = ErroApi;
+
+    async fn from_request_parts(
+        partes: &mut axum::http::request::Parts,
+        estado: &S,
+    ) -> Result<Self, ErroApi> {
+        axum::extract::Path::<T>::from_request_parts(partes, estado)
+            .await
+            .map(|axum::extract::Path(v)| Self(v))
+            .map_err(|_| ErroApi::novo(CodigoErro::NaoEncontrado))
+    }
+}
+
+type Panico = Box<dyn std::any::Any + Send + 'static>;
+
+fn resposta_panico(_: Panico) -> Response {
+    tracing::error!("panico em handler");
+    ErroApi::novo(CodigoErro::Interno).into_response()
+}
+
+/// Panico em handler vira 500 `{"codigo":"INTERNO"}` em vez de derrubar a conexao.
+#[must_use]
+pub fn camada_panico() -> tower_http::catch_panic::CatchPanicLayer<fn(Panico) -> Response> {
+    tower_http::catch_panic::CatchPanicLayer::custom(resposta_panico as fn(Panico) -> Response)
 }

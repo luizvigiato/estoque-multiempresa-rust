@@ -100,7 +100,7 @@ pub async fn login(
         "SELECT id, empresa_id, senha_hash, ativo, coalesce(bloqueado_ate > now(), false) \
          FROM auth_buscar_usuario($1)",
     )
-    .bind(&pedido.email)
+    .bind(pedido.email.trim())
     .fetch_optional(&mut *tx)
     .await?;
     tx.commit().await?;

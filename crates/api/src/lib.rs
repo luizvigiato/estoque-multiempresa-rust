@@ -59,6 +59,7 @@ pub fn app(estado: Estado) -> Router {
         .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
         .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
         .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })
+        .layer(erro::camada_panico())
         .layer(TraceLayer::new_for_http())
         .with_state(estado)
 }

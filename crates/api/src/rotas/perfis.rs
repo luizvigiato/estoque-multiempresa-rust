@@ -1,10 +1,7 @@
 //! `GET`/`POST /perfis`, `PUT`/`DELETE /perfis/{id}`.
 use std::str::FromStr;
 
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-};
+use axum::{extract::State, http::StatusCode};
 use dominio::{
     cadastros::{PerfilEntrada, PerfilSaida},
     erros::CodigoErro,
@@ -19,7 +16,7 @@ use crate::{
     auditoria::{self, Evento},
     auth::Autenticado,
     db::tenant::iniciar,
-    erro::{ErroApi, Json},
+    erro::{ErroApi, Json, Path},
     estado::Estado,
 };
 

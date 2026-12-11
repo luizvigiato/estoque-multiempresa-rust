@@ -1,8 +1,5 @@
 //! `GET`/`POST /filiais` e `PUT /filiais/{id}`.
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-};
+use axum::{extract::State, http::StatusCode};
 use dominio::{
     cadastros::{FilialAtualizacao, FilialEntrada, FilialSaida},
     documentos::Cnpj,
@@ -12,12 +9,12 @@ use dominio::{
 use serde_json::json;
 use uuid::Uuid;
 
-use super::{Ip, ip_de};
+use super::{Ip, ip_de, objeto, texto};
 use crate::{
     auditoria::{self, Evento},
     auth::Autenticado,
     db::tenant::iniciar,
-    erro::{ErroApi, Json},
+    erro::{ErroApi, Json, Path},
     estado::Estado,
 };
 
@@ -60,7 +57,7 @@ pub async fn listar(
     (status = 201, body = FilialSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 409, description = "CONFLITO (CNPJ ja cadastrado)"),
-    (status = 422, description = "DADOS_INVALIDOS (campo cnpj: invalido ou raiz diferente da matriz)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo nome, endereco ou cnpj: invalido ou raiz diferente da matriz)"),
 ))]
 pub async fn criar(
     State(estado): State<Estado>,
@@ -69,6 +66,8 @@ pub async fn criar(
     Json(e): Json<FilialEntrada>,
 ) -> Result<(StatusCode, axum::Json<FilialSaida>), ErroApi> {
     auth.exigir_global(Permissao::EmpresaEditar)?;
+    let nome = texto(&e.nome, "nome")?;
+    objeto(&e.endereco, "endereco")?;
     let cnpj_invalido = || ErroApi::com_campo(CodigoErro::DadosInvalidos, "cnpj");
     let cnpj = Cnpj::parse(&e.cnpj).map_err(|_| cnpj_invalido())?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
@@ -83,7 +82,7 @@ pub async fn criar(
          RETURNING {COLUNAS}"
     ))
     .bind(auth.ctx.empresa_id)
-    .bind(&e.nome)
+    .bind(nome)
     .bind(cnpj.digitos())
     .bind(&e.endereco)
     .fetch_one(&mut *tx)
@@ -114,7 +113,7 @@ pub async fn criar(
     (status = 200, body = FilialSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 404, description = "NAO_ENCONTRADO"),
-    (status = 422, description = "DADOS_INVALIDOS (campo ativa: matriz nao pode ser desativada)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo nome, endereco ou ativa: matriz nao pode ser desativada)"),
 ))]
 pub async fn atualizar(
     State(estado): State<Estado>,
@@ -124,6 +123,8 @@ pub async fn atualizar(
     Json(e): Json<FilialAtualizacao>,
 ) -> Result<axum::Json<FilialSaida>, ErroApi> {
     auth.exigir_global(Permissao::EmpresaEditar)?;
+    let nome = texto(&e.nome, "nome")?;
+    objeto(&e.endereco, "endereco")?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let antes: Linha = sqlx::query_as(&format!(
         "SELECT {COLUNAS} FROM filial WHERE id = $1 FOR UPDATE"
@@ -141,7 +142,7 @@ pub async fn atualizar(
          RETURNING {COLUNAS}"
     ))
     .bind(id)
-    .bind(&e.nome)
+    .bind(nome)
     .bind(&e.endereco)
     .bind(e.ativa)
     .fetch_one(&mut *tx)

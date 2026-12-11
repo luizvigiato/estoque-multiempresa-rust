@@ -1,8 +1,5 @@
 //! Usuarios: `GET`/`POST /usuarios`, `PUT /usuarios/{id}/atribuicoes`, `POST /usuarios/{id}/desativar|reativar`.
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-};
+use axum::{extract::State, http::StatusCode};
 use dominio::{
     cadastros::{
         AtribuicaoEntrada, AtribuicaoSaida, AtribuicoesEntrada, UsuarioEntrada, UsuarioSaida,
@@ -20,7 +17,7 @@ use crate::{
     auditoria::{self, Evento},
     auth::{Autenticado, senha::gerar_hash},
     db::tenant::iniciar,
-    erro::{ErroApi, Json},
+    erro::{ErroApi, Json, Path},
     estado::Estado,
 };
 

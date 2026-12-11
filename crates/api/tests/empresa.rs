@@ -204,3 +204,79 @@ async fn empresa_editar_so_na_filial_403(pool: PgPool) {
     assert_eq!(s, StatusCode::FORBIDDEN, "{v2}");
     assert_eq!(v2["codigo"], "PERMISSAO_NEGADA");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn path_malformado_404_json(pool: PgPool) {
+    let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
+    let a = app(Estado { pool });
+    let t = login(&a, "a@x.com", SENHA).await;
+    let corpo = json!({"nome": "X", "endereco": {}, "ativa": true});
+    let (s, v) = chamar(&a, Method::PUT, "/filiais/abc", Some(&t), None, Some(corpo)).await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{v}");
+    assert_eq!(v["codigo"], "NAO_ENCONTRADO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn nomes_vazios_e_json_nao_objeto_422(pool: PgPool) {
+    let (empresa, matriz) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
+    let a = app(Estado { pool: pool.clone() });
+    let t = login(&a, "a@x.com", SENHA).await;
+    let (_, emp) = chamar(&a, Method::GET, "/empresa", Some(&t), None, None).await;
+    for (campo, valor) in [
+        ("razao_social", json!("  ")),
+        ("nome_fantasia", json!("")),
+        ("endereco", json!("rua x")),
+        ("contatos", json!([1])),
+    ] {
+        let mut corpo = emp.clone();
+        corpo[campo] = valor;
+        let (s, v) = chamar(&a, Method::PUT, "/empresa", Some(&t), None, Some(corpo)).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{campo}: {v}");
+        assert_eq!(v["campo"], campo);
+    }
+    for (campo, corpo) in [
+        (
+            "nome",
+            json!({"nome": " ", "cnpj": "11222333000262", "endereco": {}}),
+        ),
+        (
+            "endereco",
+            json!({"nome": "F", "cnpj": "11222333000262", "endereco": null}),
+        ),
+    ] {
+        let (s, v) = chamar(&a, Method::POST, "/filiais", Some(&t), None, Some(corpo)).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{campo}: {v}");
+        assert_eq!(v["campo"], campo);
+    }
+    for (campo, corpo) in [
+        ("nome", json!({"nome": "", "endereco": {}, "ativa": true})),
+        (
+            "endereco",
+            json!({"nome": "M", "endereco": 3, "ativa": true}),
+        ),
+    ] {
+        let uri = format!("/filiais/{matriz}");
+        let (s, v) = chamar(&a, Method::PUT, &uri, Some(&t), None, Some(corpo)).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{campo}: {v}");
+        assert_eq!(v["campo"], campo);
+    }
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM auditoria")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1, "so o login audita");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn byte_nulo_422(pool: PgPool) {
+    let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
+    let a = app(Estado { pool });
+    let t = login(&a, "a@x.com", SENHA).await;
+    let corpo = json!({"nome": "a\u{0}b", "cnpj": "11222333000262", "endereco": {}});
+    let (s, v) = chamar(&a, Method::POST, "/filiais", Some(&t), None, Some(corpo)).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(v["codigo"], "DADOS_INVALIDOS");
+}

@@ -140,6 +140,14 @@ async fn fk_nao_referencia_outra_empresa(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn todas_tabelas_tem_rls(pool: PgPool) {
+    let total: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace \
+         WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname <> '_sqlx_migrations'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(total >= 9, "so {total} tabelas verificadas");
     let sem: Vec<String> = sqlx::query_scalar(
         "SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace \
          WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname <> '_sqlx_migrations' \

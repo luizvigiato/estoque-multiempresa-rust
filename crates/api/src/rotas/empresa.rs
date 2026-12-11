@@ -7,7 +7,7 @@ use dominio::{
 };
 use serde_json::json;
 
-use super::{Ip, ip_de};
+use super::{Ip, ip_de, objeto, texto};
 use crate::{
     auditoria::{self, Evento},
     auth::Autenticado,
@@ -67,7 +67,7 @@ pub async fn obter(
 #[utoipa::path(put, path = "/empresa", security(("bearer" = [])), request_body = EmpresaEntrada, responses(
     (status = 200, body = EmpresaSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
-    (status = 422, description = "DADOS_INVALIDOS (campo regime_tributario)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo razao_social, nome_fantasia, regime_tributario, endereco ou contatos)"),
 ))]
 pub async fn atualizar(
     State(estado): State<Estado>,
@@ -76,6 +76,10 @@ pub async fn atualizar(
     Json(e): Json<EmpresaEntrada>,
 ) -> Result<axum::Json<EmpresaSaida>, ErroApi> {
     auth.exigir_global(Permissao::EmpresaEditar)?;
+    let razao_social = texto(&e.razao_social, "razao_social")?;
+    let nome_fantasia = texto(&e.nome_fantasia, "nome_fantasia")?;
+    objeto(&e.endereco, "endereco")?;
+    objeto(&e.contatos, "contatos")?;
     if !["simples", "presumido", "real"].contains(&e.regime_tributario.as_str()) {
         return Err(ErroApi::com_campo(
             CodigoErro::DadosInvalidos,
@@ -94,8 +98,8 @@ pub async fn atualizar(
          regime_tributario = $5, endereco = $6, contatos = $7 WHERE id = $1 RETURNING {COLUNAS}"
     ))
     .bind(auth.ctx.empresa_id)
-    .bind(&e.razao_social)
-    .bind(&e.nome_fantasia)
+    .bind(razao_social)
+    .bind(nome_fantasia)
     .bind(&e.inscricao_estadual)
     .bind(&e.regime_tributario)
     .bind(&e.endereco)

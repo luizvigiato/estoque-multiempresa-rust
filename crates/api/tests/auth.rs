@@ -217,3 +217,23 @@ async fn metodo_errado_405_json(pool: PgPool) {
     assert_eq!(s, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(v["codigo"], "METODO_NAO_PERMITIDO");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn login_ignora_espacos_no_email(pool: PgPool) {
+    let a = preparar(pool).await;
+    let (s, v) = tentar(&a, &format!("  {EMAIL} "), SENHA).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+}
+
+#[tokio::test]
+async fn panico_vira_500_json() {
+    async fn explode() -> &'static str {
+        panic!("teste")
+    }
+    let r: Router = Router::new()
+        .route("/p", axum::routing::get(explode))
+        .layer(api::erro::camada_panico());
+    let (s, v) = chamar(&r, Method::GET, "/p", None, None, None).await;
+    assert_eq!(s, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(v["codigo"], "INTERNO");
+}
