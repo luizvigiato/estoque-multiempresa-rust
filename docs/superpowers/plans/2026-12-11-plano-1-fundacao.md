@@ -85,7 +85,7 @@ crates/cli/src/main.rs
   API_DATABASE_URL=postgres://estoque_api:dev_api@localhost:5432/estoque
   API_ENDERECO=0.0.0.0:8080
   ```
-- [ ] **Step 4:** CI: job em `ubuntu-latest` com service `postgres:18` (env `POSTGRES_PASSWORD=postgres`), passo que executa `init.sql` via `psql`, instala `sqlx-cli` (`--no-default-features --features postgres`), roda `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo sqlx prepare --workspace --check`, `cargo test --workspace`.
+- [ ] **Step 4:** CI: job em `ubuntu-latest` com service `postgres:18` (env `POSTGRES_PASSWORD=postgres`), passo que executa `init.sql` via `psql`, instala `sqlx-cli` (`--no-default-features --features postgres`), roda `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo sqlx prepare --workspace --check`, `cargo test --workspace`. *(Substituído: o projeto usa consultas sqlx em runtime, sem prepare/.sqlx.)*
 - [ ] **Step 5:** README inicial: título, uma frase do projeto, “Como rodar” (`cp .env.example .env && docker compose up -d`), aviso de direitos reservados (texto exato em Global Constraints).
 - [ ] **Step 6: Verificar** — `docker compose up -d && cargo build --workspace` → compila; `docker compose exec postgres psql -U postgres -c '\du'` lista `estoque_app` e `estoque_api`.
 - [ ] **Step 7: Commit** — `git commit -m "chore: workspace, docker compose e CI"`
@@ -347,7 +347,7 @@ crates/cli/src/main.rs
 ### Task 11: CLI, imagem Docker da API e README
 
 **Files:**
-- Create: `crates/cli/src/main.rs`, `Dockerfile` (multi-stage, build com `SQLX_OFFLINE=true`), `.sqlx/` (gerado)
+- Create: `crates/cli/src/main.rs`, `Dockerfile` (multi-stage, build com `SQLX_OFFLINE=true`), `.sqlx/` (gerado) *(Substituído: o projeto usa consultas sqlx em runtime, sem prepare/.sqlx.)*
 - Modify: `docker-compose.yml` (serviço `api` dependente do `postgres` saudável), `README.md`
 
 **Interfaces:**
@@ -356,7 +356,7 @@ crates/cli/src/main.rs
 - Expõe a lógica como `pub async fn criar_empresa(pool: &PgPool, dados: NovaEmpresa) -> anyhow::Result<Uuid>` em `crates/cli/src/lib.rs` para teste.
 
 - [ ] **Step 1: Teste que falha** (`crates/cli/tests/criar_empresa.rs`, `#[sqlx::test(migrations = "../api/migrations")]`): `cria_empresa_completa` → 1 filial `matriz=true`, 5 perfis, 1 usuário, `auditoria::verificar` == `None`; `cnpj_invalido_erro`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implementar; gerar `.sqlx` com `cargo sqlx prepare --workspace`. **Step 4:** PASS.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar; gerar `.sqlx` com `cargo sqlx prepare --workspace`. **Step 4:** PASS. *(Substituído: o projeto usa consultas sqlx em runtime, sem prepare/.sqlx.)*
 - [ ] **Step 5: Verificação ponta a ponta:** `docker compose up -d --build`; `cargo run -p cli -- migrate`; `cargo run -p cli -- criar-empresa ...`; `curl -X POST localhost:8080/auth/login -d '{...}' -H 'content-type: application/json'` → 200 com token; `curl localhost:8080/auth/eu -H "authorization: Bearer $T"` → JSON com perfil Administrador.
 - [ ] **Step 6:** README: seção “Rodando em 5 minutos” com os comandos acima e link para `/docs`.
 - [ ] **Step 7: Commit** — `git commit -m "feat(cli): migrate e criar-empresa; API no docker compose"`

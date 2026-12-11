@@ -1,12 +1,12 @@
 # Estoque
 
-API multiempresa de controle de estoque em Rust, pensada para mostrar como construir um backend multi-tenant seguro: o isolamento entre empresas é garantido pelo próprio PostgreSQL (Row-Level Security), toda escrita de negócio é auditada em uma trilha à prova de adulteração e o acesso é controlado por permissões por filial.
+API multiempresa de controle de estoque em Rust, pensada para mostrar como construir um backend multi-tenant seguro: o isolamento entre empresas é garantido pelo próprio PostgreSQL (Row-Level Security), toda escrita de negócio é auditada em uma trilha com detecção de adulteração e o acesso é controlado por permissões por filial.
 
 ## Funcionalidades (Plano 1 — Fundação)
 
 - **Multiempresa com RLS**: cada requisição roda numa transação com o contexto da empresa; o banco recusa linhas de outros tenants mesmo se a aplicação errar.
-- **Auditoria encadeada por hash**: trilha append-only (SHA-256 encadeado por empresa) com endpoint de consulta e de verificação de integridade.
-- **Permissões por filial**: perfis com permissões atribuídos globalmente ou a uma filial; permissões de nível empresa exigem atribuição global.
+- **Auditoria encadeada por hash**: trilha append-only (SHA-256 encadeado por empresa) com endpoint de consulta e de verificação de integridade. Limite: sem âncora externa, a remoção das últimas linhas ou o recálculo da cadeia por um superusuário não são detectados.
+- **Permissões por filial**: perfis com permissões atribuídos globalmente ou a uma filial; permissões de nível empresa exigem atribuição global. `usuario.gerenciar` equivale a administrador (quem a tem pode se conceder qualquer permissão) — conceda só a administradores.
 - **Sessões opacas**: tokens aleatórios (só o hash é guardado), logout, bloqueio por tentativas e revogação ao desativar usuário.
 - Cadastros de empresa, filiais, perfis e usuários; documentos (CPF/CNPJ/EAN-13/NF-e) validados no domínio; OpenAPI com Swagger UI.
 
@@ -32,13 +32,15 @@ TOKEN=$(curl -s -X POST localhost:8080/auth/login -H 'content-type: application/
 curl -s localhost:8080/auth/eu -H "authorization: Bearer $TOKEN"
 ```
 
+Papéis do banco: `estoque_owner` é o dono (migrations e `estoque-cli`, via o serviço `migrate`); a API conecta como `estoque_api`, sujeita ao RLS. Nenhum dos dois é superusuário.
+
 Documentação interativa da API: <http://localhost:8080/docs>
 
 Para scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do prompt). Existe também a flag `--admin-senha`, mas **evite-a**: o valor fica visível em `ps` e no histórico do shell.
 
 ## Testes
 
-Com o Postgres do compose no ar e `DATABASE_URL`/`API_DATABASE_URL` definidos (veja `.env.example`):
+Com o Postgres do compose no ar e `DATABASE_URL`/`API_DATABASE_URL` definidos (veja `.env.example`; nos testes `DATABASE_URL` é o superusuário, pois cada `#[sqlx::test]` cria o próprio banco):
 
 ```sh
 cargo test --workspace

@@ -189,7 +189,7 @@ Infra local: `docker compose up` sobe Postgres, MinIO e a API.
 
 - Testes: unitários em `dominio`; integração da API com Postgres real (`#[sqlx::test]`), incluindo testes de RLS,
   permissões e livro-razão; testes da lógica de estado do app.
-- CI (GitHub Actions): `fmt`, `clippy -D warnings`, testes, `cargo sqlx prepare --check`.
+- CI (GitHub Actions): `fmt`, `clippy -D warnings`, testes, `cargo sqlx prepare --check`. *(Substituído: o projeto usa consultas sqlx em runtime, sem prepare/.sqlx.)*
 - Instaladores via `cargo-packager` (`.msi`, `.deb`, `.AppImage`, `.dmg`) publicados em GitHub Releases.
 - Execução **somente local**: `docker compose up` (Postgres, MinIO, API) + app via instalador ou `cargo run -p app`.
   Sem demo hospedada.
