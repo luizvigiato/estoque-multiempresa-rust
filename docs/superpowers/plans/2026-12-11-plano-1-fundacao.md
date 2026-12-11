@@ -63,7 +63,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 1: Workspace, Docker e CI
+### Task 1: Workspace, Docker e CI
 
 **Files:**
 - Create: `Cargo.toml`, `.gitignore`, `.env.example`, `README.md`, `docker-compose.yml`, `docker/postgres/init.sql`, `.github/workflows/ci.yml`, `crates/{dominio,api,cli}/Cargo.toml` + `src/lib.rs`/`src/main.rs` mínimos
@@ -92,7 +92,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 2: `dominio` — validação de documentos brasileiros
+### Task 2: `dominio` — validação de documentos brasileiros
 
 **Files:**
 - Create: `crates/dominio/src/documentos.rs`
@@ -130,7 +130,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 3: Schema base e RLS
+### Task 3: Schema base e RLS
 
 **Files:**
 - Create: `crates/api/migrations/0001_papeis.sql`, `0002_empresa_filial.sql`, `0003_usuarios_perfis.sql`, `0004_sessao.sql`
@@ -168,7 +168,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 4: Auditoria encadeada por hash
+### Task 4: Auditoria encadeada por hash
 
 **Files:**
 - Create: `crates/api/migrations/0005_auditoria.sql`, `crates/api/src/auditoria.rs`, `crates/api/tests/auditoria.rs`
@@ -203,7 +203,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 5: Esqueleto da API — estado, erros, OpenAPI, saúde
+### Task 5: Esqueleto da API — estado, erros, OpenAPI, saúde
 
 **Files:**
 - Create: `crates/api/src/{main.rs,lib.rs,config.rs,erro.rs,estado.rs,openapi.rs,rotas/mod.rs,rotas/saude.rs}`, `crates/dominio/src/erros.rs`
@@ -224,7 +224,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 6: Autenticação — login, sessão, logout
+### Task 6: Autenticação — login, sessão, logout
 
 **Files:**
 - Create: `crates/api/migrations/0006_funcoes_auth.sql`, `crates/api/src/auth/{mod.rs,senha.rs,sessao.rs,extrator.rs,rotas.rs}`, `crates/api/tests/auth.rs`
@@ -254,7 +254,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 7: Permissões e filial ativa
+### Task 7: Permissões e filial ativa
 
 **Files:**
 - Create: `crates/dominio/src/permissoes.rs`, `crates/api/src/auth/permissoes.rs`, `crates/api/tests/permissoes.rs`
@@ -279,7 +279,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 8: Empresa e filiais
+### Task 8: Empresa e filiais
 
 **Files:**
 - Create: `crates/api/src/rotas/{empresa.rs,filiais.rs}`, `crates/api/tests/empresa.rs`
@@ -303,7 +303,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 9: Perfis e usuários
+### Task 9: Perfis e usuários
 
 **Files:**
 - Create: `crates/api/src/rotas/{perfis.rs,usuarios.rs}`, `crates/api/tests/usuarios.rs`
@@ -328,7 +328,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 10: Consulta e verificação da auditoria
+### Task 10: Consulta e verificação da auditoria
 
 **Files:**
 - Create: `crates/api/src/rotas/auditoria.rs`
@@ -344,7 +344,7 @@ crates/cli/src/main.rs
 
 ---
 
-### Tarefa 11: CLI, imagem Docker da API e README
+### Task 11: CLI, imagem Docker da API e README
 
 **Files:**
 - Create: `crates/cli/src/main.rs`, `Dockerfile` (multi-stage, build com `SQLX_OFFLINE=true`), `.sqlx/` (gerado)
