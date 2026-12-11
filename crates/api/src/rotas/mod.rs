@@ -1,6 +1,8 @@
 pub mod empresa;
 pub mod filiais;
+pub mod perfis;
 pub mod saude;
+pub mod usuarios;
 
 use std::net::{IpAddr, SocketAddr};
 

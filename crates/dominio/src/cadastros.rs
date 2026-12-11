@@ -67,3 +67,64 @@ pub struct FilialSaida {
     pub matriz: bool,
     pub ativa: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct PerfilEntrada {
+    pub nome: String,
+    /// Texto pontuado, ex.: `produto.ver`.
+    pub permissoes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct PerfilSaida {
+    pub id: Uuid,
+    pub nome: String,
+    pub permissoes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct AtribuicaoEntrada {
+    /// `null` = todas as filiais.
+    pub filial_id: Option<Uuid>,
+    pub perfil_id: Uuid,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct AtribuicoesEntrada {
+    pub atribuicoes: Vec<AtribuicaoEntrada>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct AtribuicaoSaida {
+    pub filial_id: Option<Uuid>,
+    pub perfil_id: Uuid,
+    pub perfil_nome: String,
+}
+
+/// Sem `Debug` de proposito: carrega a senha em texto.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct UsuarioEntrada {
+    pub nome: String,
+    pub cpf: String,
+    pub email: String,
+    /// Minimo de 10 caracteres.
+    pub senha: String,
+    pub atribuicoes: Vec<AtribuicaoEntrada>,
+}
+
+/// Nunca inclui senha nem hash.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct UsuarioSaida {
+    pub id: Uuid,
+    pub nome: String,
+    pub email: String,
+    pub ativo: bool,
+    pub atribuicoes: Vec<AtribuicaoSaida>,
+}

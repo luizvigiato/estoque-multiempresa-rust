@@ -1,0 +1,323 @@
+//! Usuarios: `GET`/`POST /usuarios`, `PUT /usuarios/{id}/atribuicoes`, `POST /usuarios/{id}/desativar|reativar`.
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+};
+use dominio::{
+    cadastros::{
+        AtribuicaoEntrada, AtribuicaoSaida, AtribuicoesEntrada, UsuarioEntrada, UsuarioSaida,
+    },
+    documentos::Cpf,
+    erros::CodigoErro,
+    permissoes::Permissao,
+};
+use serde_json::json;
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use super::{Ip, ip_de};
+use crate::{
+    auditoria::{self, Evento},
+    auth::{Autenticado, senha::gerar_hash},
+    db::tenant::iniciar,
+    erro::{ErroApi, Json},
+    estado::Estado,
+};
+
+fn invalido(campo: &str) -> ErroApi {
+    ErroApi::com_campo(CodigoErro::DadosInvalidos, campo)
+}
+
+async fn buscar(c: &mut PgConnection, id: Option<Uuid>) -> Result<Vec<UsuarioSaida>, ErroApi> {
+    let us: Vec<(Uuid, String, String, bool)> = sqlx::query_as(
+        "SELECT u.id, c.nome, u.email, u.ativo FROM usuario u \
+         JOIN colaborador c ON c.id = u.colaborador_id \
+         WHERE ($1::uuid IS NULL OR u.id = $1) ORDER BY c.nome, u.id",
+    )
+    .bind(id)
+    .fetch_all(&mut *c)
+    .await?;
+    let atrs: Vec<(Uuid, Option<Uuid>, Uuid, String)> = sqlx::query_as(
+        "SELECT a.usuario_id, a.filial_id, a.perfil_id, p.nome FROM atribuicao a \
+         JOIN perfil p ON p.id = a.perfil_id \
+         WHERE ($1::uuid IS NULL OR a.usuario_id = $1) ORDER BY a.id",
+    )
+    .bind(id)
+    .fetch_all(&mut *c)
+    .await?;
+    Ok(us
+        .into_iter()
+        .map(|(id, nome, email, ativo)| UsuarioSaida {
+            id,
+            nome,
+            email,
+            ativo,
+            atribuicoes: atrs
+                .iter()
+                .filter(|a| a.0 == id)
+                .map(|a| AtribuicaoSaida {
+                    filial_id: a.1,
+                    perfil_id: a.2,
+                    perfil_nome: a.3.clone(),
+                })
+                .collect(),
+        })
+        .collect())
+}
+
+/// Atribuicao com filial/perfil de outra empresa ou inexistente viola a FK composta: 422.
+async fn inserir_atribuicoes(
+    c: &mut PgConnection,
+    empresa: Uuid,
+    usuario: Uuid,
+    atrs: &[AtribuicaoEntrada],
+) -> Result<(), ErroApi> {
+    for a in atrs {
+        sqlx::query(
+            "INSERT INTO atribuicao (empresa_id, usuario_id, filial_id, perfil_id) VALUES ($1, $2, $3, $4)",
+        )
+        .bind(empresa)
+        .bind(usuario)
+        .bind(a.filial_id)
+        .bind(a.perfil_id)
+        .execute(&mut *c)
+        .await
+        .map_err(|e| match &e {
+            sqlx::Error::Database(d) if d.code().as_deref() == Some("23503") => invalido("atribuicoes"),
+            _ => e.into(),
+        })?;
+    }
+    Ok(())
+}
+
+/// Lista usuarios com suas atribuicoes.
+#[utoipa::path(get, path = "/usuarios", security(("bearer" = [])), responses(
+    (status = 200, body = Vec<UsuarioSaida>),
+    (status = 403, description = "PERMISSAO_NEGADA"),
+))]
+pub async fn listar(
+    State(estado): State<Estado>,
+    auth: Autenticado,
+) -> Result<axum::Json<Vec<UsuarioSaida>>, ErroApi> {
+    auth.exigir_global(Permissao::UsuarioGerenciar)?;
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let v = buscar(&mut tx, None).await?;
+    tx.commit().await?;
+    Ok(axum::Json(v))
+}
+
+/// Cria colaborador minimo, usuario e atribuicoes.
+#[utoipa::path(post, path = "/usuarios", security(("bearer" = [])), request_body = UsuarioEntrada, responses(
+    (status = 201, body = UsuarioSaida),
+    (status = 403, description = "PERMISSAO_NEGADA"),
+    (status = 409, description = "CONFLITO (e-mail ou CPF ja cadastrado)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo nome, cpf, email, senha ou atribuicoes)"),
+))]
+pub async fn criar(
+    State(estado): State<Estado>,
+    ip: Ip,
+    auth: Autenticado,
+    Json(e): Json<UsuarioEntrada>,
+) -> Result<(StatusCode, axum::Json<UsuarioSaida>), ErroApi> {
+    auth.exigir_global(Permissao::UsuarioGerenciar)?;
+    if e.nome.trim().is_empty() {
+        return Err(invalido("nome"));
+    }
+    let cpf = Cpf::parse(&e.cpf).map_err(|_| invalido("cpf"))?;
+    let email = e.email.trim();
+    if !email.contains('@') {
+        return Err(invalido("email"));
+    }
+    if e.senha.chars().count() < 10 {
+        return Err(invalido("senha"));
+    }
+    let senha = e.senha;
+    let hash = tokio::task::spawn_blocking(move || gerar_hash(&senha))
+        .await
+        .map_err(|_| ErroApi::novo(CodigoErro::Interno))?;
+
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let colaborador: Uuid = sqlx::query_scalar(
+        "INSERT INTO colaborador (empresa_id, nome, cpf) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(auth.ctx.empresa_id)
+    .bind(e.nome.trim())
+    .bind(cpf.digitos())
+    .fetch_one(&mut *tx)
+    .await?;
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO usuario (empresa_id, colaborador_id, email, senha_hash) VALUES ($1, $2, $3, $4) RETURNING id",
+    )
+    .bind(auth.ctx.empresa_id)
+    .bind(colaborador)
+    .bind(email)
+    .bind(hash)
+    .fetch_one(&mut *tx)
+    .await?;
+    inserir_atribuicoes(&mut tx, auth.ctx.empresa_id, id, &e.atribuicoes).await?;
+    let depois = buscar(&mut tx, Some(id)).await?.remove(0);
+    auditoria::registrar(
+        &mut tx,
+        &auth.ctx,
+        Evento {
+            acao: "criar",
+            entidade: "usuario",
+            entidade_id: id.to_string(),
+            antes: None,
+            depois: Some(json!(depois)),
+            filial_id: None,
+            ip: ip_de(&ip),
+        },
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, axum::Json(depois)))
+}
+
+/// Substitui todas as atribuicoes; nao permite remover de si a ultima global com `usuario.gerenciar`.
+#[utoipa::path(put, path = "/usuarios/{id}/atribuicoes", security(("bearer" = [])),
+    params(("id" = Uuid, Path, description = "Id do usuario")),
+    request_body = AtribuicoesEntrada, responses(
+    (status = 200, body = UsuarioSaida),
+    (status = 403, description = "PERMISSAO_NEGADA"),
+    (status = 404, description = "NAO_ENCONTRADO"),
+    (status = 409, description = "CONFLITO (atribuicao repetida)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo atribuicoes)"),
+))]
+pub async fn atribuicoes(
+    State(estado): State<Estado>,
+    ip: Ip,
+    auth: Autenticado,
+    Path(id): Path<Uuid>,
+    Json(e): Json<AtribuicoesEntrada>,
+) -> Result<axum::Json<UsuarioSaida>, ErroApi> {
+    auth.exigir_global(Permissao::UsuarioGerenciar)?;
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    sqlx::query_scalar::<_, Uuid>("SELECT id FROM usuario WHERE id = $1 FOR UPDATE")
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(ErroApi::novo(CodigoErro::NaoEncontrado))?;
+    if auth.ctx.usuario_id == Some(id) {
+        let globais: Vec<Uuid> = e
+            .atribuicoes
+            .iter()
+            .filter(|a| a.filial_id.is_none())
+            .map(|a| a.perfil_id)
+            .collect();
+        let mantem: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM perfil_permissao WHERE perfil_id = ANY($1) AND permissao = $2)",
+        )
+        .bind(&globais)
+        .bind(Permissao::UsuarioGerenciar.as_str())
+        .fetch_one(&mut *tx)
+        .await?;
+        if !mantem {
+            return Err(invalido("atribuicoes"));
+        }
+    }
+    let antes = buscar(&mut tx, Some(id)).await?.remove(0);
+    sqlx::query("DELETE FROM atribuicao WHERE usuario_id = $1")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    inserir_atribuicoes(&mut tx, auth.ctx.empresa_id, id, &e.atribuicoes).await?;
+    let depois = buscar(&mut tx, Some(id)).await?.remove(0);
+    auditoria::registrar(
+        &mut tx,
+        &auth.ctx,
+        Evento {
+            acao: "atualizar_atribuicoes",
+            entidade: "atribuicao",
+            entidade_id: id.to_string(),
+            antes: Some(json!(antes.atribuicoes)),
+            depois: Some(json!(depois.atribuicoes)),
+            filial_id: None,
+            ip: ip_de(&ip),
+        },
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(axum::Json(depois))
+}
+
+async fn mudar_situacao(
+    estado: Estado,
+    ip: Ip,
+    auth: Autenticado,
+    id: Uuid,
+    ativo: bool,
+) -> Result<axum::Json<UsuarioSaida>, ErroApi> {
+    auth.exigir_global(Permissao::UsuarioGerenciar)?;
+    if !ativo && auth.ctx.usuario_id == Some(id) {
+        return Err(invalido("id"));
+    }
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    sqlx::query_scalar::<_, Uuid>("SELECT id FROM usuario WHERE id = $1 FOR UPDATE")
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(ErroApi::novo(CodigoErro::NaoEncontrado))?;
+    let antes = buscar(&mut tx, Some(id)).await?.remove(0);
+    sqlx::query("UPDATE usuario SET ativo = $2 WHERE id = $1")
+        .bind(id)
+        .bind(ativo)
+        .execute(&mut *tx)
+        .await?;
+    if !ativo {
+        sqlx::query("UPDATE sessao SET revogada = true WHERE usuario_id = $1")
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    let depois = buscar(&mut tx, Some(id)).await?.remove(0);
+    auditoria::registrar(
+        &mut tx,
+        &auth.ctx,
+        Evento {
+            acao: if ativo { "reativar" } else { "desativar" },
+            entidade: "usuario",
+            entidade_id: id.to_string(),
+            antes: Some(json!(antes)),
+            depois: Some(json!(depois)),
+            filial_id: None,
+            ip: ip_de(&ip),
+        },
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(axum::Json(depois))
+}
+
+/// Desativa o usuario e revoga todas as suas sessoes.
+#[utoipa::path(post, path = "/usuarios/{id}/desativar", security(("bearer" = [])),
+    params(("id" = Uuid, Path, description = "Id do usuario")), responses(
+    (status = 200, body = UsuarioSaida),
+    (status = 403, description = "PERMISSAO_NEGADA"),
+    (status = 404, description = "NAO_ENCONTRADO"),
+    (status = 422, description = "DADOS_INVALIDOS (campo id: nao pode desativar a si mesmo)"),
+))]
+pub async fn desativar(
+    State(estado): State<Estado>,
+    ip: Ip,
+    auth: Autenticado,
+    Path(id): Path<Uuid>,
+) -> Result<axum::Json<UsuarioSaida>, ErroApi> {
+    mudar_situacao(estado, ip, auth, id, false).await
+}
+
+/// Reativa o usuario (as sessoes revogadas continuam revogadas).
+#[utoipa::path(post, path = "/usuarios/{id}/reativar", security(("bearer" = [])),
+    params(("id" = Uuid, Path, description = "Id do usuario")), responses(
+    (status = 200, body = UsuarioSaida),
+    (status = 403, description = "PERMISSAO_NEGADA"),
+    (status = 404, description = "NAO_ENCONTRADO"),
+))]
+pub async fn reativar(
+    State(estado): State<Estado>,
+    ip: Ip,
+    auth: Autenticado,
+    Path(id): Path<Uuid>,
+) -> Result<axum::Json<UsuarioSaida>, ErroApi> {
+    mudar_situacao(estado, ip, auth, id, true).await
+}

@@ -36,6 +36,24 @@ pub fn app(estado: Estado) -> Router {
             get(rotas::filiais::listar).post(rotas::filiais::criar),
         )
         .route("/filiais/{id}", put(rotas::filiais::atualizar))
+        .route(
+            "/perfis",
+            get(rotas::perfis::listar).post(rotas::perfis::criar),
+        )
+        .route(
+            "/perfis/{id}",
+            put(rotas::perfis::atualizar).delete(rotas::perfis::excluir),
+        )
+        .route(
+            "/usuarios",
+            get(rotas::usuarios::listar).post(rotas::usuarios::criar),
+        )
+        .route(
+            "/usuarios/{id}/atribuicoes",
+            put(rotas::usuarios::atribuicoes),
+        )
+        .route("/usuarios/{id}/desativar", post(rotas::usuarios::desativar))
+        .route("/usuarios/{id}/reativar", post(rotas::usuarios::reativar))
         .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
         .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
         .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })
