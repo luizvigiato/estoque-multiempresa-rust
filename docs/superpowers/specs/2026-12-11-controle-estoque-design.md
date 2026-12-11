@@ -1,6 +1,6 @@
 # Controle de Estoque Multiempresa — Design
 
-Data: 2026-12-11 · Status: aguardando aprovação
+Data: 2026-12-11 · Status: aguardando aprovação (revisado após checagem do construtor)
 
 ## 1. Intenção
 
@@ -84,7 +84,11 @@ Infra local: `docker compose up` sobe Postgres, MinIO e a API.
 - Teste automatizado obrigatório: usuário da empresa A não lê nem escreve nada da empresa B (inclusive por ID direto).
 - Senhas com Argon2id. Sessão por token opaco aleatório (guardado como hash no banco), expiração deslizante;
   desativar usuário revoga sessões imediatamente. Bloqueio temporário após tentativas falhas. 2FA TOTP: opcional (fase final).
-- Login identifica a empresa pelo usuário (e-mail único global); usuário escolhe a filial ativa após login.
+- Login identifica a empresa pelo usuário (e-mail único global) por meio de uma função `SECURITY DEFINER` restrita
+  (só busca credenciais); usuário escolhe a filial ativa após login.
+- **Não existe super-administrador**: empresas são criadas apenas via `estoque-cli criar-empresa` (que também cria o
+  primeiro administrador) e `seed-demo`. Nenhum usuário da API/app enxerga mais de uma empresa.
+- Falhas de login sem empresa identificável vão para log de aplicação (tracing), não para a auditoria da empresa.
 - HTTPS: em produção via proxy reverso (ex.: Caddy); em LAN, HTTP permitido.
 
 ## 7. Permissões
@@ -133,6 +137,8 @@ Infra local: `docker compose up` sobe Postgres, MinIO e a API.
   - Documentos (certidões, contrato) com validade e alerta de vencimento.
   - **Qualidade**:
     - Conferência a cada entrada: quantidade conforme? avaria? no prazo (data prevista × data recebida)?
+      Data prevista sugerida = data de emissão da nota + prazo de entrega do fornecedor; editável no recebimento.
+      Nota automática por entrada = média simples dos três critérios (cada um 0 ou 100).
     - Avaliação periódica manual: notas 1–5 em preço, atendimento, documentação + comentário.
     - Nota final = média ponderada (pesos configuráveis por empresa; padrão 60% automática / 40% manual,
       janela dos últimos 12 meses) → classe **A / B / C**; histórico mensal.
@@ -142,19 +148,26 @@ Infra local: `docker compose up` sobe Postgres, MinIO e a API.
 - Código interno, EAN (validado), descrição, unidade, NCM, categoria, fornecedor principal, custo,
   estoque mínimo por filial, ativo/inativo, foto opcional.
 - Rastreio opcional por produto: **lote + validade** (saída sugere FEFO) e/ou **número de série**.
+- Quantidades decimais (`NUMERIC`), para KG/L; unidades inteiras validadas pela unidade do produto.
 
 ### 9.5 Notas e movimentações
 - **Nota** (entrada ou saída): número, série, chave de acesso (44 dígitos, validada), data de emissão,
   parceiro, itens (produto, quantidade, valor unitário, lote/série), totais, XML/PDF anexo opcional.
   Apenas registro, sem emissão.
-- **Movimentações**: entrada (com nota), saída (com nota), transferência entre filiais
-  (sai na origem → “em trânsito” → entra no destino ao confirmar recebimento), ajuste de inventário
-  (justificativa + `estoque.ajustar`), estorno.
+- **Movimentações**: entrada (com nota), saída (com nota), transferência entre filiais, ajuste de inventário
+  (justificativa + `estoque.ajustar`), perda em trânsito, estorno.
+- **Transferência**: sai na origem → “em trânsito” (não conta no saldo de nenhuma filial; exibido à parte) →
+  entra no destino quando alguém com `estoque.transferir` **na filial de destino** confirma. Recebimento parcial
+  permitido: a diferença vira movimentação de *perda em trânsito* com justificativa obrigatória. Cancelamento só
+  antes do recebimento (estorna a saída na origem). Lotes e séries viajam com a transferência.
+- **Valorização**: estoque valorizado por **custo médio ponderado** por produto e filial. Toda movimentação guarda
+  quantidade, custo unitário e valor; o custo médio é recalculado na mesma transação da entrada. Saídas, perdas e
+  ajustes saem pelo custo médio vigente. Transferência leva o custo médio da origem.
 - Saída não pode deixar saldo negativo.
 - Situação do item: saldo por filial/lote/série e linha do tempo completa (nota de entrada → transferências → nota de saída).
 
 ### 9.6 Relatórios
-- Posição de estoque por filial; movimentações por período; abaixo do mínimo; próximos ao vencimento;
+- Posição de estoque por filial (quantidade e valor); movimentações por período; abaixo do mínimo; próximos ao vencimento;
   histórico de item/série; ranking de fornecedores por qualidade; trilha de auditoria filtrável.
 - Exportação CSV e PDF.
 
@@ -178,6 +191,10 @@ Infra local: `docker compose up` sobe Postgres, MinIO e a API.
   permissões e livro-razão; testes da lógica de estado do app.
 - CI (GitHub Actions): `fmt`, `clippy -D warnings`, testes, `cargo sqlx prepare --check`.
 - Instaladores via `cargo-packager` (`.msi`, `.deb`, `.AppImage`, `.dmg`) publicados em GitHub Releases.
+- Execução **somente local**: `docker compose up` (Postgres, MinIO, API) + app via instalador ou `cargo run -p app`.
+  Sem demo hospedada.
+- Instaladores **não assinados** (sem certificados pagos); README explica como liberar no Windows (SmartScreen)
+  e macOS (Gatekeeper).
 - `seed-demo`: 2 empresas fictícias, filiais, usuários de cada perfil (senhas no README), produtos,
   fornecedores com qualidades variadas e ~6 meses de movimentações.
 - README: prints/GIF, diagrama de arquitetura, “como rodar em 5 minutos”, decisões técnicas (ADRs curtos).
