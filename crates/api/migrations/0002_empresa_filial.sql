@@ -21,7 +21,8 @@ CREATE TABLE filial (
     cnpj char(14) UNIQUE NOT NULL,
     endereco jsonb NOT NULL DEFAULT '{}',
     matriz boolean NOT NULL DEFAULT false,
-    ativa boolean NOT NULL DEFAULT true
+    ativa boolean NOT NULL DEFAULT true,
+    UNIQUE (empresa_id, id)
 );
 CREATE UNIQUE INDEX filial_matriz_unica ON filial (empresa_id) WHERE matriz;
 ALTER TABLE filial ENABLE ROW LEVEL SECURITY;

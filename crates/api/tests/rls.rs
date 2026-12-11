@@ -89,3 +89,65 @@ async fn nao_atualiza_outra_empresa(pool: PgPool) {
         .unwrap();
     assert_eq!(r.rows_affected(), 0);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn fk_nao_referencia_outra_empresa(pool: PgPool) {
+    let (a, _) = criar_empresa_teste(&pool, CNPJ_A).await;
+    let (_, filial_b) = criar_empresa_teste(&pool, CNPJ_B).await;
+    let colab: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO colaborador (empresa_id, nome, cpf) VALUES ($1, 'C', '11144477735') RETURNING id",
+    )
+    .bind(a)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let usuario: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO usuario (empresa_id, colaborador_id, email, senha_hash) \
+         VALUES ($1, $2, 'a@a.com', 'h') RETURNING id",
+    )
+    .bind(a)
+    .bind(colab)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let perfil: uuid::Uuid =
+        sqlx::query_scalar("INSERT INTO perfil (empresa_id, nome) VALUES ($1, 'P') RETURNING id")
+            .bind(a)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let mut tx = iniciar(
+        &pool,
+        &Contexto {
+            empresa_id: a,
+            usuario_id: None,
+        },
+    )
+    .await
+    .unwrap();
+    let erro = sqlx::query(
+        "INSERT INTO atribuicao (empresa_id, usuario_id, filial_id, perfil_id) VALUES ($1, $2, $3, $4)",
+    )
+    .bind(a)
+    .bind(usuario)
+    .bind(filial_b)
+    .bind(perfil)
+    .execute(&mut *tx)
+    .await
+    .unwrap_err();
+    assert!(erro.to_string().contains("foreign key"), "{erro}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn todas_tabelas_tem_rls(pool: PgPool) {
+    let sem: Vec<String> = sqlx::query_scalar(
+        "SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace \
+         WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname <> '_sqlx_migrations' \
+         AND (NOT c.relrowsecurity OR NOT EXISTS \
+              (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.relname))",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert!(sem.is_empty(), "tabelas sem RLS/policy: {sem:?}");
+}
