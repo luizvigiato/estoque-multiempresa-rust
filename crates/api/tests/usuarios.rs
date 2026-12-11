@@ -149,6 +149,13 @@ async fn desativar_revoga_sessao(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{v}");
     let (s, _) = chamar(&a, Method::GET, "/auth/eu", Some(&tb), None, None).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
+    let rev: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM sessao WHERE usuario_id = $1 AND NOT revogada")
+            .bind(b)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(rev, 0);
     let (s, _) = chamar(
         &a,
         Method::POST,
@@ -159,6 +166,8 @@ async fn desativar_revoga_sessao(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::OK);
+    let (s, _) = chamar(&a, Method::GET, "/auth/eu", Some(&tb), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -326,4 +335,87 @@ async fn sem_permissao_403(pool: PgPool) {
     let t = login(&a, "c@a.com", SENHA).await;
     let (s, _) = chamar(&a, Method::GET, "/usuarios", Some(&t), None, None).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn nao_remove_propria_gestao_via_perfil_422(pool: PgPool) {
+    let (a, empresa, admin, t) = cenario(&pool).await;
+    let p: Uuid = sqlx::query_scalar("SELECT perfil_id FROM atribuicao WHERE usuario_id = $1")
+        .bind(admin)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let _ = empresa;
+    let (s, v) = chamar(
+        &a,
+        Method::PUT,
+        &format!("/perfis/{p}"),
+        Some(&t),
+        None,
+        Some(json!({"nome": "Sem gestao", "permissoes": ["produto.ver"]})),
+    )
+    .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("permissoes"))
+    );
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM perfil_permissao WHERE perfil_id = $1 AND permissao = 'usuario.gerenciar'")
+        .bind(p)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn atribuicao_de_outra_empresa_422_e_cpf_duplicado_409(pool: PgPool) {
+    let (a, _, _, t) = cenario(&pool).await;
+    let (outra, filial_outra) = criar_empresa_teste(&pool, "45723174000110").await;
+    let perfil_outra: Uuid =
+        sqlx::query_scalar("INSERT INTO perfil (empresa_id, nome) VALUES ($1, 'P') RETURNING id")
+            .bind(outra)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(novo("b@a.com", "11144477735", perfil_outra)),
+    )
+    .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("atribuicoes"))
+    );
+    let p = perfil(&a, &t, "Vendedor").await;
+    let mut c = novo("c@a.com", "11144477735", p);
+    c["atribuicoes"] = json!([{"filial_id": filial_outra, "perfil_id": p}]);
+    let (s, v) = chamar(&a, Method::POST, "/usuarios", Some(&t), None, Some(c)).await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("atribuicoes"))
+    );
+    let (s, _) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(novo("d@a.com", "11144477735", p)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED);
+    let (s, _) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(novo("e@a.com", "11144477735", p)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT);
 }

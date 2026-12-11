@@ -172,6 +172,18 @@ pub async fn atualizar(
         .execute(&mut *tx)
         .await?;
     gravar_permissoes(&mut tx, auth.ctx.empresa_id, id, &ps).await?;
+    // Quem edita nao pode perder a propria gestao global de usuarios.
+    let mantem: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM atribuicao a JOIN perfil_permissao pp ON pp.perfil_id = a.perfil_id \
+         WHERE a.usuario_id = $1 AND a.filial_id IS NULL AND pp.permissao = $2)",
+    )
+    .bind(auth.ctx.usuario_id)
+    .bind(Permissao::UsuarioGerenciar.as_str())
+    .fetch_one(&mut *tx)
+    .await?;
+    if !mantem {
+        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "permissoes"));
+    }
     let depois = buscar(&mut tx, Some(id)).await?.remove(0);
     auditoria::registrar(
         &mut tx,
