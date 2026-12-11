@@ -1,14 +1,38 @@
 //! Extrator `Autenticado`: valida `Authorization: Bearer <token>`.
+use std::collections::HashSet;
+
 use axum::{extract::FromRequestParts, http::request::Parts};
-use dominio::erros::CodigoErro;
+use dominio::{erros::CodigoErro, permissoes::Permissao};
 use uuid::Uuid;
 
-use super::{iniciar_sem_empresa, sessao::hash_token};
-use crate::{db::tenant::Contexto, erro::ErroApi, estado::Estado};
+use super::{
+    iniciar_sem_empresa,
+    permissoes::{AtribuicaoCarregada, carregar_atribuicoes, permissoes_efetivas},
+    sessao::hash_token,
+};
+use crate::{
+    db::tenant::{Contexto, iniciar},
+    erro::ErroApi,
+    estado::Estado,
+};
 
 pub struct Autenticado {
     pub ctx: Contexto,
     pub sessao_id: Uuid,
+    pub filial_ativa: Option<Uuid>,
+    pub permissoes: HashSet<Permissao>,
+}
+
+impl Autenticado {
+    /// # Errors
+    /// `PermissaoNegada` se a permissao nao esta no conjunto efetivo.
+    pub fn exigir(&self, p: Permissao) -> Result<(), ErroApi> {
+        if self.permissoes.contains(&p) {
+            Ok(())
+        } else {
+            Err(ErroApi::novo(CodigoErro::PermissaoNegada))
+        }
+    }
 }
 
 impl FromRequestParts<Estado> for Autenticado {
@@ -34,12 +58,48 @@ impl FromRequestParts<Estado> for Autenticado {
         tx.commit().await?;
         let (sessao_id, usuario_id, empresa_id) =
             linha.ok_or(ErroApi::novo(CodigoErro::NaoAutenticado))?;
+        let ctx = Contexto {
+            empresa_id,
+            usuario_id: Some(usuario_id),
+        };
+        let sem_acesso = || ErroApi::novo(CodigoErro::FilialSemAcesso);
+        // Cabecalho malformado tambem e 403: nao revela o que existe.
+        let filial_ativa = match parts.headers.get("x-filial-id") {
+            None => None,
+            Some(v) => Some(
+                v.to_str()
+                    .ok()
+                    .and_then(|v| v.trim().parse::<Uuid>().ok())
+                    .ok_or_else(sem_acesso)?,
+            ),
+        };
+        let mut tx = iniciar(&estado.pool, &ctx).await?;
+        let atribuicoes: Vec<AtribuicaoCarregada> = carregar_atribuicoes(&mut tx, usuario_id)
+            .await?
+            .into_iter()
+            .map(|a| a.carregada)
+            .collect();
+        if let Some(f) = filial_ativa {
+            // RLS esconde filial de outra empresa: parece inexistente.
+            let existe: bool =
+                sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM filial WHERE id = $1)")
+                    .bind(f)
+                    .fetch_one(&mut *tx)
+                    .await?;
+            if !existe
+                || !atribuicoes
+                    .iter()
+                    .any(|a| a.filial_id.is_none() || a.filial_id == Some(f))
+            {
+                return Err(sem_acesso());
+            }
+        }
+        tx.commit().await?;
         Ok(Self {
-            ctx: Contexto {
-                empresa_id,
-                usuario_id: Some(usuario_id),
-            },
+            ctx,
             sessao_id,
+            filial_ativa,
+            permissoes: permissoes_efetivas(&atribuicoes, filial_ativa),
         })
     }
 }

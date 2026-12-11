@@ -26,6 +26,7 @@ pub fn app(estado: Estado) -> Router {
         .route("/saude", get(rotas::saude::saude))
         .route("/auth/login", post(auth::rotas::login))
         .route("/auth/logout", post(auth::rotas::logout))
+        .route("/auth/eu", get(auth::rotas::eu))
         .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
         .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
         .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })

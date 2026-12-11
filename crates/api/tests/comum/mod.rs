@@ -116,10 +116,21 @@ pub async fn criar_usuario_teste(
     .fetch_one(pool)
     .await
     .unwrap();
+    adicionar_atribuicao(pool, empresa_id, usuario, permissoes, filial).await;
+    usuario
+}
+
+/// Cria perfil com as permissoes e atribui ao usuario (filial None = global).
+pub async fn adicionar_atribuicao(
+    pool: &PgPool,
+    empresa_id: Uuid,
+    usuario_id: Uuid,
+    permissoes: &[&str],
+    filial: Option<Uuid>,
+) {
     let perfil: Uuid =
-        sqlx::query_scalar("INSERT INTO perfil (empresa_id, nome) VALUES ($1, $2) RETURNING id")
+        sqlx::query_scalar("INSERT INTO perfil (empresa_id, nome) VALUES ($1, 'Perfil ' || gen_random_uuid()) RETURNING id")
             .bind(empresa_id)
-            .bind(format!("Perfil {email}"))
             .fetch_one(pool)
             .await
             .unwrap();
@@ -138,13 +149,12 @@ pub async fn criar_usuario_teste(
         "INSERT INTO atribuicao (empresa_id, usuario_id, filial_id, perfil_id) VALUES ($1, $2, $3, $4)",
     )
     .bind(empresa_id)
-    .bind(usuario)
+    .bind(usuario_id)
     .bind(filial)
     .bind(perfil)
     .execute(pool)
     .await
     .unwrap();
-    usuario
 }
 
 /// Faz login e devolve o token (falha o teste se nao for 200).

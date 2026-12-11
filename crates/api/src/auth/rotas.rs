@@ -13,7 +13,7 @@ use serde_json::json;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use super::{Autenticado, iniciar_sem_empresa, senha, sessao};
+use super::{Autenticado, iniciar_sem_empresa, permissoes, senha, sessao};
 use crate::{
     auditoria::{self, Evento},
     db::tenant::{Contexto, iniciar},
@@ -197,7 +197,7 @@ pub async fn login(
 }
 
 /// Revoga a sessao do token enviado.
-#[utoipa::path(post, path = "/auth/logout", responses(
+#[utoipa::path(post, path = "/auth/logout", security(("bearer" = [])), responses(
     (status = 204, description = "Sessao revogada"),
     (status = 401, description = "NAO_AUTENTICADO"),
 ))]
@@ -225,4 +225,82 @@ pub async fn logout(
     .await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct EuUsuario {
+    id: Uuid,
+    email: String,
+    nome: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct EuEmpresa {
+    id: Uuid,
+    nome_fantasia: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct EuAtribuicao {
+    filial_id: Option<Uuid>,
+    filial_nome: Option<String>,
+    perfil: String,
+    #[schema(value_type = Vec<String>)]
+    permissoes: Vec<dominio::permissoes::Permissao>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RespostaEu {
+    usuario: EuUsuario,
+    empresa: EuEmpresa,
+    atribuicoes: Vec<EuAtribuicao>,
+}
+
+/// Usuario autenticado, empresa e atribuicoes.
+#[utoipa::path(get, path = "/auth/eu", security(("bearer" = [])), responses(
+    (status = 200, body = RespostaEu),
+    (status = 401, description = "NAO_AUTENTICADO"),
+    (status = 403, description = "FILIAL_SEM_ACESSO"),
+))]
+pub async fn eu(
+    State(estado): State<Estado>,
+    auth: Autenticado,
+) -> Result<axum::Json<RespostaEu>, ErroApi> {
+    let usuario_id = auth.ctx.usuario_id.expect("sessao sempre tem usuario");
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let (email, nome): (String, String) = sqlx::query_as(
+        "SELECT u.email, c.nome FROM usuario u \
+         JOIN colaborador c ON c.id = u.colaborador_id WHERE u.id = $1",
+    )
+    .bind(usuario_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let (empresa_id, nome_fantasia): (Uuid, String) =
+        sqlx::query_as("SELECT id, nome_fantasia FROM empresa WHERE id = $1")
+            .bind(auth.ctx.empresa_id)
+            .fetch_one(&mut *tx)
+            .await?;
+    let atribuicoes = permissoes::carregar_atribuicoes(&mut tx, usuario_id)
+        .await?
+        .into_iter()
+        .map(|a| EuAtribuicao {
+            filial_id: a.carregada.filial_id,
+            filial_nome: a.filial_nome,
+            perfil: a.perfil,
+            permissoes: a.carregada.permissoes,
+        })
+        .collect();
+    tx.commit().await?;
+    Ok(axum::Json(RespostaEu {
+        usuario: EuUsuario {
+            id: usuario_id,
+            email,
+            nome,
+        },
+        empresa: EuEmpresa {
+            id: empresa_id,
+            nome_fantasia,
+        },
+        atribuicoes,
+    }))
 }
