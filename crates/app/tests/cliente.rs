@@ -5,23 +5,11 @@ use comum::{criar_empresa_teste, criar_usuario_teste};
 use dominio::{auth::PedidoLogin, cadastros::FilialEntrada, erros::CodigoErro};
 use serde_json::json;
 use sqlx::PgPool;
-use std::net::SocketAddr;
 
 const SENHA: &str = "senha-segura-123";
 
 async fn subir(pool: PgPool) -> Cliente {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}", listener.local_addr().unwrap());
-    let app = api::app(api::estado::Estado { pool });
-    tokio::spawn(async move {
-        axum::serve(
-            listener,
-            app.into_make_service_with_connect_info::<SocketAddr>(),
-        )
-        .await
-        .unwrap();
-    });
-    Cliente::novo(&url)
+    Cliente::novo(&comum::subir_api(pool).await)
 }
 
 fn pedido(email: &str, senha: &str) -> PedidoLogin {

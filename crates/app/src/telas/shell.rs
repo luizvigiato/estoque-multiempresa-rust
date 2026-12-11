@@ -3,36 +3,45 @@
 //! O estado vive na thread da UI (`Rc<RefCell<_>>`); so dados `Send` (cliente, DTOs) vao
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
+use super::{empresa, filiais};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
 use crate::estado::{
     Tela,
     erros::{Efeito, tratar_erro},
     formulario::Formulario,
-    menu::itens_menu,
+    menu::{itens_menu, pode_editar_empresa},
     sessao::{Sessao, TODAS_AS_FILIAIS},
 };
-use crate::{AppWindow, PerfilUi};
-use dominio::auth::PedidoLogin;
+use crate::{AppWindow, ErroCampo, PerfilUi};
+use dominio::{
+    auth::PedidoLogin,
+    cadastros::{EmpresaSaida, FilialSaida},
+};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{cell::RefCell, future::Future, path::PathBuf, rc::Rc};
 use tokio::runtime::Handle;
 
-struct Estado {
+pub(crate) struct Estado {
     config: Config,
     caminho: PathBuf,
     /// False ate a primeira configuracao salva: o tema fica so em memoria.
     persistir: bool,
     cliente: Cliente,
-    sessao: Option<Sessao>,
+    pub(crate) sessao: Option<Sessao>,
     form: Formulario,
     /// Muda a cada fim de sessao; respostas de geracoes antigas sao descartadas.
     geracao: u64,
+    /// Cargas de tela em andamento (`AppWindow.carregando`).
+    cargas: u32,
+    /// Ultimos dados carregados (preservam campos que as telas nao editam).
+    pub(crate) empresa: Option<EmpresaSaida>,
+    pub(crate) filiais: Vec<FilialSaida>,
 }
 
 impl Estado {
     /// Cliente com token e filial ativa da sessao (toda chamada autenticada usa este).
-    fn cliente_sessao(&self) -> Option<Cliente> {
+    pub(crate) fn cliente_sessao(&self) -> Option<Cliente> {
         let s = self.sessao.as_ref()?;
         Some(
             self.cliente
@@ -43,10 +52,18 @@ impl Estado {
 }
 
 #[derive(Clone)]
-struct Shell {
+pub(crate) struct Shell {
     janela: slint::Weak<AppWindow>,
     rt: Handle,
-    estado: Rc<RefCell<Estado>>,
+    pub(crate) estado: Rc<RefCell<Estado>>,
+}
+
+/// Envio de formulario (uma requisicao por vez; erros com estes `campos` destacam o campo)
+/// ou carga de dados da tela (nao bloqueia o formulario).
+#[derive(Clone, Copy)]
+enum Modo {
+    Envio(&'static [&'static str]),
+    Carga,
 }
 
 /// Liga os callbacks do shell. `config` None = primeira execucao (nada salvo).
@@ -77,6 +94,9 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             sessao: None,
             form: Formulario::default(),
             geracao: 0,
+            cargas: 0,
+            empresa: None,
+            filiais: Vec::new(),
         })),
     };
 
@@ -105,9 +125,15 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             }
         }
         s.atualizar_menu(j);
+        s.carregar_tela(j);
     }));
 
-    janela.on_navegar(s.com(|_, j, tela| j.set_tela_atual(tela)));
+    janela.on_navegar(s.com(|s, j, tela| {
+        j.set_aviso(SharedString::new());
+        j.global::<ErroCampo>().set_campo(SharedString::new());
+        j.set_tela_atual(tela);
+        s.carregar_tela(j);
+    }));
 
     let sair = s.com(|s, j, ()| {
         // Melhor esforco: a sessao local some mesmo se a API nao responder.
@@ -134,6 +160,9 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
         }
     });
     janela.on_alternar_tema(move || alternar_tema(()));
+
+    empresa::conectar(&s, janela);
+    filiais::conectar(&s, janela);
 }
 
 impl Shell {
@@ -186,7 +215,10 @@ impl Shell {
     }
 
     /// Adapta `f(shell, janela, arg)` a um callback da UI.
-    fn com<A>(&self, f: impl Fn(&Shell, &AppWindow, A) + 'static) -> impl Fn(A) + 'static {
+    pub(crate) fn com<A>(
+        &self,
+        f: impl Fn(&Shell, &AppWindow, A) + 'static,
+    ) -> impl Fn(A) + 'static {
         let s = self.clone();
         move |a| {
             if let Some(j) = s.janela.upgrade() {
@@ -201,15 +233,55 @@ impl Shell {
         tarefa: impl Future<Output = Result<T, ErroCliente>> + Send + 'static,
         ao_concluir: impl FnOnce(&Shell, &AppWindow, T) + 'static,
     ) {
+        self.rodar(Modo::Envio(&[]), tarefa, ao_concluir);
+    }
+
+    /// Como `executar`; erro da API num dos `campos` destaca o campo em vez do aviso.
+    pub(crate) fn enviar<T: Send + 'static>(
+        &self,
+        campos: &'static [&'static str],
+        tarefa: impl Future<Output = Result<T, ErroCliente>> + Send + 'static,
+        ao_concluir: impl FnOnce(&Shell, &AppWindow, T) + 'static,
+    ) {
+        self.rodar(Modo::Envio(campos), tarefa, ao_concluir);
+    }
+
+    /// Carga de dados da tela: nao ocupa o formulario; liga `carregando`.
+    pub(crate) fn carregar<T: Send + 'static>(
+        &self,
+        tarefa: impl Future<Output = Result<T, ErroCliente>> + Send + 'static,
+        ao_concluir: impl FnOnce(&Shell, &AppWindow, T) + 'static,
+    ) {
+        self.rodar(Modo::Carga, tarefa, ao_concluir);
+    }
+
+    fn rodar<T: Send + 'static>(
+        &self,
+        modo: Modo,
+        tarefa: impl Future<Output = Result<T, ErroCliente>> + Send + 'static,
+        ao_concluir: impl FnOnce(&Shell, &AppWindow, T) + 'static,
+    ) {
         let Some(j) = self.janela.upgrade() else {
             return;
         };
-        if !self.estado.borrow_mut().form.iniciar_envio() {
-            return;
-        }
-        j.set_ocupado(true);
-        j.set_aviso(SharedString::new());
-        let geracao = self.estado.borrow().geracao;
+        let geracao = {
+            let mut e = self.estado.borrow_mut();
+            match modo {
+                Modo::Envio(_) => {
+                    if !e.form.iniciar_envio() {
+                        return;
+                    }
+                    j.set_ocupado(true);
+                    j.set_aviso(SharedString::new());
+                    j.global::<ErroCampo>().set_campo(SharedString::new());
+                }
+                Modo::Carga => {
+                    e.cargas += 1;
+                    j.set_carregando(true);
+                }
+            }
+            e.geracao
+        };
         let tarefa = self.rt.spawn(tarefa);
         let s = self.clone();
         let agendado = slint::spawn_local(async move {
@@ -217,30 +289,56 @@ impl Shell {
             if s.estado.borrow().geracao != geracao {
                 return; // sessao encerrada no meio: resultado obsoleto
             }
-            s.estado.borrow_mut().form.concluir();
             let Some(j) = s.janela.upgrade() else {
                 return;
             };
-            j.set_ocupado(false);
+            s.finalizar(&j, modo);
             match r {
                 Ok(Ok(v)) => ao_concluir(&s, &j, v),
-                Ok(Err(e)) => s.erro(&j, &e),
+                Ok(Err(e)) => s.erro(&j, &e, modo),
                 Err(_) => j.set_aviso("INESPERADO".into()),
             }
         });
         if agendado.is_err() {
-            self.estado.borrow_mut().form.concluir();
-            j.set_ocupado(false);
+            self.finalizar(&j, modo);
             j.set_aviso("INESPERADO".into());
         }
     }
 
-    fn erro(&self, j: &AppWindow, e: &ErroCliente) {
-        let (chave, _campo, efeito) = tratar_erro(e);
+    fn finalizar(&self, j: &AppWindow, modo: Modo) {
+        let mut e = self.estado.borrow_mut();
+        match modo {
+            Modo::Envio(_) => {
+                e.form.concluir();
+                j.set_ocupado(false);
+            }
+            Modo::Carga => {
+                e.cargas = e.cargas.saturating_sub(1);
+                j.set_carregando(e.cargas > 0);
+            }
+        }
+    }
+
+    fn erro(&self, j: &AppWindow, e: &ErroCliente, modo: Modo) {
+        let (chave, campo, efeito) = tratar_erro(e);
         if efeito == Efeito::EncerrarSessao && self.estado.borrow_mut().sessao.take().is_some() {
             return self.ir_para_login(j, "NAO_AUTENTICADO");
         }
-        j.set_aviso(chave.into());
+        match (modo, campo) {
+            (Modo::Envio(campos), Some(c)) if campos.contains(&c.as_str()) => {
+                erro_campo(j, &c, &chave);
+            }
+            _ => j.set_aviso(chave.into()),
+        }
+    }
+
+    /// Recarrega os dados da tela atual (navegacao ou troca de filial).
+    fn carregar_tela(&self, j: &AppWindow) {
+        match j.get_tela_atual() {
+            crate::Tela::Empresa => empresa::carregar(self),
+            crate::Tela::Filiais => filiais::carregar(self),
+            _ => {}
+        }
     }
 
     fn mostrar_sessao(&self, j: &AppWindow) {
@@ -276,6 +374,9 @@ impl Shell {
             j.set_filiais(modelo(nomes));
             j.set_filial_indice(i32::try_from(indice).unwrap_or(0));
             j.set_perfis(modelo(perfis));
+            let pode = pode_editar_empresa(s);
+            j.global::<crate::EmpresaUi>().set_pode_editar(pode);
+            j.global::<crate::FiliaisUi>().set_pode_editar(pode);
         }
         self.atualizar_menu(j);
     }
@@ -297,8 +398,15 @@ impl Shell {
         e.sessao = None;
         e.geracao += 1;
         e.form.concluir();
+        e.cargas = 0;
+        e.empresa = None;
+        e.filiais.clear();
         drop(e);
         j.set_ocupado(false);
+        j.set_carregando(false);
+        j.global::<ErroCampo>().set_campo(SharedString::new());
+        empresa::limpar(j);
+        filiais::limpar(j);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));
@@ -319,7 +427,14 @@ fn url_valida(url: &str) -> Option<String> {
     .then_some(url)
 }
 
-fn modelo<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
+/// Destaca `campo` com a mensagem de `chave` (validacao local ou erro da API).
+pub(crate) fn erro_campo(j: &AppWindow, campo: &str, chave: &str) {
+    let g = j.global::<ErroCampo>();
+    g.set_chave(chave.into());
+    g.set_campo(campo.into());
+}
+
+pub(crate) fn modelo<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(v))
 }
 

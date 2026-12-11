@@ -1,31 +1,74 @@
 import { LineEdit } from "std-widgets.slint";
-import { Tema } from "../tema.slint";
+import { Tema, Mensagens } from "../tema.slint";
 
-// Rotulo acima de um LineEdit.
+// Erro de validacao do formulario aberto (um por vez): `campo` = nome do campo na API.
+export global ErroCampo {
+    in-out property <string> campo;
+    in-out property <string> chave;
+}
+
+// Rotulo acima de um LineEdit; com `campo`, destaca o erro devolvido para ele.
 export component CampoTexto inherits VerticalLayout {
     in property <string> rotulo;
     in property <string> dica;
+    in property <string> campo;
     in property <bool> senha: false;
     in property <bool> habilitado: true;
     in-out property <string> texto;
     callback confirmado();
+    callback saiu();
+
+    property <bool> com-erro: campo != "" && ErroCampo.campo == campo;
+    property <bool> focado: i-edicao.has-focus;
+    changed focado => {
+        if !focado {
+            root.saiu();
+        }
+    }
 
     spacing: 6px;
+    // Campos lado a lado ficam alinhados mesmo quando um mostra erro.
+    alignment: start;
 
     Text {
         text: rotulo;
-        color: Tema.texto;
+        color: root.com-erro ? Tema.perigo : Tema.texto;
         font-size: 13px;
         font-weight: 600;
     }
 
-    i-edicao := LineEdit {
-        text <=> root.texto;
-        placeholder-text: dica;
-        input-type: senha ? InputType.password : InputType.text;
-        enabled: habilitado;
-        accessible-label: rotulo;
-        accepted => { root.confirmado(); }
+    Rectangle {
+        min-height: i-edicao.min-height;
+        preferred-height: i-edicao.preferred-height;
+
+        i-edicao := LineEdit {
+            width: parent.width;
+            height: parent.height;
+            text <=> root.texto;
+            placeholder-text: dica;
+            input-type: senha ? InputType.password : InputType.text;
+            enabled: habilitado;
+            accessible-label: rotulo;
+            accepted => { root.confirmado(); }
+            edited => {
+                if root.com-erro {
+                    ErroCampo.campo = "";
+                }
+            }
+        }
+
+        if root.com-erro: Rectangle {
+            border-radius: 4px;
+            border-width: 2px;
+            border-color: Tema.perigo;
+        }
+    }
+
+    if root.com-erro: Text {
+        text: Mensagens.campo(ErroCampo.chave);
+        color: Tema.perigo;
+        font-size: 12px;
+        wrap: word-wrap;
     }
 
     public function focar() {

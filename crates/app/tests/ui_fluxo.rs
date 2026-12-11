@@ -3,37 +3,13 @@
 mod comum;
 
 use app::{AppWindow, Tela, config::Config, telas::shell};
-use comum::{adicionar_atribuicao, criar_empresa_teste, criar_usuario_teste};
-use slint::{ComponentHandle, Model};
+use comum::{
+    adicionar_atribuicao, criar_empresa_teste, criar_usuario_teste, esperar, esperar_ms, subir_api,
+};
+use slint::Model;
 use sqlx::PgPool;
-use std::{net::SocketAddr, time::Duration, time::Instant};
 
 const SENHA: &str = "senha-segura-123";
-
-/// Roda o laco de eventos ate `pronto` (ou falha apos 10 s).
-fn esperar(j: &AppWindow, pronto: impl Fn(&AppWindow) -> bool + 'static) {
-    let fraca = j.as_weak();
-    let inicio = Instant::now();
-    let t = slint::Timer::default();
-    t.start(
-        slint::TimerMode::Repeated,
-        Duration::from_millis(10),
-        move || {
-            let j = fraca.unwrap();
-            assert!(inicio.elapsed() < Duration::from_secs(10), "tempo esgotado");
-            if pronto(&j) {
-                slint::quit_event_loop().unwrap();
-            }
-        },
-    );
-    slint::run_event_loop().unwrap();
-}
-
-/// Roda o laco de eventos por `ms` (deixa respostas pendentes chegarem).
-fn esperar_ms(j: &AppWindow, ms: u64) {
-    let fim = Instant::now() + Duration::from_millis(ms);
-    esperar(j, move |_| Instant::now() >= fim);
-}
 
 fn textos(m: &slint::ModelRc<slint::SharedString>) -> Vec<String> {
     m.iter().map(|s| s.to_string()).collect()
@@ -45,17 +21,7 @@ async fn login_filial_e_sair(pool: PgPool) {
     let u = criar_usuario_teste(&pool, emp, "ana@x.com", SENHA, &["auditoria.ver"], None).await;
     adicionar_atribuicao(&pool, emp, u, &["usuario.gerenciar"], Some(matriz)).await;
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}", listener.local_addr().unwrap());
-    let api = api::app(api::estado::Estado { pool });
-    tokio::spawn(async move {
-        axum::serve(
-            listener,
-            api.into_make_service_with_connect_info::<SocketAddr>(),
-        )
-        .await
-        .unwrap();
-    });
+    let url = subir_api(pool).await;
 
     // A API segue no runtime do teste; a UI roda numa thread propria com seu runtime.
     tokio::task::spawn_blocking(move || {

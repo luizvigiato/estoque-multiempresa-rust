@@ -38,10 +38,18 @@ export global Mensagens {
     pure public function texto(chave: string) -> string {
         if chave == "CONEXAO_OK" { return @tr("Conexão com o servidor estabelecida."); }
         if chave == "CONFIG_SALVA" { return @tr("Configuração salva."); }
+        if chave == "SALVO" { return @tr("Alterações salvas."); }
         erro(chave)
     }
 
     pure public function sucesso(chave: string) -> bool {
-        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA"
+        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO"
+    }
+
+    /// Mensagem curta sob um campo destacado.
+    pure public function campo(codigo: string) -> string {
+        if codigo == "DADOS_INVALIDOS" { return @tr("Valor inválido."); }
+        if codigo == "CONFLITO" { return @tr("Já está em uso."); }
+        erro(codigo)
     }
 }

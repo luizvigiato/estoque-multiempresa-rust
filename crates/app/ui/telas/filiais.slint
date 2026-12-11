@@ -1,0 +1,177 @@
+import { CheckBox } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, CelulaSelo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+
+export struct LinhaFilial {
+    id: string,
+    nome: string,
+    cnpj: string, // ja formatado
+    matriz: bool,
+    ativa: bool,
+}
+
+// Dados da tela Filiais e do dialogo de edicao (lidos por `telas::filiais`).
+export global FiliaisUi {
+    in property <[LinhaFilial]> linhas;
+    in-out property <int> selecionada: -1;
+    in property <bool> pode-editar;
+
+    in-out property <bool> dialogo-aberto;
+    in-out property <string> id; // vazio = nova filial
+    in-out property <string> nome;
+    in-out property <string> cnpj;
+    in-out property <bool> ativa: true;
+    in-out property <bool> matriz;
+    callback salvar();
+    pure callback formatar-cnpj(string) -> string;
+
+    public function nova() {
+        ErroCampo.campo = "";
+        id = "";
+        nome = "";
+        cnpj = "";
+        ativa = true;
+        matriz = false;
+        dialogo-aberto = true;
+    }
+
+    public function editar(l: LinhaFilial) {
+        ErroCampo.campo = "";
+        id = l.id;
+        nome = l.nome;
+        cnpj = l.cnpj;
+        ativa = l.ativa;
+        matriz = l.matriz;
+        dialogo-aberto = true;
+    }
+}
+
+export component TelaFiliais inherits VerticalLayout {
+    in property <bool> carregando;
+
+    property <bool> com-selecao: FiliaisUi.selecionada >= 0 && FiliaisUi.selecionada < FiliaisUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Filiais");
+        subtitulo: @tr("Unidades da empresa");
+
+        if FiliaisUi.pode-editar: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Editar");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { FiliaisUi.editar(FiliaisUi.linhas[FiliaisUi.selecionada]); }
+                }
+                Botao {
+                    texto: @tr("Nova filial");
+                    clicado => { FiliaisUi.nova(); }
+                }
+            }
+        }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Nome"), peso: 3 },
+            { titulo: @tr("CNPJ"), peso: 2 },
+            { titulo: @tr("Matriz"), peso: 1 },
+            { titulo: @tr("Ativa"), peso: 1 },
+        ];
+        vazia: FiliaisUi.linhas.length == 0;
+        carregando: root.carregando;
+
+        for l[i] in FiliaisUi.linhas: LinhaTabela {
+            selecionada: i == FiliaisUi.selecionada;
+            rotulo: l.nome;
+            clicada => { FiliaisUi.selecionada = i; }
+            ativada => {
+                FiliaisUi.selecionada = i;
+                if FiliaisUi.pode-editar {
+                    FiliaisUi.editar(l);
+                }
+            }
+            Celula {
+                peso: 3;
+                text: l.nome;
+                font-weight: 600;
+            }
+            Celula {
+                peso: 2;
+                text: l.cnpj;
+                color: Tema.texto-suave;
+            }
+            CelulaSelo {
+                peso: 1;
+                texto: l.matriz ? @tr("Sim") : @tr("Não");
+                destaque: l.matriz;
+            }
+            CelulaSelo {
+                peso: 1;
+                texto: l.ativa ? @tr("Sim") : @tr("Não");
+                destaque: l.ativa;
+            }
+        }
+    }
+}
+
+// Nova filial (nome, CNPJ) ou edicao (nome, ativa); a matriz nao pode ser desativada.
+export component DialogoFilial inherits Modal {
+    property <bool> nova: FiliaisUi.id == "";
+
+    titulo: nova ? @tr("Nova filial") : @tr("Editar filial");
+    texto-confirmar: @tr("Salvar");
+    largura: 460px;
+    confirmar => { FiliaisUi.salvar(); }
+    cancelar => { FiliaisUi.dialogo-aberto = false; }
+
+    i-nome := CampoTexto {
+        rotulo: @tr("Nome");
+        campo: "nome";
+        texto <=> FiliaisUi.nome;
+        habilitado: !root.ocupado;
+        confirmado => { FiliaisUi.salvar(); }
+    }
+
+    CampoTexto {
+        rotulo: @tr("CNPJ");
+        dica: "00.000.000/0000-00";
+        campo: "cnpj";
+        texto <=> FiliaisUi.cnpj;
+        habilitado: root.nova && !root.ocupado;
+        saiu => { FiliaisUi.cnpj = FiliaisUi.formatar-cnpj(FiliaisUi.cnpj); }
+        confirmado => { FiliaisUi.salvar(); }
+    }
+
+    if root.nova: Text {
+        text: @tr("O CNPJ deve ter a mesma raiz (8 primeiros dígitos) da matriz.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    if !root.nova: VerticalLayout {
+        spacing: 4px;
+        CheckBox {
+            text: @tr("Filial ativa");
+            checked <=> FiliaisUi.ativa;
+            enabled: !FiliaisUi.matriz && !root.ocupado;
+        }
+        if FiliaisUi.matriz: Text {
+            text: @tr("A matriz não pode ser desativada.");
+            color: Tema.texto-suave;
+            font-size: 12px;
+        }
+    }
+
+    init => { i-nome.focar(); }
+}

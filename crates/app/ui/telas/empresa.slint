@@ -1,0 +1,154 @@
+import { ComboBox, Spinner } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Cartao } from "../componentes/cartao.slint";
+import { CampoTexto } from "../componentes/campo_texto.slint";
+import { Botao } from "../componentes/botao.slint";
+
+// Dados da tela Empresa (preenchidos e lidos por `telas::empresa`).
+export global EmpresaUi {
+    in-out property <string> razao-social;
+    in-out property <string> nome-fantasia;
+    in-out property <string> inscricao-estadual;
+    in property <string> cnpj;
+    // Indice em simples|presumido|real.
+    in-out property <int> regime: -1;
+    in property <bool> carregada;
+    in property <bool> pode-editar;
+    callback salvar();
+}
+
+// Titulo e subtitulo das telas de cadastro.
+export component CabecalhoTela inherits HorizontalLayout {
+    in property <string> titulo;
+    in property <string> subtitulo;
+    in property <bool> carregando;
+
+    spacing: 12px;
+
+    VerticalLayout {
+        spacing: 2px;
+        horizontal-stretch: 1;
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Text {
+                text: root.titulo;
+                color: Tema.texto;
+                font-size: 22px;
+                font-weight: 700;
+            }
+            if root.carregando: VerticalLayout {
+                alignment: center;
+                Spinner {
+                    width: 18px;
+                    height: 18px;
+                    indeterminate: true;
+                }
+            }
+        }
+        Text {
+            text: root.subtitulo;
+            color: Tema.texto-suave;
+            font-size: 14px;
+        }
+    }
+
+    @children
+}
+
+export component TelaEmpresa inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+
+    property <bool> editavel: EmpresaUi.pode-editar && EmpresaUi.carregada && !ocupado;
+
+    spacing: 16px;
+    alignment: start;
+
+    CabecalhoTela {
+        titulo: @tr("Empresa");
+        subtitulo: @tr("Dados cadastrais da empresa");
+        carregando: root.carregando;
+    }
+
+    Cartao {
+        HorizontalLayout {
+            spacing: 16px;
+            CampoTexto {
+                horizontal-stretch: 1;
+                rotulo: @tr("Razão social");
+                campo: "razao_social";
+                texto <=> EmpresaUi.razao-social;
+                habilitado: root.editavel;
+            }
+            CampoTexto {
+                horizontal-stretch: 1;
+                rotulo: @tr("Nome fantasia");
+                campo: "nome_fantasia";
+                texto <=> EmpresaUi.nome-fantasia;
+                habilitado: root.editavel;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 16px;
+            CampoTexto {
+                horizontal-stretch: 1;
+                rotulo: @tr("CNPJ");
+                texto: EmpresaUi.cnpj;
+                habilitado: false;
+            }
+            CampoTexto {
+                horizontal-stretch: 1;
+                rotulo: @tr("Inscrição estadual");
+                dica: @tr("Isento ou não informado");
+                campo: "inscricao_estadual";
+                texto <=> EmpresaUi.inscricao-estadual;
+                habilitado: root.editavel;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 6px;
+                Text {
+                    text: @tr("Regime tributário");
+                    color: Tema.texto;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                ComboBox {
+                    model: [@tr("Simples Nacional"), @tr("Lucro Presumido"), @tr("Lucro Real")];
+                    current-index <=> EmpresaUi.regime;
+                    enabled: root.editavel;
+                    accessible-label: @tr("Regime tributário");
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Tema.borda;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: EmpresaUi.pode-editar ? end : start;
+
+            if !EmpresaUi.pode-editar: Text {
+                text: @tr("Somente leitura: você não tem permissão para editar a empresa.");
+                color: Tema.texto-suave;
+                font-size: 13px;
+                vertical-alignment: center;
+            }
+            if EmpresaUi.pode-editar && root.ocupado: Spinner {
+                indeterminate: true;
+                width: 30px;
+                height: 30px;
+            }
+            if EmpresaUi.pode-editar: Botao {
+                texto: @tr("Salvar");
+                habilitado: root.editavel;
+                clicado => { EmpresaUi.salvar(); }
+            }
+        }
+    }
+}

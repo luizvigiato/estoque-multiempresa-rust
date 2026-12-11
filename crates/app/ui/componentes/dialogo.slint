@@ -1,12 +1,17 @@
+import { Spinner } from "std-widgets.slint";
 import { Tema } from "../tema.slint";
+import { Aviso } from "aviso.slint";
 import { Botao, EstiloBotao } from "botao.slint";
 
-// Confirmacao modal sobreposta (usada pelas telas de cadastro).
-export component Dialogo inherits Rectangle {
+// Janela modal sobreposta: titulo, conteudo (filhos), aviso opcional e botoes.
+export component Modal inherits Rectangle {
     in property <string> titulo;
-    in property <string> mensagem;
     in property <string> texto-confirmar: @tr("Confirmar");
     in property <bool> perigoso: false;
+    in property <bool> ocupado: false;
+    in property <length> largura: 420px;
+    // Erro sem campo: aparece dentro do modal (o aviso da tela fica atras do veu).
+    in-out property <string> aviso;
     callback confirmar();
     callback cancelar();
 
@@ -16,7 +21,7 @@ export component Dialogo inherits Rectangle {
     TouchArea { }
 
     Rectangle {
-        width: min(420px, root.width - 48px);
+        width: min(root.largura, root.width - 48px);
         height: i-corpo.preferred-height;
         background: Tema.superficie;
         border-radius: 12px;
@@ -38,28 +43,47 @@ export component Dialogo inherits Rectangle {
                 font-weight: 700;
             }
 
-            Text {
-                text: mensagem;
-                color: Tema.texto-suave;
-                font-size: 14px;
-                wrap: word-wrap;
+            if root.aviso != "": Aviso {
+                chave: root.aviso;
+                fechar => { root.aviso = ""; }
             }
+
+            @children
 
             HorizontalLayout {
                 alignment: end;
                 spacing: 8px;
                 padding-top: 8px;
+                if root.ocupado: Spinner {
+                    indeterminate: true;
+                    width: 30px;
+                    height: 30px;
+                }
                 Botao {
                     texto: @tr("Cancelar");
                     estilo: EstiloBotao.secundario;
+                    habilitado: !root.ocupado;
                     clicado => { root.cancelar(); }
                 }
                 Botao {
                     texto: root.texto-confirmar;
                     estilo: root.perigoso ? EstiloBotao.perigo : EstiloBotao.primario;
+                    habilitado: !root.ocupado;
                     clicado => { root.confirmar(); }
                 }
             }
         }
+    }
+}
+
+// Confirmacao simples (ex.: sair).
+export component Dialogo inherits Modal {
+    in property <string> mensagem;
+
+    Text {
+        text: root.mensagem;
+        color: Tema.texto-suave;
+        font-size: 14px;
+        wrap: word-wrap;
     }
 }

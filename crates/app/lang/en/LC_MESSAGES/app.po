@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 19:51+0000\n"
+"POT-Creation-Date: 2026-12-11 20:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,83 +12,82 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: crates/app/ui/app.slint:19
+#: crates/app/ui/app.slint:22
 msgctxt "Navegacao"
 msgid "Início"
 msgstr "Home"
 
-#: crates/app/ui/app.slint:20
+#: crates/app/ui/app.slint:23
 msgctxt "Navegacao"
 msgid "Empresa"
 msgstr "Company"
 
-#: crates/app/ui/app.slint:21
+#: crates/app/ui/app.slint:24
 msgctxt "Navegacao"
 msgid "Filiais"
 msgstr "Branches"
 
-#: crates/app/ui/app.slint:22
+#: crates/app/ui/app.slint:25
 msgctxt "Navegacao"
 msgid "Usuários"
 msgstr "Users"
 
-#: crates/app/ui/app.slint:23
+#: crates/app/ui/app.slint:26
 msgctxt "Navegacao"
 msgid "Perfis"
 msgstr "Roles"
 
-#: crates/app/ui/app.slint:24
+#: crates/app/ui/app.slint:27
 msgctxt "Navegacao"
 msgid "Auditoria"
 msgstr "Audit"
 
-#: crates/app/ui/app.slint:25
+#: crates/app/ui/app.slint:28
 msgctxt "Navegacao"
 msgid "Sobre"
 msgstr "About"
 
-#: crates/app/ui/app.slint:116
+#: crates/app/ui/app.slint:121
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr "All branches"
 
-#: crates/app/ui/app.slint:134 crates/app/ui/app.slint:215
+#: crates/app/ui/app.slint:139 crates/app/ui/app.slint:220
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr "Inventory"
 
-#: crates/app/ui/app.slint:187 crates/app/ui/app.slint:318
+#: crates/app/ui/app.slint:192 crates/app/ui/app.slint:323
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr "Use light theme"
 
-#: crates/app/ui/app.slint:187 crates/app/ui/app.slint:318
+#: crates/app/ui/app.slint:192 crates/app/ui/app.slint:323
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr "Use dark theme"
 
-#: crates/app/ui/app.slint:232
+#: crates/app/ui/app.slint:237
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr "Version {}"
 
-#: crates/app/ui/app.slint:275
+#: crates/app/ui/app.slint:280
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr "Active branch"
 
-#: crates/app/ui/app.slint:326 crates/app/ui/app.slint:382
-#: crates/app/ui/app.slint:326 crates/app/ui/app.slint:382
+#: crates/app/ui/app.slint:331 crates/app/ui/app.slint:404
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr "Sign out"
 
-#: crates/app/ui/app.slint:369
+#: crates/app/ui/app.slint:384
 msgctxt "AppWindow"
 msgid "Esta tela estará disponível em breve."
 msgstr "This screen will be available soon."
 
-#: crates/app/ui/app.slint:383
+#: crates/app/ui/app.slint:405
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr "Do you want to end your session?"
@@ -98,15 +97,25 @@ msgctxt "Aviso"
 msgid "Fechar aviso"
 msgstr "Dismiss notice"
 
-#: crates/app/ui/componentes/dialogo.slint:8
-msgctxt "Dialogo"
+#: crates/app/ui/componentes/dialogo.slint:9
+msgctxt "Modal"
 msgid "Confirmar"
 msgstr "Confirm"
 
-#: crates/app/ui/componentes/dialogo.slint:53
-msgctxt "Dialogo"
+#: crates/app/ui/componentes/dialogo.slint:63
+msgctxt "Modal"
 msgid "Cancelar"
 msgstr "Cancel"
+
+#: crates/app/ui/componentes/tabela.slint:175
+msgctxt "Tabela"
+msgid "Carregando…"
+msgstr "Loading…"
+
+#: crates/app/ui/componentes/tabela.slint:175
+msgctxt "Tabela"
+msgid "Nenhum registro"
+msgstr "No records"
 
 #: crates/app/ui/telas/configuracao.slint:16
 msgctxt "TelaConfiguracao"
@@ -142,6 +151,161 @@ msgstr "Test connection"
 msgctxt "TelaConfiguracao"
 msgid "Salvar"
 msgstr "Save"
+
+#: crates/app/ui/telas/empresa.slint:69
+msgctxt "TelaEmpresa"
+msgid "Empresa"
+msgstr "Company"
+
+#: crates/app/ui/telas/empresa.slint:70
+msgctxt "TelaEmpresa"
+msgid "Dados cadastrais da empresa"
+msgstr "Company registration details"
+
+#: crates/app/ui/telas/empresa.slint:79
+msgctxt "TelaEmpresa"
+msgid "Razão social"
+msgstr "Legal name"
+
+#: crates/app/ui/telas/empresa.slint:86
+msgctxt "TelaEmpresa"
+msgid "Nome fantasia"
+msgstr "Trade name"
+
+#: crates/app/ui/telas/empresa.slint:97
+msgctxt "TelaEmpresa"
+msgid "CNPJ"
+msgstr "CNPJ"
+
+#: crates/app/ui/telas/empresa.slint:103
+msgctxt "TelaEmpresa"
+msgid "Inscrição estadual"
+msgstr "State registration"
+
+#: crates/app/ui/telas/empresa.slint:104
+msgctxt "TelaEmpresa"
+msgid "Isento ou não informado"
+msgstr "Exempt or not provided"
+
+#: crates/app/ui/telas/empresa.slint:113 crates/app/ui/telas/empresa.slint:122
+msgctxt "TelaEmpresa"
+msgid "Regime tributário"
+msgstr "Tax regime"
+
+#: crates/app/ui/telas/empresa.slint:119
+msgctxt "TelaEmpresa"
+msgid "Simples Nacional"
+msgstr "Simples Nacional"
+
+#: crates/app/ui/telas/empresa.slint:119
+msgctxt "TelaEmpresa"
+msgid "Lucro Presumido"
+msgstr "Presumed profit"
+
+#: crates/app/ui/telas/empresa.slint:119
+msgctxt "TelaEmpresa"
+msgid "Lucro Real"
+msgstr "Actual profit"
+
+#: crates/app/ui/telas/empresa.slint:137
+msgctxt "TelaEmpresa"
+msgid "Somente leitura: você não tem permissão para editar a empresa."
+msgstr "Read-only: you are not allowed to edit the company."
+
+#: crates/app/ui/telas/empresa.slint:148
+msgctxt "TelaEmpresa"
+msgid "Salvar"
+msgstr "Save"
+
+#: crates/app/ui/telas/filiais.slint:61
+msgctxt "TelaFiliais"
+msgid "Filiais"
+msgstr "Branches"
+
+#: crates/app/ui/telas/filiais.slint:62
+msgctxt "TelaFiliais"
+msgid "Unidades da empresa"
+msgstr "Company locations"
+
+#: crates/app/ui/telas/filiais.slint:69
+msgctxt "TelaFiliais"
+msgid "Editar"
+msgstr "Edit"
+
+#: crates/app/ui/telas/filiais.slint:75
+msgctxt "TelaFiliais"
+msgid "Nova filial"
+msgstr "New branch"
+
+#: crates/app/ui/telas/filiais.slint:85
+msgctxt "TelaFiliais"
+msgid "Nome"
+msgstr "Name"
+
+#: crates/app/ui/telas/filiais.slint:86
+msgctxt "TelaFiliais"
+msgid "CNPJ"
+msgstr "CNPJ"
+
+#: crates/app/ui/telas/filiais.slint:87
+msgctxt "TelaFiliais"
+msgid "Matriz"
+msgstr "Headquarters"
+
+#: crates/app/ui/telas/filiais.slint:88
+msgctxt "TelaFiliais"
+msgid "Ativa"
+msgstr "Active"
+
+#: crates/app/ui/telas/filiais.slint:115 crates/app/ui/telas/filiais.slint:120
+msgctxt "TelaFiliais"
+msgid "Sim"
+msgstr "Yes"
+
+#: crates/app/ui/telas/filiais.slint:115 crates/app/ui/telas/filiais.slint:120
+msgctxt "TelaFiliais"
+msgid "Não"
+msgstr "No"
+
+#: crates/app/ui/telas/filiais.slint:131
+msgctxt "DialogoFilial"
+msgid "Nova filial"
+msgstr "New branch"
+
+#: crates/app/ui/telas/filiais.slint:131
+msgctxt "DialogoFilial"
+msgid "Editar filial"
+msgstr "Edit branch"
+
+#: crates/app/ui/telas/filiais.slint:132
+msgctxt "DialogoFilial"
+msgid "Salvar"
+msgstr "Save"
+
+#: crates/app/ui/telas/filiais.slint:138
+msgctxt "DialogoFilial"
+msgid "Nome"
+msgstr "Name"
+
+#: crates/app/ui/telas/filiais.slint:146
+msgctxt "DialogoFilial"
+msgid "CNPJ"
+msgstr "CNPJ"
+
+#: crates/app/ui/telas/filiais.slint:156
+msgctxt "DialogoFilial"
+msgid "O CNPJ deve ter a mesma raiz (8 primeiros dígitos) da matriz."
+msgstr "The CNPJ must share the headquarters' root (first 8 digits)."
+
+#: crates/app/ui/telas/filiais.slint:165
+msgctxt "DialogoFilial"
+msgid "Filial ativa"
+msgstr "Active branch"
+
+#: crates/app/ui/telas/filiais.slint:170
+msgctxt "DialogoFilial"
+msgid "A matriz não pode ser desativada."
+msgstr "The headquarters cannot be deactivated."
 
 #: crates/app/ui/telas/inicio.slint:43
 msgctxt "TelaInicio"
@@ -322,3 +486,18 @@ msgstr "Connected to the server."
 msgctxt "Mensagens"
 msgid "Configuração salva."
 msgstr "Configuration saved."
+
+#: crates/app/ui/tema.slint:41
+msgctxt "Mensagens"
+msgid "Alterações salvas."
+msgstr "Changes saved."
+
+#: crates/app/ui/tema.slint:51
+msgctxt "Mensagens"
+msgid "Valor inválido."
+msgstr "Invalid value."
+
+#: crates/app/ui/tema.slint:52
+msgctxt "Mensagens"
+msgid "Já está em uso."
+msgstr "Already in use."

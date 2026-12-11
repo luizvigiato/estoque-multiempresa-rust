@@ -1,7 +1,51 @@
 #![allow(dead_code)] // cada binario de teste usa um subconjunto
 
+use app::AppWindow;
+use slint::ComponentHandle;
 use sqlx::PgPool;
+use std::{net::SocketAddr, time::Duration, time::Instant};
 use uuid::Uuid;
+
+/// Sobe a API real em processo numa porta livre; devolve a URL base.
+pub async fn subir_api(pool: PgPool) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let api = api::app(api::estado::Estado { pool });
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            api.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
+        .unwrap();
+    });
+    url
+}
+
+/// Roda o laco de eventos ate `pronto` (ou falha apos 10 s).
+pub fn esperar(j: &AppWindow, pronto: impl Fn(&AppWindow) -> bool + 'static) {
+    let fraca = j.as_weak();
+    let inicio = Instant::now();
+    let t = slint::Timer::default();
+    t.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(10),
+        move || {
+            let j = fraca.unwrap();
+            assert!(inicio.elapsed() < Duration::from_secs(10), "tempo esgotado");
+            if pronto(&j) {
+                slint::quit_event_loop().unwrap();
+            }
+        },
+    );
+    slint::run_event_loop().unwrap();
+}
+
+/// Roda o laco de eventos por `ms` (deixa respostas pendentes chegarem).
+pub fn esperar_ms(j: &AppWindow, ms: u64) {
+    let fim = Instant::now() + Duration::from_millis(ms);
+    esperar(j, move |_| Instant::now() >= fim);
+}
 
 /// Insere empresa e filial matriz como superusuario (fora do RLS).
 pub async fn criar_empresa_teste(pool: &PgPool, cnpj: &str) -> (Uuid, Uuid) {

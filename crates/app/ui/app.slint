@@ -9,8 +9,11 @@ import { TelaConfiguracao } from "telas/configuracao.slint";
 import { TelaLogin } from "telas/login.slint";
 import { TelaInicio, PerfilUi } from "telas/inicio.slint";
 import { TelaSobre } from "telas/sobre.slint";
+import { TelaEmpresa, EmpresaUi } from "telas/empresa.slint";
+import { TelaFiliais, DialogoFilial, FiliaisUi, LinhaFilial } from "telas/filiais.slint";
+import { ErroCampo } from "componentes/campo_texto.slint";
 
-export { Tema, Mensagens, PerfilUi }
+export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
 
 export enum Tela { configuracao, login, inicio, empresa, filiais, usuarios, perfis, auditoria, sobre }
 
@@ -105,6 +108,8 @@ export component AppWindow inherits Window {
     in-out property <string> login-email;
     in-out property <string> login-senha;
     in property <bool> ocupado;
+    // Ha carga de dados de tela em andamento (nao bloqueia formularios).
+    in property <bool> carregando;
     in-out property <string> aviso;
     in property <[Tela]> itens-menu;
     in property <string> nome-empresa;
@@ -358,7 +363,17 @@ export component AppWindow inherits Window {
                     versao: root.versao;
                 }
 
-                if tela-atual != Tela.inicio && tela-atual != Tela.sobre: Cartao {
+                if tela-atual == Tela.empresa: TelaEmpresa {
+                    carregando: root.carregando;
+                    ocupado: root.ocupado;
+                }
+
+                if tela-atual == Tela.filiais: TelaFiliais {
+                    vertical-stretch: 1;
+                    carregando: root.carregando;
+                }
+
+                if tela-atual == Tela.usuarios || tela-atual == Tela.perfis || tela-atual == Tela.auditoria: Cartao {
                     Text {
                         text: Navegacao.rotulo(root.tela-atual);
                         color: Tema.texto;
@@ -371,9 +386,16 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                Rectangle { }
+                if tela-atual != Tela.filiais: Rectangle { }
             }
         }
+    }
+
+    if FiliaisUi.dialogo-aberto && !autenticacao: DialogoFilial {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
     }
 
     if confirmar-saida: Dialogo {
