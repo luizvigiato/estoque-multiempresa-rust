@@ -14,5 +14,27 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    build: .
+    image: estoque-api
+    command: ["estoque-cli", "migrate"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/estoque
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: .
+    image: estoque-api
+    environment:
+      API_DATABASE_URL: postgres://estoque_api:dev_api@postgres:5432/estoque
+      API_ENDERECO: 0.0.0.0:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
