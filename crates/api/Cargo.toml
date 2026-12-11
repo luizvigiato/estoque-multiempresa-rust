@@ -30,7 +30,7 @@ dotenvy = "0.15.7"
 anyhow = "1.0.105"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "serde"] }
 utoipa-swagger-ui = { version = "10.0.2", features = ["axum"] }
-dominio = { version = "0.1.0", path = "../dominio" }
+dominio = { version = "0.1.0", path = "../dominio", features = ["openapi"] }
 argon2 = "0.6.0"
 rand = "0.10.5"
 base64 = "0.23.1"

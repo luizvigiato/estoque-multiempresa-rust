@@ -10,7 +10,7 @@ pub mod rotas;
 
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use dominio::erros::CodigoErro;
 use erro::ErroApi;
@@ -27,6 +27,15 @@ pub fn app(estado: Estado) -> Router {
         .route("/auth/login", post(auth::rotas::login))
         .route("/auth/logout", post(auth::rotas::logout))
         .route("/auth/eu", get(auth::rotas::eu))
+        .route(
+            "/empresa",
+            get(rotas::empresa::obter).put(rotas::empresa::atualizar),
+        )
+        .route(
+            "/filiais",
+            get(rotas::filiais::listar).post(rotas::filiais::criar),
+        )
+        .route("/filiais/{id}", put(rotas::filiais::atualizar))
         .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
         .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
         .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })

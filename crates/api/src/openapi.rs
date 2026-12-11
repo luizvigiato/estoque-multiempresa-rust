@@ -25,6 +25,11 @@ impl Modify for EsquemaBearer {
         crate::auth::rotas::login,
         crate::auth::rotas::logout,
         crate::auth::rotas::eu,
+        crate::rotas::empresa::obter,
+        crate::rotas::empresa::atualizar,
+        crate::rotas::filiais::listar,
+        crate::rotas::filiais::criar,
+        crate::rotas::filiais::atualizar,
     ),
     modifiers(&EsquemaBearer),
 )]

@@ -82,7 +82,7 @@ impl FromRequestParts<Estado> for Autenticado {
         if let Some(f) = filial_ativa {
             // RLS esconde filial de outra empresa: parece inexistente.
             let existe: bool =
-                sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM filial WHERE id = $1)")
+                sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM filial WHERE id = $1 AND ativa)")
                     .bind(f)
                     .fetch_one(&mut *tx)
                     .await?;
