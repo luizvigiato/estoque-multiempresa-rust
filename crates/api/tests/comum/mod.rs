@@ -1,3 +1,5 @@
+#![allow(dead_code)] // cada binario de teste usa um subconjunto
+
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -20,4 +22,47 @@ pub async fn criar_empresa_teste(pool: &PgPool, cnpj: &str) -> (Uuid, Uuid) {
     .await
     .unwrap();
     (empresa, filial)
+}
+
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, StatusCode},
+};
+use http_body_util::BodyExt;
+use serde_json::Value;
+use tower::ServiceExt;
+
+/// Chama a API em memoria; corpo vazio vira `Value::Null`.
+pub async fn chamar(
+    app: &Router,
+    metodo: Method,
+    uri: &str,
+    token: Option<&str>,
+    filial: Option<Uuid>,
+    corpo: Option<Value>,
+) -> (StatusCode, Value) {
+    let mut req = Request::builder().method(metodo).uri(uri);
+    if let Some(t) = token {
+        req = req.header("authorization", format!("Bearer {t}"));
+    }
+    if let Some(f) = filial {
+        req = req.header("x-filial-id", f.to_string());
+    }
+    let corpo = match corpo {
+        Some(v) => {
+            req = req.header("content-type", "application/json");
+            Body::from(v.to_string())
+        }
+        None => Body::empty(),
+    };
+    let resp = app.clone().oneshot(req.body(corpo).unwrap()).await.unwrap();
+    let status = resp.status();
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    let json = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes).unwrap()
+    };
+    (status, json)
 }
