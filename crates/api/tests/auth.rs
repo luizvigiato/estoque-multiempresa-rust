@@ -1,0 +1,146 @@
+mod comum;
+
+use api::{app, estado::Estado};
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, StatusCode},
+};
+use comum::{chamar, criar_empresa_teste, criar_usuario_teste, login};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use tower::ServiceExt;
+
+const EMAIL: &str = "ana@exemplo.com";
+const SENHA: &str = "senha-forte-123";
+
+async fn preparar(pool: PgPool) -> Router {
+    let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(&pool, empresa, EMAIL, SENHA, &[], None).await;
+    app(Estado { pool })
+}
+
+async fn tentar(a: &Router, email: &str, senha: &str) -> (StatusCode, Value) {
+    chamar(
+        a,
+        Method::POST,
+        "/auth/login",
+        None,
+        None,
+        Some(json!({ "email": email, "senha": senha })),
+    )
+    .await
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn login_ok(pool: PgPool) {
+    let a = preparar(pool).await;
+    let (s, v) = tentar(&a, EMAIL, SENHA).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_ne!(v["token"].as_str().unwrap(), "");
+    assert!(v["expira_em"].is_string());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn senha_errada_401(pool: PgPool) {
+    let a = preparar(pool).await;
+    let (s, v) = tentar(&a, EMAIL, "errada").await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(v["codigo"], "CREDENCIAIS_INVALIDAS");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn email_desconhecido_401(pool: PgPool) {
+    let a = preparar(pool).await;
+    let (s, v) = tentar(&a, "ninguem@exemplo.com", SENHA).await;
+    let (_, errada) = tentar(&a, EMAIL, "errada").await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(v, errada);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn bloqueia_apos_5_falhas(pool: PgPool) {
+    let a = preparar(pool).await;
+    for _ in 0..5 {
+        let (s, _) = tentar(&a, EMAIL, "errada").await;
+        assert_eq!(s, StatusCode::UNAUTHORIZED);
+    }
+    let (s, v) = tentar(&a, EMAIL, SENHA).await;
+    assert_eq!(s, StatusCode::LOCKED);
+    assert_eq!(v["codigo"], "USUARIO_BLOQUEADO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn logout_invalida_token(pool: PgPool) {
+    let a = preparar(pool).await;
+    let token = login(&a, EMAIL, SENHA).await;
+    let (s, _) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, v) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(v["codigo"], "NAO_AUTENTICADO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn sem_token_401(pool: PgPool) {
+    let a = preparar(pool).await;
+    let (s, v) = chamar(&a, Method::POST, "/auth/logout", None, None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(v["codigo"], "NAO_AUTENTICADO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn token_lixo_401(pool: PgPool) {
+    let a = preparar(pool).await;
+    let (s, v) = chamar(&a, Method::POST, "/auth/logout", Some("lixo"), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(v["codigo"], "NAO_AUTENTICADO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn login_gera_auditoria(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    login(&a, EMAIL, SENHA).await;
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM auditoria WHERE acao = 'login'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn json_invalido_422(pool: PgPool) {
+    let a = preparar(pool).await;
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/auth/login")
+        .header("content-type", "application/json")
+        .body(Body::from("not json"))
+        .unwrap();
+    let resp = a.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    let v: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(v["codigo"], "DADOS_INVALIDOS");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn rota_inexistente_404_json(pool: PgPool) {
+    let a = app(Estado { pool });
+    let (s, v) = chamar(&a, Method::GET, "/nao-existe", None, None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert_eq!(v["codigo"], "NAO_ENCONTRADO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn sessao_ociosa_8h_expira(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    let token = login(&a, EMAIL, SENHA).await;
+    sqlx::query("UPDATE sessao SET ultimo_uso = now() - interval '8 hours 1 minute'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (s, _) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+}

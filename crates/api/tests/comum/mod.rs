@@ -66,3 +66,98 @@ pub async fn chamar(
     };
     (status, json)
 }
+
+/// CPF valido e unico no processo (DVs calculados).
+fn cpf_unico() -> String {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let base = 100_000_000 + SEQ.fetch_add(1, Ordering::Relaxed);
+    let mut d: Vec<u32> = base
+        .to_string()
+        .chars()
+        .map(|c| c.to_digit(10).unwrap())
+        .collect();
+    for _ in 0..2 {
+        let soma: u32 = d.iter().rev().zip(2..).map(|(x, peso)| x * peso).sum();
+        let resto = soma * 10 % 11;
+        d.push(if resto == 10 { 0 } else { resto });
+    }
+    d.iter().map(ToString::to_string).collect()
+}
+
+/// Cria colaborador, usuario, perfil com as permissoes e atribuicao (como superusuario).
+pub async fn criar_usuario_teste(
+    pool: &PgPool,
+    empresa_id: Uuid,
+    email: &str,
+    senha: &str,
+    permissoes: &[&str],
+    filial: Option<Uuid>,
+) -> Uuid {
+    let cpf = cpf_unico();
+    dominio::documentos::Cpf::parse(&cpf).unwrap();
+    let colaborador: Uuid = sqlx::query_scalar(
+        "INSERT INTO colaborador (empresa_id, nome, cpf) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(empresa_id)
+    .bind(format!("Colaborador {email}"))
+    .bind(&cpf)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let usuario: Uuid = sqlx::query_scalar(
+        "INSERT INTO usuario (empresa_id, colaborador_id, email, senha_hash) \
+         VALUES ($1, $2, $3, $4) RETURNING id",
+    )
+    .bind(empresa_id)
+    .bind(colaborador)
+    .bind(email)
+    .bind(api::auth::senha::gerar_hash(senha))
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let perfil: Uuid =
+        sqlx::query_scalar("INSERT INTO perfil (empresa_id, nome) VALUES ($1, $2) RETURNING id")
+            .bind(empresa_id)
+            .bind(format!("Perfil {email}"))
+            .fetch_one(pool)
+            .await
+            .unwrap();
+    for p in permissoes {
+        sqlx::query(
+            "INSERT INTO perfil_permissao (perfil_id, empresa_id, permissao) VALUES ($1, $2, $3)",
+        )
+        .bind(perfil)
+        .bind(empresa_id)
+        .bind(p)
+        .execute(pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO atribuicao (empresa_id, usuario_id, filial_id, perfil_id) VALUES ($1, $2, $3, $4)",
+    )
+    .bind(empresa_id)
+    .bind(usuario)
+    .bind(filial)
+    .bind(perfil)
+    .execute(pool)
+    .await
+    .unwrap();
+    usuario
+}
+
+/// Faz login e devolve o token (falha o teste se nao for 200).
+pub async fn login(app: &Router, email: &str, senha: &str) -> String {
+    let (s, v) = chamar(
+        app,
+        Method::POST,
+        "/auth/login",
+        None,
+        None,
+        Some(serde_json::json!({ "email": email, "senha": senha })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    v["token"].as_str().unwrap().to_string()
+}
