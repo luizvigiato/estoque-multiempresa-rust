@@ -29,6 +29,12 @@ fn esperar(j: &AppWindow, pronto: impl Fn(&AppWindow) -> bool + 'static) {
     slint::run_event_loop().unwrap();
 }
 
+/// Roda o laco de eventos por `ms` (deixa respostas pendentes chegarem).
+fn esperar_ms(j: &AppWindow, ms: u64) {
+    let fim = Instant::now() + Duration::from_millis(ms);
+    esperar(j, move |_| Instant::now() >= fim);
+}
+
 fn textos(m: &slint::ModelRc<slint::SharedString>) -> Vec<String> {
     m.iter().map(|s| s.to_string()).collect()
 }
@@ -56,11 +62,13 @@ async fn login_filial_e_sair(pool: PgPool) {
         i_slint_backend_testing::init_integration_test_with_system_time();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let j = AppWindow::new().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let caminho = dir.path().join("config.json");
         let config = Config {
             url_api: url,
             ..Config::default()
         };
-        shell::conectar(&j, rt.handle().clone(), Some(config));
+        shell::conectar(&j, rt.handle().clone(), Some(config), caminho);
         assert_eq!(j.get_tela_atual(), Tela::Login);
 
         // Senha errada: fica no login com o codigo do erro.
@@ -93,9 +101,20 @@ async fn login_filial_e_sair(pool: PgPool) {
         j.invoke_selecionar_filial(1);
         assert_eq!(j.get_tela_atual(), Tela::Sobre);
 
+        // Resposta que chega depois do logout e descartada (sessao nova = geracao nova).
+        j.invoke_testar_conexao(j.get_url_api());
+        assert!(j.get_ocupado());
         j.invoke_sair();
         assert_eq!(j.get_tela_atual(), Tela::Login);
         assert_eq!(j.get_itens_menu().row_count(), 0);
+        assert!(!j.get_ocupado(), "logout libera o formulario");
+        esperar_ms(&j, 500);
+        assert_eq!(j.get_aviso(), "", "resultado antigo nao aparece");
+
+        // O formulario continua utilizavel apos descartar a resposta antiga.
+        j.invoke_entrar("ana@x.com".into(), SENHA.into());
+        esperar(&j, |j| !j.get_ocupado());
+        assert_eq!(j.get_tela_atual(), Tela::Inicio);
     })
     .await
     .unwrap();

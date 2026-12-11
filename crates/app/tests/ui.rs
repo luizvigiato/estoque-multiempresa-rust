@@ -1,6 +1,14 @@
 //! Smoke da UI sem display (`i-slint-backend-testing`).
 use app::{AppWindow, Tela, Tema, config::Config, telas::shell};
 use slint::ComponentHandle;
+use std::path::PathBuf;
+
+/// Caminho de config inexistente (nunca a config real do usuario).
+fn caminho_tmp() -> (tempfile::TempDir, PathBuf) {
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("config.json");
+    (d, p)
+}
 
 fn janela() -> AppWindow {
     i_slint_backend_testing::init_no_event_loop();
@@ -12,7 +20,7 @@ fn janela_inicia_na_configuracao() {
     let j = janela();
     assert_eq!(j.get_tela_atual(), Tela::Configuracao);
     let rt = tokio::runtime::Runtime::new().unwrap();
-    shell::conectar(&j, rt.handle().clone(), None);
+    shell::conectar(&j, rt.handle().clone(), None, caminho_tmp().1);
     assert_eq!(j.get_tela_atual(), Tela::Configuracao);
     assert_eq!(j.get_url_api(), "http://localhost:8080");
 }
@@ -25,7 +33,7 @@ fn config_salva_inicia_no_login() {
         url_api: "https://api.exemplo.com".into(),
         tema: app::config::Tema::Escuro,
     };
-    shell::conectar(&j, rt.handle().clone(), Some(c));
+    shell::conectar(&j, rt.handle().clone(), Some(c), caminho_tmp().1);
     assert_eq!(j.get_tela_atual(), Tela::Login);
     assert!(j.global::<Tema>().get_escuro());
 }
@@ -38,7 +46,7 @@ fn url_invalida_volta_para_configuracao() {
         url_api: "localhost:8080".into(),
         ..Config::default()
     };
-    shell::conectar(&j, rt.handle().clone(), Some(c));
+    shell::conectar(&j, rt.handle().clone(), Some(c), caminho_tmp().1);
     assert_eq!(j.get_tela_atual(), Tela::Configuracao);
 }
 
@@ -51,4 +59,21 @@ fn tema_escuro_alterna() {
     assert_ne!(tema.get_fundo(), claro);
     tema.set_escuro(false);
     assert_eq!(tema.get_fundo(), claro);
+}
+
+#[test]
+fn tema_nao_grava_config_antes_de_salvar_servidor() {
+    let j = janela();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let (_d, caminho) = caminho_tmp();
+    shell::conectar(&j, rt.handle().clone(), None, caminho.clone());
+    j.invoke_alternar_tema();
+    assert!(j.global::<Tema>().get_escuro());
+    assert!(!caminho.exists(), "primeira execucao: tema so em memoria");
+
+    j.invoke_salvar_config("http://localhost:9999".into());
+    assert_eq!(j.get_tela_atual(), Tela::Login);
+    let salva = Config::carregar_de(&caminho);
+    assert_eq!(salva.url_api, "http://localhost:9999");
+    assert_eq!(salva.tema, app::config::Tema::Escuro);
 }

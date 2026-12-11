@@ -7,7 +7,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let caminho = Config::caminho_padrao();
     let config = caminho.exists().then(|| Config::carregar_de(&caminho));
     let janela = AppWindow::new()?;
-    shell::conectar(&janela, runtime.handle().clone(), config);
+    shell::conectar(&janela, runtime.handle().clone(), config, caminho);
     janela.run()?;
     Ok(())
 }

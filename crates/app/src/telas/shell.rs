@@ -15,14 +15,31 @@ use crate::estado::{
 use crate::{AppWindow, PerfilUi};
 use dominio::auth::PedidoLogin;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use std::{cell::RefCell, future::Future, rc::Rc};
+use std::{cell::RefCell, future::Future, path::PathBuf, rc::Rc};
 use tokio::runtime::Handle;
 
 struct Estado {
     config: Config,
+    caminho: PathBuf,
+    /// False ate a primeira configuracao salva: o tema fica so em memoria.
+    persistir: bool,
     cliente: Cliente,
     sessao: Option<Sessao>,
     form: Formulario,
+    /// Muda a cada fim de sessao; respostas de geracoes antigas sao descartadas.
+    geracao: u64,
+}
+
+impl Estado {
+    /// Cliente com token e filial ativa da sessao (toda chamada autenticada usa este).
+    fn cliente_sessao(&self) -> Option<Cliente> {
+        let s = self.sessao.as_ref()?;
+        Some(
+            self.cliente
+                .com_token(s.token.clone())
+                .com_filial(s.filial_ativa),
+        )
+    }
 }
 
 #[derive(Clone)]
@@ -33,7 +50,8 @@ struct Shell {
 }
 
 /// Liga os callbacks do shell. `config` None = primeira execucao (nada salvo).
-pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>) {
+pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho: PathBuf) {
+    let persistir = config.is_some();
     let pronta = config.as_ref().is_some_and(Config::url_valida);
     let config = config.unwrap_or_default();
     janela.set_url_api(config.url_api.as_str().into());
@@ -54,8 +72,11 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>) {
         estado: Rc::new(RefCell::new(Estado {
             cliente: Cliente::novo(&config.url_api),
             config,
+            caminho,
+            persistir,
             sessao: None,
             form: Formulario::default(),
+            geracao: 0,
         })),
     };
 
@@ -89,16 +110,14 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>) {
     janela.on_navegar(s.com(|_, j, tela| j.set_tela_atual(tela)));
 
     let sair = s.com(|s, j, ()| {
-        let mut e = s.estado.borrow_mut();
-        if let Some(sessao) = e.sessao.take() {
-            // Melhor esforco: a sessao local some mesmo se a API nao responder.
-            let cliente = e.cliente.com_token(sessao.token);
+        // Melhor esforco: a sessao local some mesmo se a API nao responder.
+        let cliente = s.estado.borrow().cliente_sessao();
+        if let Some(cliente) = cliente {
             s.rt.spawn(async move {
                 let _ = cliente.logout().await;
             });
         }
-        drop(e);
-        ir_para_login(j, "");
+        s.ir_para_login(j, "");
     });
     janela.on_sair(move || sair(()));
 
@@ -110,7 +129,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>) {
         };
         j.global::<crate::Tema>()
             .set_escuro(e.config.tema == Tema::Escuro);
-        if e.config.salvar_em(&Config::caminho_padrao()).is_err() {
+        if e.persistir && e.config.salvar_em(&e.caminho).is_err() {
             j.set_aviso("FALHA_AO_SALVAR".into());
         }
     });
@@ -127,12 +146,13 @@ impl Shell {
             url_api: url,
             ..e.config.clone()
         };
-        if nova.salvar_em(&Config::caminho_padrao()).is_err() {
+        if nova.salvar_em(&e.caminho).is_err() {
             return j.set_aviso("FALHA_AO_SALVAR".into());
         }
         e.cliente = Cliente::novo(&nova.url_api);
         j.set_url_api(nova.url_api.as_str().into());
         e.config = nova;
+        e.persistir = true;
         j.set_config_salva(true);
         j.set_tela_atual(para_ui(Tela::Login));
         j.set_aviso("CONFIG_SALVA".into());
@@ -189,10 +209,14 @@ impl Shell {
         }
         j.set_ocupado(true);
         j.set_aviso(SharedString::new());
+        let geracao = self.estado.borrow().geracao;
         let tarefa = self.rt.spawn(tarefa);
         let s = self.clone();
         let agendado = slint::spawn_local(async move {
             let r = tarefa.await;
+            if s.estado.borrow().geracao != geracao {
+                return; // sessao encerrada no meio: resultado obsoleto
+            }
             s.estado.borrow_mut().form.concluir();
             let Some(j) = s.janela.upgrade() else {
                 return;
@@ -214,7 +238,7 @@ impl Shell {
     fn erro(&self, j: &AppWindow, e: &ErroCliente) {
         let (chave, _campo, efeito) = tratar_erro(e);
         if efeito == Efeito::EncerrarSessao && self.estado.borrow_mut().sessao.take().is_some() {
-            return ir_para_login(j, "NAO_AUTENTICADO");
+            return self.ir_para_login(j, "NAO_AUTENTICADO");
         }
         j.set_aviso(chave.into());
     }
@@ -266,15 +290,22 @@ impl Shell {
         }
         j.set_itens_menu(modelo(itens.into_iter().map(para_ui).collect()));
     }
-}
 
-fn ir_para_login(j: &AppWindow, aviso: &str) {
-    j.set_login_senha(SharedString::new());
-    j.set_itens_menu(modelo(Vec::new()));
-    j.set_filiais(modelo(Vec::new()));
-    j.set_perfis(modelo(Vec::new()));
-    j.set_tela_atual(para_ui(Tela::Login));
-    j.set_aviso(aviso.into());
+    /// Encerra a sessao local: nova geracao descarta respostas pendentes e libera o formulario.
+    fn ir_para_login(&self, j: &AppWindow, aviso: &str) {
+        let mut e = self.estado.borrow_mut();
+        e.sessao = None;
+        e.geracao += 1;
+        e.form.concluir();
+        drop(e);
+        j.set_ocupado(false);
+        j.set_login_senha(SharedString::new());
+        j.set_itens_menu(modelo(Vec::new()));
+        j.set_filiais(modelo(Vec::new()));
+        j.set_perfis(modelo(Vec::new()));
+        j.set_tela_atual(para_ui(Tela::Login));
+        j.set_aviso(aviso.into());
+    }
 }
 
 /// URL aparada se for http(s) valida.
