@@ -12,3 +12,11 @@ path = "src/lib.rs"
 [[bin]]
 name = "api"
 path = "src/main.rs"
+
+[dependencies]
+sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "macros", "migrate", "json"] }
+uuid = "1"
+chrono = "0.4"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
