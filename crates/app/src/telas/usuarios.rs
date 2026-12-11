@@ -83,6 +83,11 @@ fn atribuicoes_da_ui(
     Some(v)
 }
 
+/// Opcoes de filial das atribuicoes: so as ativas (indice da UI - 1).
+fn filiais_ativas(filiais: &[FilialSaida]) -> Vec<FilialSaida> {
+    filiais.iter().filter(|f| f.ativa).cloned().collect()
+}
+
 fn indice(i: Option<usize>) -> i32 {
     i.and_then(|i| i32::try_from(i).ok()).unwrap_or(-1)
 }
@@ -142,12 +147,13 @@ fn editar_atribuicoes(s: &Shell, j: &AppWindow, linha: LinhaUsuario) {
     else {
         return;
     };
+    let ativas = filiais_ativas(&e.filiais);
     let linhas = usuario
         .atribuicoes
         .iter()
         .map(|a| LinhaAtribuicao {
             filial: a.filial_id.map_or(0, |id| {
-                indice(e.filiais.iter().position(|f| f.id == id).map(|i| i + 1))
+                indice(ativas.iter().position(|f| f.id == id).map(|i| i + 1))
             }),
             perfil: indice(e.perfis.iter().position(|p| p.id == a.perfil_id)),
         })
@@ -192,7 +198,11 @@ fn mostrar(e: &super::shell::Estado, j: &AppWindow) {
     ));
     g.set_selecionada(-1);
     let filiais = std::iter::once(g.get_rotulo_todas_filiais())
-        .chain(e.filiais.iter().map(|f| f.nome.as_str().into()))
+        .chain(
+            filiais_ativas(&e.filiais)
+                .iter()
+                .map(|f| f.nome.as_str().into()),
+        )
         .collect();
     g.set_opcoes_filiais(modelo(filiais));
     g.set_opcoes_perfis(modelo(
@@ -209,7 +219,7 @@ fn salvar(s: &Shell, j: &AppWindow) {
         };
         let perfis: Vec<Uuid> = estado.perfis.iter().map(|p| p.id).collect();
         let linhas: Vec<_> = g.get_atribuicoes().iter().collect();
-        let atribuicoes = atribuicoes_da_ui(&linhas, &estado.filiais, &perfis);
+        let atribuicoes = atribuicoes_da_ui(&linhas, &filiais_ativas(&estado.filiais), &perfis);
         let eu = estado.sessao.as_ref().map(|s| s.eu.usuario.id);
         (cliente, atribuicoes, eu)
     };
@@ -217,7 +227,9 @@ fn salvar(s: &Shell, j: &AppWindow) {
         return erro_campo(j, "atribuicoes", "DADOS_INVALIDOS");
     };
     let concluir = |s: &Shell, j: &AppWindow, _: UsuarioSaida| {
-        j.global::<UsuariosUi>().set_dialogo_aberto(false);
+        let g = j.global::<UsuariosUi>();
+        g.set_dialogo_aberto(false);
+        g.set_senha(SharedString::new());
         j.set_aviso("SALVO".into());
         carregar(s);
     };
@@ -257,16 +269,21 @@ fn salvar(s: &Shell, j: &AppWindow) {
 }
 
 /// Atribuicoes do proprio usuario mudaram: relê `/auth/eu` (perfis, filiais e menu).
+/// Se a filial ativa saiu, avisa e recarrega a tela com a nova filial.
 fn recarregar_sessao(s: &Shell) {
     let Some(c) = s.estado.borrow().cliente_sessao() else {
         return;
     };
     s.carregar(async move { c.eu().await }, |s, j, eu| {
-        if let Some(sessao) = s.estado.borrow_mut().sessao.as_mut() {
+        let trocou = s.estado.borrow_mut().sessao.as_mut().is_some_and(|sessao| {
             sessao.eu = eu;
-            sessao.garantir_filial_ativa();
-        }
+            sessao.garantir_filial_ativa()
+        });
         s.mostrar_sessao(j);
+        if trocou {
+            j.set_aviso("FILIAL_ATIVA_TROCADA".into());
+            s.carregar_tela(j);
+        }
     });
 }
 

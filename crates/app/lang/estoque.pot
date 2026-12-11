@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 20:38+0000\n"
+"POT-Creation-Date: 2026-12-11 20:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -701,112 +701,112 @@ msgctxt "TelaUsuarios"
 msgid "Ativo"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:134
+#: crates/app/ui/telas/usuarios.slint:133
 msgctxt "TelaUsuarios"
 msgid "você"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:150
+#: crates/app/ui/telas/usuarios.slint:149
 msgctxt "TelaUsuarios"
 msgid "Sem atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:155
+#: crates/app/ui/telas/usuarios.slint:154
 msgctxt "TelaUsuarios"
 msgid "Sim"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:155
+#: crates/app/ui/telas/usuarios.slint:154
 msgctxt "TelaUsuarios"
 msgid "Não"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:173
+#: crates/app/ui/telas/usuarios.slint:172
 msgctxt "EditorAtribuicoes"
 msgid "Atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:181
+#: crates/app/ui/telas/usuarios.slint:180
 msgctxt "EditorAtribuicoes"
 msgid "Adicionar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:205
-#: crates/app/ui/telas/usuarios.slint:205
+#: crates/app/ui/telas/usuarios.slint:204
+#: crates/app/ui/telas/usuarios.slint:204
 msgctxt "EditorAtribuicoes"
 msgid "Filial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:212
-#: crates/app/ui/telas/usuarios.slint:212
+#: crates/app/ui/telas/usuarios.slint:211
+#: crates/app/ui/telas/usuarios.slint:211
 msgctxt "EditorAtribuicoes"
 msgid "Perfil"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:250
+#: crates/app/ui/telas/usuarios.slint:249
 msgctxt "EditorAtribuicoes"
 msgid "Remover atribuição"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:260
+#: crates/app/ui/telas/usuarios.slint:259
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:270
+#: crates/app/ui/telas/usuarios.slint:269
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Mantenha uma atribuição em “Todas as filiais” com gestão de usuários "
 "para você."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:271
+#: crates/app/ui/telas/usuarios.slint:270
 msgctxt "EditorAtribuicoes"
 msgid "Revise as atribuições: filial ou perfil inválido."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:283
+#: crates/app/ui/telas/usuarios.slint:282
 msgctxt "DialogoUsuario"
 msgid "Novo usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:283
+#: crates/app/ui/telas/usuarios.slint:282
 msgctxt "DialogoUsuario"
 msgid "Atribuições de {}"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:284
+#: crates/app/ui/telas/usuarios.slint:283
 msgctxt "DialogoUsuario"
 msgid "Criar usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:284
+#: crates/app/ui/telas/usuarios.slint:283
 msgctxt "DialogoUsuario"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:297
+#: crates/app/ui/telas/usuarios.slint:296
 msgctxt "DialogoUsuario"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:306
+#: crates/app/ui/telas/usuarios.slint:305
 msgctxt "DialogoUsuario"
 msgid "CPF"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:320
+#: crates/app/ui/telas/usuarios.slint:319
 msgctxt "DialogoUsuario"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:331
+#: crates/app/ui/telas/usuarios.slint:330
 msgctxt "DialogoUsuario"
 msgid "Senha inicial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:339
+#: crates/app/ui/telas/usuarios.slint:338
 msgctxt "DialogoUsuario"
 msgid "{} de no mínimo 10 caracteres"
 msgstr ""
@@ -916,8 +916,8 @@ msgstr ""
 #: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
 msgid ""
-"Alterações salvas. A filial ativa foi desativada; o seletor mudou de "
-"filial."
+"Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
+"mudou de filial."
 msgstr ""
 
 #: crates/app/ui/tema.slint:54

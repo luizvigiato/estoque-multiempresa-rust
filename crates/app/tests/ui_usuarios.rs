@@ -62,6 +62,12 @@ async fn usuarios_e_perfis(pool: PgPool) {
         None,
     )
     .await;
+    // Filial inativa nao e oferecida nas atribuicoes.
+    sqlx::query("INSERT INTO filial (empresa_id, nome, cnpj, ativa) VALUES ($1, 'Fechada', '11222333000262', false)")
+        .bind(emp)
+        .execute(&pool)
+        .await
+        .unwrap();
     let url = subir_api(pool).await;
 
     tokio::task::spawn_blocking(move || {
@@ -189,6 +195,7 @@ async fn usuarios_e_perfis(pool: PgPool) {
         enviar(&j, || uu.invoke_salvar());
         assert_eq!(j.get_aviso(), "SALVO");
         assert!(!uu.get_dialogo_aberto());
+        assert_eq!(uu.get_senha(), "");
         let bruno = usuarios(&j)
             .into_iter()
             .find(|u| u.nome == "Bruno")
@@ -246,6 +253,23 @@ async fn usuarios_e_perfis(pool: PgPool) {
         enviar(&j, || uu.invoke_salvar());
         assert_eq!(erro.get_campo(), "atribuicoes");
         uu.set_dialogo_aberto(false);
+
+        // Com a Matriz ativa no seletor, perder a atribuicao nela volta para "Todas" e avisa.
+        let eu = usuarios(&j).into_iter().find(|u| u.proprio).unwrap();
+        uu.invoke_editar_atribuicoes(eu.clone());
+        uu.set_atribuicoes(atribuicoes(vec![(0, i_adm), (1, i_est)]));
+        enviar(&j, || uu.invoke_salvar());
+        let seletor: Vec<_> = j.get_filiais().iter().collect();
+        assert_eq!(seletor, ["Todas as filiais", "Matriz"]);
+        j.invoke_selecionar_filial(1);
+        esperar(&j, |j| !j.get_carregando());
+        uu.invoke_editar_atribuicoes(eu);
+        uu.set_atribuicoes(atribuicoes(vec![(0, i_adm)]));
+        enviar(&j, || uu.invoke_salvar());
+        assert_eq!(j.get_aviso(), "FILIAL_ATIVA_TROCADA");
+        assert_eq!(j.get_filial_indice(), 0);
+        assert_eq!(j.get_filiais().row_count(), 1);
+        assert_eq!(usuarios(&j).len(), 2);
 
         // Excluir: perfil em uso e recusado; perfil livre e excluido.
         abrir(&j, Tela::Perfis);

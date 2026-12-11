@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 20:38+0000\n"
+"POT-Creation-Date: 2026-12-11 20:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -700,107 +700,107 @@ msgctxt "TelaUsuarios"
 msgid "Ativo"
 msgstr "Active"
 
-#: crates/app/ui/telas/usuarios.slint:134
+#: crates/app/ui/telas/usuarios.slint:133
 msgctxt "TelaUsuarios"
 msgid "você"
 msgstr "you"
 
-#: crates/app/ui/telas/usuarios.slint:150
+#: crates/app/ui/telas/usuarios.slint:149
 msgctxt "TelaUsuarios"
 msgid "Sem atribuições"
 msgstr "No assignments"
 
-#: crates/app/ui/telas/usuarios.slint:155
+#: crates/app/ui/telas/usuarios.slint:154
 msgctxt "TelaUsuarios"
 msgid "Sim"
 msgstr "Yes"
 
-#: crates/app/ui/telas/usuarios.slint:155
+#: crates/app/ui/telas/usuarios.slint:154
 msgctxt "TelaUsuarios"
 msgid "Não"
 msgstr "No"
 
-#: crates/app/ui/telas/usuarios.slint:173
+#: crates/app/ui/telas/usuarios.slint:172
 msgctxt "EditorAtribuicoes"
 msgid "Atribuições"
 msgstr "Assignments"
 
-#: crates/app/ui/telas/usuarios.slint:181
+#: crates/app/ui/telas/usuarios.slint:180
 msgctxt "EditorAtribuicoes"
 msgid "Adicionar"
 msgstr "Add"
 
-#: crates/app/ui/telas/usuarios.slint:205
+#: crates/app/ui/telas/usuarios.slint:204
 msgctxt "EditorAtribuicoes"
 msgid "Filial"
 msgstr "Branch"
 
-#: crates/app/ui/telas/usuarios.slint:212
+#: crates/app/ui/telas/usuarios.slint:211
 msgctxt "EditorAtribuicoes"
 msgid "Perfil"
 msgstr "Role"
 
-#: crates/app/ui/telas/usuarios.slint:250
+#: crates/app/ui/telas/usuarios.slint:249
 msgctxt "EditorAtribuicoes"
 msgid "Remover atribuição"
 msgstr "Remove assignment"
 
-#: crates/app/ui/telas/usuarios.slint:260
+#: crates/app/ui/telas/usuarios.slint:259
 msgctxt "EditorAtribuicoes"
 msgid "Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial."
 msgstr "No assignments: the user can sign in but cannot access any branch data."
 
-#: crates/app/ui/telas/usuarios.slint:270
+#: crates/app/ui/telas/usuarios.slint:269
 msgctxt "EditorAtribuicoes"
 msgid "Mantenha uma atribuição em “Todas as filiais” com gestão de usuários para você."
 msgstr "Keep an “All branches” assignment with user management for yourself."
 
-#: crates/app/ui/telas/usuarios.slint:271
+#: crates/app/ui/telas/usuarios.slint:270
 msgctxt "EditorAtribuicoes"
 msgid "Revise as atribuições: filial ou perfil inválido."
 msgstr "Check the assignments: invalid branch or role."
 
-#: crates/app/ui/telas/usuarios.slint:283
+#: crates/app/ui/telas/usuarios.slint:282
 msgctxt "DialogoUsuario"
 msgid "Novo usuário"
 msgstr "New user"
 
-#: crates/app/ui/telas/usuarios.slint:283
+#: crates/app/ui/telas/usuarios.slint:282
 msgctxt "DialogoUsuario"
 msgid "Atribuições de {}"
 msgstr "Assignments for {}"
 
-#: crates/app/ui/telas/usuarios.slint:284
+#: crates/app/ui/telas/usuarios.slint:283
 msgctxt "DialogoUsuario"
 msgid "Criar usuário"
 msgstr "Create user"
 
-#: crates/app/ui/telas/usuarios.slint:284
+#: crates/app/ui/telas/usuarios.slint:283
 msgctxt "DialogoUsuario"
 msgid "Salvar"
 msgstr "Save"
 
-#: crates/app/ui/telas/usuarios.slint:297
+#: crates/app/ui/telas/usuarios.slint:296
 msgctxt "DialogoUsuario"
 msgid "Nome"
 msgstr "Name"
 
-#: crates/app/ui/telas/usuarios.slint:306
+#: crates/app/ui/telas/usuarios.slint:305
 msgctxt "DialogoUsuario"
 msgid "CPF"
 msgstr "CPF"
 
-#: crates/app/ui/telas/usuarios.slint:320
+#: crates/app/ui/telas/usuarios.slint:319
 msgctxt "DialogoUsuario"
 msgid "E-mail"
 msgstr "Email"
 
-#: crates/app/ui/telas/usuarios.slint:331
+#: crates/app/ui/telas/usuarios.slint:330
 msgctxt "DialogoUsuario"
 msgid "Senha inicial"
 msgstr "Initial password"
 
-#: crates/app/ui/telas/usuarios.slint:339
+#: crates/app/ui/telas/usuarios.slint:338
 msgctxt "DialogoUsuario"
 msgid "{} de no mínimo 10 caracteres"
 msgstr "{} of at least 10 characters"
@@ -907,8 +907,8 @@ msgstr "Record deleted."
 
 #: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
-msgid "Alterações salvas. A filial ativa foi desativada; o seletor mudou de filial."
-msgstr "Changes saved. The active branch was deactivated; the selector switched branches."
+msgid "Alterações salvas. A filial ativa deixou de estar disponível; o seletor mudou de filial."
+msgstr "Changes saved. The active branch is no longer available; the selector switched branches."
 
 #: crates/app/ui/tema.slint:54
 msgctxt "Mensagens"

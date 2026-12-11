@@ -339,7 +339,7 @@ impl Shell {
     }
 
     /// Recarrega os dados da tela atual (navegacao ou troca de filial).
-    fn carregar_tela(&self, j: &AppWindow) {
+    pub(crate) fn carregar_tela(&self, j: &AppWindow) {
         match j.get_tela_atual() {
             crate::Tela::Empresa => empresa::carregar(self),
             crate::Tela::Filiais => filiais::carregar(self),
