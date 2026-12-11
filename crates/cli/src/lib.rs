@@ -23,14 +23,34 @@ pub struct NovaEmpresa {
     pub admin_senha: String,
 }
 
-/// Cria empresa, filial matriz, perfis padrao e o administrador numa unica transacao.
-/// Conecta como dono do banco (RLS nao se aplica); e uma ferramenta de administracao.
-pub async fn criar_empresa(pool: &PgPool, d: NovaEmpresa) -> anyhow::Result<Uuid> {
+/// Apara os textos e valida tudo o que nao depende do banco.
+fn validar(d: &mut NovaEmpresa) -> anyhow::Result<(Cnpj, Cpf)> {
     let cnpj = Cnpj::parse(&d.cnpj).context("CNPJ invalido")?;
     let cpf = Cpf::parse(&d.admin_cpf).context("CPF invalido")?;
     if d.admin_senha.chars().count() < 10 {
         bail!("a senha deve ter ao menos 10 caracteres");
     }
+    for t in [
+        &mut d.razao_social,
+        &mut d.nome_fantasia,
+        &mut d.admin_nome,
+        &mut d.admin_email,
+    ] {
+        *t = t.trim().to_string();
+    }
+    if !d.admin_email.contains('@') {
+        bail!("e-mail do administrador invalido");
+    }
+    if d.razao_social.is_empty() || d.nome_fantasia.is_empty() || d.admin_nome.is_empty() {
+        bail!("razao social, nome fantasia e nome do administrador sao obrigatorios");
+    }
+    Ok((cnpj, cpf))
+}
+
+/// Cria empresa, filial matriz, perfis padrao e o administrador numa unica transacao.
+/// Conecta como dono do banco (RLS nao se aplica); e uma ferramenta de administracao.
+pub async fn criar_empresa(pool: &PgPool, mut d: NovaEmpresa) -> anyhow::Result<Uuid> {
+    let (cnpj, cpf) = validar(&mut d)?;
     let mut tx = pool.begin().await?;
     let empresa: Uuid = sqlx::query_scalar(
         "INSERT INTO empresa (razao_social, nome_fantasia, cnpj, regime_tributario) \

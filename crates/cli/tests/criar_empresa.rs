@@ -64,3 +64,30 @@ async fn falha_tardia_nao_deixa_residuos(pool: PgPool) {
     assert_eq!(contar(&pool, "SELECT count(*) FROM perfil").await, 5);
     assert_eq!(contar(&pool, "SELECT count(*) FROM filial").await, 1);
 }
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn valida_email_e_nomes(pool: PgPool) {
+    let casos: [fn(&mut NovaEmpresa); 4] = [
+        |d| d.admin_email = "sem-arroba".into(),
+        |d| d.razao_social = "  ".into(),
+        |d| d.nome_fantasia = String::new(),
+        |d| d.admin_nome = " ".into(),
+    ];
+    for alterar in casos {
+        let mut d = dados("11222333000181");
+        alterar(&mut d);
+        assert!(criar_empresa(&pool, d).await.is_err());
+    }
+    assert_eq!(contar(&pool, "SELECT count(*) FROM empresa").await, 0);
+    let mut d = dados("11222333000181");
+    d.admin_email = "  admin@acme.com ".into();
+    criar_empresa(&pool, d).await.unwrap();
+    assert_eq!(
+        contar(
+            &pool,
+            "SELECT count(*) FROM usuario WHERE email = 'admin@acme.com'"
+        )
+        .await,
+        1
+    );
+}
