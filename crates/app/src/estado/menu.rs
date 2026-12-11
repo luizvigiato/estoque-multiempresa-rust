@@ -1,0 +1,131 @@
+use super::{Tela, sessao::Sessao};
+use dominio::permissoes::Permissao;
+
+#[must_use]
+pub fn itens_menu(s: &Sessao) -> Vec<Tela> {
+    let g = s.permissoes_globais();
+    let mut v = vec![Tela::Inicio, Tela::Empresa, Tela::Filiais];
+    if g.contains(&Permissao::UsuarioGerenciar) {
+        v.extend([Tela::Usuarios, Tela::Perfis]);
+    }
+    if g.contains(&Permissao::AuditoriaVer) {
+        v.push(Tela::Auditoria);
+    }
+    v.push(Tela::Sobre);
+    v
+}
+
+#[must_use]
+pub fn pode_editar_empresa(s: &Sessao) -> bool {
+    s.permissoes_globais().contains(&Permissao::EmpresaEditar)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use dominio::auth::{EuAtribuicao, EuEmpresa, EuUsuario, RespostaEu};
+    use dominio::permissoes::perfis_padrao;
+    use uuid::Uuid;
+
+    fn sessao(atrib: Vec<EuAtribuicao>, filial_ativa: Option<Uuid>) -> Sessao {
+        Sessao {
+            token: "t".into(),
+            eu: RespostaEu {
+                usuario: EuUsuario {
+                    id: Uuid::new_v4(),
+                    email: "a@x.com".into(),
+                    nome: "A".into(),
+                },
+                empresa: EuEmpresa {
+                    id: Uuid::new_v4(),
+                    nome_fantasia: "E".into(),
+                },
+                atribuicoes: atrib,
+            },
+            filial_ativa,
+        }
+    }
+
+    fn atrib(filial: Option<Uuid>, permissoes: Vec<Permissao>) -> EuAtribuicao {
+        EuAtribuicao {
+            filial_id: filial,
+            filial_nome: filial.map(|_| "Filial".into()),
+            perfil: "P".into(),
+            permissoes,
+        }
+    }
+
+    fn perfil(nome: &str) -> Vec<Permissao> {
+        perfis_padrao()
+            .into_iter()
+            .find(|(n, _)| *n == nome)
+            .unwrap()
+            .1
+    }
+
+    #[test]
+    fn menu_admin_completo() {
+        let s = sessao(vec![atrib(None, perfil("Administrador"))], None);
+        assert_eq!(
+            itens_menu(&s),
+            [
+                Tela::Inicio,
+                Tela::Empresa,
+                Tela::Filiais,
+                Tela::Usuarios,
+                Tela::Perfis,
+                Tela::Auditoria,
+                Tela::Sobre
+            ]
+        );
+        assert!(pode_editar_empresa(&s));
+    }
+
+    #[test]
+    fn menu_estoquista() {
+        let s = sessao(vec![atrib(None, perfil("Estoquista"))], None);
+        assert_eq!(
+            itens_menu(&s),
+            [Tela::Inicio, Tela::Empresa, Tela::Filiais, Tela::Sobre]
+        );
+        assert!(!pode_editar_empresa(&s));
+    }
+
+    #[test]
+    fn menu_sem_permissoes_so_tem_inicio() {
+        let s = sessao(vec![], None);
+        assert_eq!(
+            itens_menu(&s),
+            [Tela::Inicio, Tela::Empresa, Tela::Filiais, Tela::Sobre]
+        );
+    }
+
+    #[test]
+    fn permissao_de_filial_nao_libera_menu_global() {
+        let x = Uuid::new_v4();
+        let s = sessao(
+            vec![atrib(Some(x), vec![Permissao::UsuarioGerenciar])],
+            Some(x),
+        );
+        assert!(s.permissoes().contains(&Permissao::UsuarioGerenciar));
+        assert!(!itens_menu(&s).contains(&Tela::Usuarios));
+    }
+
+    #[test]
+    fn filiais_disponiveis_global_primeiro() {
+        let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
+        let mut fa = atrib(Some(a), vec![]);
+        fa.filial_nome = Some("Zeta".into());
+        let mut fb = atrib(Some(b), vec![]);
+        fb.filial_nome = Some("Alfa".into());
+        let s = sessao(vec![fa, fb, atrib(None, vec![])], None);
+        assert_eq!(
+            s.filiais_disponiveis(),
+            [
+                (None, "TODAS_AS_FILIAIS".to_owned()),
+                (Some(b), "Alfa".to_owned()),
+                (Some(a), "Zeta".to_owned())
+            ]
+        );
+    }
+}
