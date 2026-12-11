@@ -34,7 +34,7 @@ curl -s localhost:8080/auth/eu -H "authorization: Bearer $TOKEN"
 
 Documentação interativa da API: <http://localhost:8080/docs>
 
-Para uso em scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do prompt).
+Para scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do prompt). Existe também a flag `--admin-senha`, mas **evite-a**: o valor fica visível em `ps` e no histórico do shell.
 
 ## Testes
 
@@ -47,11 +47,13 @@ cargo test --workspace
 ## Roadmap
 
 1. Plano 1 — Fundação: multiempresa, RLS, auditoria, auth, permissões, cadastros (concluído).
-2. Plano 2 — Catálogo de produtos, categorias e unidades.
-3. Plano 3 — Fornecedores e compras.
-4. Plano 4 — Movimentações de estoque (entrada, saída, ajuste, transferência entre filiais).
-5. Plano 5 — Colaboradores e RH (dados sensíveis protegidos).
-6. Plano 6 — Relatórios e indicadores.
-7. Plano 7 — Notas fiscais (NF-e) e acabamento para produção.
+2. Plano 2 — App desktop (Slint): configuração do servidor, login, escolha de filial, menu, tema claro/escuro, i18n, telas de cadastro e auditoria.
+3. Plano 3 — Produtos e estoque: produtos, parceiros, notas de entrada/saída (registro), livro-razão, custo médio, transferências, lote/validade/série.
+4. Plano 4 — Fornecedores: status, conferência no recebimento, avaliações, classificação A/B/C, documentos (MinIO/S3).
+5. Plano 5 — RH: cadastro completo de colaboradores, férias, documentos, LGPD.
+6. Plano 6 — Relatórios e dashboard, exportação CSV/PDF.
+7. Plano 7 — Entrega: dados de demonstração, instaladores (cargo-packager), release, 2FA opcional.
+
+Fora do escopo: emissão de NF-e/SEFAZ, financeiro, pedidos de compra/venda.
 
 © Luiz Vigiato. Todos os direitos reservados. O código é público apenas para avaliação.

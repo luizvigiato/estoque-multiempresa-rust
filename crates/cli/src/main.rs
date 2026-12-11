@@ -31,8 +31,9 @@ enum Comando {
         admin_cpf: String,
         #[arg(long)]
         admin_email: String,
-        /// Uso nao interativo (scripts/CI); sem ela a senha e pedida no terminal.
-        #[arg(long, env = "ESTOQUE_ADMIN_SENHA", hide = true)]
+        /// Uso nao interativo. ATENCAO: passada como flag, a senha aparece em `ps` e no
+        /// historico do shell; prefira o prompt ou a variavel `ESTOQUE_ADMIN_SENHA`.
+        #[arg(long, env = "ESTOQUE_ADMIN_SENHA")]
         admin_senha: Option<String>,
     },
 }

@@ -31,6 +31,10 @@ async fn cria_empresa_completa(pool: PgPool) {
         contar(&pool, "SELECT count(*) FROM auditoria WHERE acao='criar' AND entidade='empresa' AND usuario_id IS NULL").await,
         1
     );
+    assert_eq!(
+        contar(&pool, "SELECT count(*) FROM atribuicao a JOIN perfil p ON p.id = a.perfil_id WHERE a.filial_id IS NULL AND p.nome = 'Administrador'").await,
+        1
+    );
     let mut conn = pool.acquire().await.unwrap();
     assert_eq!(
         api::auditoria::verificar(&mut conn, id).await.unwrap(),
@@ -42,4 +46,21 @@ async fn cria_empresa_completa(pool: PgPool) {
 async fn cnpj_invalido_erro(pool: PgPool) {
     assert!(criar_empresa(&pool, dados("11222333000182")).await.is_err());
     assert_eq!(contar(&pool, "SELECT count(*) FROM empresa").await, 0);
+}
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn falha_tardia_nao_deixa_residuos(pool: PgPool) {
+    criar_empresa(&pool, dados("11222333000181")).await.unwrap();
+    // mesmo e-mail: falha so no insert do usuario, depois de empresa/perfis
+    assert!(criar_empresa(&pool, dados("45723174000110")).await.is_err());
+    assert_eq!(
+        contar(
+            &pool,
+            "SELECT count(*) FROM empresa WHERE cnpj = '45723174000110'"
+        )
+        .await,
+        0
+    );
+    assert_eq!(contar(&pool, "SELECT count(*) FROM perfil").await, 5);
+    assert_eq!(contar(&pool, "SELECT count(*) FROM filial").await, 1);
 }
