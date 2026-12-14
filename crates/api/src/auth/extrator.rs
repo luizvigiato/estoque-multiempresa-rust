@@ -33,8 +33,20 @@ impl Autenticado {
         if self.permissoes.contains(&p) {
             Ok(())
         } else {
-            Err(ErroApi::novo(CodigoErro::PermissaoNegada))
+            Err(self.negada(p))
         }
+    }
+
+    /// 403 rastreavel no log (sem linha de auditoria: a tentativa nao alterou dados).
+    fn negada(&self, p: Permissao) -> ErroApi {
+        tracing::warn!(
+            usuario_id = ?self.ctx.usuario_id,
+            empresa_id = %self.ctx.empresa_id,
+            filial_id = ?self.filial_ativa,
+            permissao = ?p,
+            "permissao negada"
+        );
+        ErroApi::novo(CodigoErro::PermissaoNegada)
     }
 }
 
@@ -71,7 +83,7 @@ impl Autenticado {
         if self.permissoes_globais.contains(&p) {
             Ok(())
         } else {
-            Err(ErroApi::novo(CodigoErro::PermissaoNegada))
+            Err(self.negada(p))
         }
     }
 }
@@ -132,6 +144,12 @@ impl FromRequestParts<Estado> for Autenticado {
                     .iter()
                     .any(|a| a.filial_id.is_none() || a.filial_id == Some(f))
             {
+                tracing::warn!(
+                    %usuario_id,
+                    %empresa_id,
+                    filial_id = %f,
+                    "filial sem acesso"
+                );
                 return Err(sem_acesso());
             }
         }
