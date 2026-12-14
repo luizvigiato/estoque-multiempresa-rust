@@ -55,7 +55,8 @@ type LinhaSaldo = (
     Option<Decimal>,
 );
 
-/// Saldos da filial ativa: produtos ativos com saldo ou com minimo definido.
+/// Saldos da filial ativa: produtos com saldo ou ativos com minimo definido; com `busca`,
+/// tambem os ativos sem saldo que casam com ela (zerados: permite o ajuste de saldo inicial).
 /// `valor = round(quantidade * custo_medio, 2)` (meio para longe do zero, como o banco).
 #[utoipa::path(get, path = "/estoque/saldos", security(("bearer" = [])), params(FiltroSaldos), responses(
     (status = 200, body = Vec<SaldoSaida>),
@@ -78,7 +79,7 @@ pub async fn saldos(
          FROM produto p \
          LEFT JOIN saldo s ON s.produto_id = p.id AND s.filial_id = $1 \
          LEFT JOIN produto_minimo m ON m.produto_id = p.id AND m.filial_id = $1 \
-         WHERE (coalesce(s.quantidade, 0) > 0 OR (p.ativo AND m.quantidade IS NOT NULL)) \
+         WHERE (coalesce(s.quantidade, 0) > 0 OR (p.ativo AND (m.quantidade IS NOT NULL OR $2::text IS NOT NULL))) \
            AND ($2::text IS NULL OR p.codigo ILIKE '%' || $2 || '%' \
                 OR p.ean::text ILIKE '%' || $2 || '%' OR p.descricao ILIKE '%' || $2 || '%') \
            AND (NOT $3 OR coalesce(s.quantidade, 0) < m.quantidade) \

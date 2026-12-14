@@ -82,6 +82,7 @@ async fn ajuste_atualiza_saldo(pool: PgPool) {
     let simples = produto(&pool, emp, "P-1", "UN", "nenhum").await;
     let lote = produto(&pool, emp, "L-1", "KG", "lote").await;
     let serie = produto(&pool, emp, "S-1", "UN", "serie").await;
+    produto(&pool, emp, "N-1", "UN", "nenhum").await;
     let url = subir_api(pool).await;
 
     // Saldos iniciais pela API: P-1 10 UN; L-1 com dois lotes (B vence primeiro); S-1 2 series.
@@ -213,30 +214,61 @@ async fn ajuste_atualiza_saldo(pool: PgPool) {
         );
         e.set_ajuste_aberto(false);
 
-        // Linha do tempo de S-1: entrada das duas series e saida de SN-2; filtro por SN-1.
+        // Linha do tempo de S-1, mais recente primeiro: saida de SN-2 e entrada das duas
+        // series; filtro por SN-1.
         selecionar(&j, "S-1");
         e.invoke_abrir_tempo();
         ocioso(&j);
         assert!(e.get_tempo_aberto());
         let movs: Vec<_> = e.get_movimentos().iter().collect();
         assert_eq!(movs.len(), 2);
-        assert_eq!(movs[0].tipo, "ajuste");
+        assert_eq!(movs[1].tipo, "ajuste");
         assert_eq!(
-            (movs[0].quantidade.as_str(), movs[0].positiva),
+            (movs[1].quantidade.as_str(), movs[1].positiva),
             ("+2", true)
         );
         assert_eq!(
-            (movs[1].quantidade.as_str(), movs[1].positiva),
+            (movs[0].quantidade.as_str(), movs[0].positiva),
             ("-1", false)
         );
-        assert_eq!(movs[1].series, "SN-2");
-        assert_eq!(movs[1].justificativa, "Extravio");
-        assert_eq!(movs[1].usuario, "est@x.com");
-        assert_eq!(movs[0].valor, "R$ 5,00");
+        assert_eq!(movs[0].series, "SN-2");
+        assert_eq!(movs[0].justificativa, "Extravio");
+        assert_eq!(movs[0].usuario, "est@x.com");
+        assert_eq!(movs[1].valor, "R$ 5,00");
         e.set_tempo_serie("SN-1".into());
         e.invoke_filtrar_tempo();
         ocioso(&j);
         assert_eq!(e.get_movimentos().row_count(), 1);
+        e.set_tempo_aberto(false);
+
+        // Produto novo, sem saldo nem minimo: so aparece buscando; a entrada pede o custo.
+        assert!(saldos(&j).iter().all(|l| l.codigo != "N-1"));
+        e.set_busca("N-1".into());
+        e.invoke_buscar();
+        ocioso(&j);
+        assert_eq!(saldos(&j).len(), 1);
+        assert_eq!(quantidade(&j, "N-1"), "0");
+        selecionar(&j, "N-1");
+        e.invoke_abrir_ajuste();
+        ocioso(&j);
+        assert!(
+            e.get_ajuste_pede_custo(),
+            "sem custo medio: campo de custo visivel"
+        );
+        e.set_ajuste_entrada(true);
+        e.set_ajuste_quantidade("7".into());
+        e.set_ajuste_justificativa("Saldo inicial".into());
+        e.invoke_ajustar();
+        ocioso(&j);
+        let erro = j.global::<app::ErroCampo>();
+        assert_eq!(erro.get_campo(), "custo_unitario");
+        assert!(e.get_ajuste_aberto());
+        e.set_ajuste_custo("4,50".into());
+        e.invoke_ajustar();
+        ocioso(&j);
+        assert_eq!(j.get_aviso(), "AJUSTE_SALVO");
+        assert_eq!(quantidade(&j, "N-1"), "7");
+        assert_eq!(saldos(&j)[0].valor, "R$ 31,50");
     })
     .await
     .unwrap();

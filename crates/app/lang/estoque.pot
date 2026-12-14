@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 16:18+0000\n"
+"POT-Creation-Date: 2026-12-14 16:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -178,14 +178,14 @@ msgctxt "Modal"
 msgid "Cancelar"
 msgstr ""
 
-#: crates/app/ui/componentes/tabela.slint:196
-msgctxt "Tabela"
-msgid "Carregando…"
-msgstr ""
-
-#: crates/app/ui/componentes/tabela.slint:196
+#: crates/app/ui/componentes/tabela.slint:128
 msgctxt "Tabela"
 msgid "Nenhum registro"
+msgstr ""
+
+#: crates/app/ui/componentes/tabela.slint:197
+msgctxt "Tabela"
+msgid "Carregando…"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:48
@@ -614,307 +614,319 @@ msgctxt "Saldos"
 msgid "Valor"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:252
+#. Produto sem saldo nem minimo so aparece buscando (saldo inicial por ajuste).
+#: crates/app/ui/telas/estoque.slint:222
+msgctxt "Saldos"
+msgid "Digite o código ou a descrição para encontrar um produto sem saldo."
+msgstr ""
+
+#. Produto sem saldo nem minimo so aparece buscando (saldo inicial por ajuste).
+#: crates/app/ui/telas/estoque.slint:222
+msgctxt "Saldos"
+msgid "Nenhum produto encontrado"
+msgstr ""
+
+#: crates/app/ui/telas/estoque.slint:254
 msgctxt "Saldos"
 msgid "Abaixo do mínimo"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:289
+#: crates/app/ui/telas/estoque.slint:291
 msgctxt "Saldos"
 msgid "{n} produto"
 msgid_plural "{n} produtos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/estoque.slint:296
+#: crates/app/ui/telas/estoque.slint:298
 msgctxt "Saldos"
 msgid "Valor em estoque"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:335
+#: crates/app/ui/telas/estoque.slint:337
 msgctxt "EmTransito"
 msgid "Transferência"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:336
+#: crates/app/ui/telas/estoque.slint:338
 msgctxt "EmTransito"
 msgid "Enviada em"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:337
+#: crates/app/ui/telas/estoque.slint:339
 msgctxt "EmTransito"
 msgid "Sentido"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:338
+#: crates/app/ui/telas/estoque.slint:340
 msgctxt "EmTransito"
 msgid "Filial e produtos"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:339
+#: crates/app/ui/telas/estoque.slint:341
 msgctxt "EmTransito"
 msgid "Valor"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:345
+#: crates/app/ui/telas/estoque.slint:347
 msgctxt "EmTransito"
 msgid "Transferência {}"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:359
+#: crates/app/ui/telas/estoque.slint:361
 msgctxt "EmTransito"
 msgid "Chegando"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:359
+#: crates/app/ui/telas/estoque.slint:361
 msgctxt "EmTransito"
 msgid "Saindo"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:378
+#: crates/app/ui/telas/estoque.slint:380
 msgctxt "EmTransito"
 msgid "{n} transferência pendente"
 msgid_plural "{n} transferências pendentes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/estoque.slint:392
+#: crates/app/ui/telas/estoque.slint:394
 msgctxt "TelaEstoque"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:393
+#: crates/app/ui/telas/estoque.slint:395
 msgctxt "TelaEstoque"
 msgid "Saldos, trânsito e ajustes da filial ativa"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:400
+#: crates/app/ui/telas/estoque.slint:402
 msgctxt "TelaEstoque"
 msgid "Linha do tempo"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:406
+#: crates/app/ui/telas/estoque.slint:408
 msgctxt "TelaEstoque"
 msgid "Ajustar estoque"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:432
+#: crates/app/ui/telas/estoque.slint:434
 msgctxt "TelaEstoque"
 msgid "Selecione uma filial no cabeçalho"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:439
+#: crates/app/ui/telas/estoque.slint:441
 msgctxt "TelaEstoque"
 msgid ""
 "Saldos e ajustes são sempre de uma filial. Escolha uma no seletor do topo."
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:457
+#: crates/app/ui/telas/estoque.slint:459
 msgctxt "TelaEstoque"
 msgid "Saldos"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:462
+#: crates/app/ui/telas/estoque.slint:464
 msgctxt "TelaEstoque"
 msgid "Em trânsito"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:462
+#: crates/app/ui/telas/estoque.slint:464
 msgctxt "TelaEstoque"
 msgid "Em trânsito ({})"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:546
+#: crates/app/ui/telas/estoque.slint:548
 msgctxt "DialogoAjuste"
 msgid "Ajustar estoque"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:547
+#: crates/app/ui/telas/estoque.slint:549
 msgctxt "DialogoAjuste"
 msgid "Registrar entrada"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:547
+#: crates/app/ui/telas/estoque.slint:549
 msgctxt "DialogoAjuste"
 msgid "Registrar saída"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:566
+#: crates/app/ui/telas/estoque.slint:568
 msgctxt "DialogoAjuste"
 msgid "Sentido"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:572
+#: crates/app/ui/telas/estoque.slint:574
 msgctxt "DialogoAjuste"
 msgid "Entrada (+)"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:583
+#: crates/app/ui/telas/estoque.slint:585
 msgctxt "DialogoAjuste"
 msgid "Saída (−)"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:600
+#: crates/app/ui/telas/estoque.slint:602
 msgctxt "DialogoAjuste"
 msgid "Quantidade ({})"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:610
+#: crates/app/ui/telas/estoque.slint:612
 msgctxt "DialogoAjuste"
 msgid "Custo unitário (R$)"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:619
+#: crates/app/ui/telas/estoque.slint:621
 msgctxt "DialogoAjuste"
 msgid "Sem custo médio nesta filial: informe o custo para valorizar a entrada."
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:630
+#: crates/app/ui/telas/estoque.slint:632
 msgctxt "DialogoAjuste"
 msgid "Lote"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:631
+#: crates/app/ui/telas/estoque.slint:633
 msgctxt "DialogoAjuste"
 msgid "Código do lote"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:639
+#: crates/app/ui/telas/estoque.slint:641
 msgctxt "DialogoAjuste"
 msgid "Validade (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:640
+#: crates/app/ui/telas/estoque.slint:642
 msgctxt "DialogoAjuste"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:650
+#: crates/app/ui/telas/estoque.slint:652
 msgctxt "DialogoAjuste"
 msgid "Lote (vence primeiro no topo)"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:657
+#: crates/app/ui/telas/estoque.slint:659
 msgctxt "DialogoAjuste"
 msgid "Nenhum lote com saldo nesta filial."
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:668 crates/app/ui/telas/estoque.slint:680
+#: crates/app/ui/telas/estoque.slint:670 crates/app/ui/telas/estoque.slint:682
 msgctxt "DialogoAjuste"
 msgid "Números de série"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:677
+#: crates/app/ui/telas/estoque.slint:679
 msgctxt "DialogoAjuste"
 msgid "Um por linha ou separados por vírgula"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:695
+#: crates/app/ui/telas/estoque.slint:697
 msgctxt "DialogoAjuste"
 msgid "A quantidade é o número de séries informadas."
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:703
+#: crates/app/ui/telas/estoque.slint:705
 msgctxt "DialogoAjuste"
 msgid "Séries que saem"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:707
+#: crates/app/ui/telas/estoque.slint:709
 msgctxt "DialogoAjuste"
 msgid "Nenhuma série em estoque nesta filial."
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:741
+#: crates/app/ui/telas/estoque.slint:743
 msgctxt "DialogoAjuste"
 msgid "Justificativa"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:742
+#: crates/app/ui/telas/estoque.slint:744
 msgctxt "DialogoAjuste"
 msgid "Ex.: contagem de inventário, avaria, extravio"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:759
+#: crates/app/ui/telas/estoque.slint:761
 msgctxt "DialogoLinhaDoTempo"
 msgid "Linha do tempo · {}"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:760
+#: crates/app/ui/telas/estoque.slint:762
 msgctxt "DialogoLinhaDoTempo"
 msgid "Fechar"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:772
+#: crates/app/ui/telas/estoque.slint:774
 msgctxt "DialogoLinhaDoTempo"
 msgid "Número de série"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:773
+#: crates/app/ui/telas/estoque.slint:775
 msgctxt "DialogoLinhaDoTempo"
 msgid "Filtra as movimentações da série"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:782
+#: crates/app/ui/telas/estoque.slint:784
 msgctxt "DialogoLinhaDoTempo"
 msgid "Filtrar"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:786
+#: crates/app/ui/telas/estoque.slint:788
 msgctxt "DialogoLinhaDoTempo"
 msgid "Limpar"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:800
+#: crates/app/ui/telas/estoque.slint:802
 msgctxt "DialogoLinhaDoTempo"
 msgid "Data e hora"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:801
+#: crates/app/ui/telas/estoque.slint:803
 msgctxt "DialogoLinhaDoTempo"
 msgid "Movimento"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:802
+#: crates/app/ui/telas/estoque.slint:804
 msgctxt "DialogoLinhaDoTempo"
 msgid "Quantidade"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:803
+#: crates/app/ui/telas/estoque.slint:805
 msgctxt "DialogoLinhaDoTempo"
 msgid "Custo"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:804
+#: crates/app/ui/telas/estoque.slint:806
 msgctxt "DialogoLinhaDoTempo"
 msgid "Valor"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:805
+#: crates/app/ui/telas/estoque.slint:807
 msgctxt "DialogoLinhaDoTempo"
 msgid "Referência"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:841
+#: crates/app/ui/telas/estoque.slint:843
 msgctxt "DialogoLinhaDoTempo"
 msgid "Nota #{}"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:841
+#: crates/app/ui/telas/estoque.slint:843
 msgctxt "DialogoLinhaDoTempo"
 msgid "Transferência #{}"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:842
+#: crates/app/ui/telas/estoque.slint:844
 msgctxt "DialogoLinhaDoTempo"
 msgid "lote {}"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:845
+#: crates/app/ui/telas/estoque.slint:847
 msgctxt "DialogoLinhaDoTempo"
 msgid "sistema"
 msgstr ""
 
-#: crates/app/ui/telas/estoque.slint:851
+#: crates/app/ui/telas/estoque.slint:853
 msgctxt "DialogoLinhaDoTempo"
 msgid "{n} movimentação"
 msgid_plural "{n} movimentações"
@@ -2033,10 +2045,15 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:63
 msgctxt "Mensagens"
-msgid "Número de série repetido."
+msgid "Esta unidade aceita só quantidades inteiras."
 msgstr ""
 
 #: crates/app/ui/tema.slint:64
+msgctxt "Mensagens"
+msgid "Número de série repetido."
+msgstr ""
+
+#: crates/app/ui/tema.slint:65
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

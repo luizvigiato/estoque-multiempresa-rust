@@ -218,6 +218,8 @@ component Saldos inherits VerticalLayout {
         ];
         vazia: EstoqueUi.linhas.length == 0;
         carregando: root.carregando;
+        // Produto sem saldo nem minimo so aparece buscando (saldo inicial por ajuste).
+        texto-vazio: EstoqueUi.busca == "" ? @tr("Digite o código ou a descrição para encontrar um produto sem saldo.") : @tr("Nenhum produto encontrado");
 
         for l[i] in EstoqueUi.linhas: LinhaTabela {
             selecionada: i == EstoqueUi.selecionada;

@@ -125,6 +125,7 @@ export component Tabela inherits Rectangle {
     in property <[ColunaTabela]> colunas;
     in property <bool> vazia;
     in property <bool> carregando;
+    in property <string> texto-vazio: @tr("Nenhum registro");
 
     background: Tema.superficie;
     border-color: Tema.borda;
@@ -193,10 +194,11 @@ export component Tabela inherits Rectangle {
                     }
                 }
                 Text {
-                    text: root.carregando ? @tr("Carregando…") : @tr("Nenhum registro");
+                    text: root.carregando ? @tr("Carregando…") : root.texto-vazio;
                     color: Tema.texto-suave;
                     font-size: 14px;
                     horizontal-alignment: center;
+                    wrap: word-wrap;
                 }
             }
         }

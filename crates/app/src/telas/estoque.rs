@@ -17,7 +17,7 @@ use dominio::{
         TipoMovimentacao, TransferenciaSaida,
     },
     permissoes::Permissao,
-    produtos::{Rastreio, Unidade, validar_quantidade},
+    produtos::{ErroQuantidade, Rastreio, Unidade, validar_quantidade},
 };
 use rust_decimal::Decimal;
 use slint::{ComponentHandle, Model, SharedString};
@@ -407,9 +407,13 @@ fn pedido(
         }
         Decimal::from(series.len())
     } else {
-        decimal_positivo_de_texto(&g.get_ajuste_quantidade())
-            .filter(|q| validar_quantidade(*q, produto.unidade).is_ok())
-            .ok_or(("quantidade", "DADOS_INVALIDOS"))?
+        let q = decimal_positivo_de_texto(&g.get_ajuste_quantidade())
+            .ok_or(("quantidade", "DADOS_INVALIDOS"))?;
+        match validar_quantidade(q, produto.unidade) {
+            Ok(()) => q,
+            Err(ErroQuantidade::Fracionada) => return Err(("quantidade", "QUANTIDADE_INTEIRA")),
+            Err(_) => return Err(("quantidade", "DADOS_INVALIDOS")),
+        }
     };
     let custo = g.get_ajuste_custo();
     // A saida sai pelo custo medio: a API recusa custo informado.
@@ -487,6 +491,7 @@ fn abrir_tempo(s: &Shell, j: &AppWindow) {
     g.set_tempo_serie(SharedString::new());
     g.set_movimentos(modelo(Vec::new()));
     g.set_tempo_aberto(true);
+    // Mesmo `produto` do ajuste: seguro, os dialogos sao modais (um aberto por vez).
     s.estado.borrow_mut().estoque.produto = Some(saldo);
     buscar_tempo(s, j);
 }
@@ -515,8 +520,10 @@ fn buscar_tempo(s: &Shell, j: &AppWindow) {
             if s.estado.borrow().estoque.seq_tempo != seq || !g.get_tempo_aberto() {
                 return;
             }
+            // A API devolve em ordem cronologica; a tela mostra a mais recente primeiro.
             g.set_movimentos(modelo(
                 movs.iter()
+                    .rev()
                     .map(|m| linha_do_movimento(m, unidade))
                     .collect(),
             ));

@@ -550,3 +550,28 @@ async fn ajuste_negativo_com_lote(pool: PgPool) {
         .await;
     assert_eq!((s, v["campo"].as_str()), (INVALIDO, Some("lote_id")));
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn saldos_com_busca_incluem_ativo_sem_saldo(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    a.produto("P1", "nenhum").await;
+    let inativo = a.produto("P2", "nenhum").await;
+    sqlx::query("UPDATE produto SET ativo = false WHERE id = $1")
+        .bind(inativo)
+        .execute(&pool)
+        .await
+        .unwrap();
+    // Sem busca: so quem tem saldo ou minimo.
+    let v = a.get("/estoque/saldos").await;
+    assert_eq!(v.as_array().unwrap().len(), 0, "{v}");
+    // Com busca: o ativo sem saldo aparece zerado (permite o ajuste de saldo inicial).
+    let v = a.get("/estoque/saldos?busca=p").await;
+    assert_eq!(v.as_array().unwrap().len(), 1, "{v}");
+    assert_eq!(v[0]["codigo"], "P1");
+    assert_eq!(v[0]["quantidade"], "0");
+    assert_eq!(v[0]["custo_medio"], "0");
+    assert_eq!(v[0]["abaixo_minimo"], false);
+    // "Somente abaixo do minimo" continua exigindo minimo.
+    let v = a.get("/estoque/saldos?busca=p&abaixo_minimo=true").await;
+    assert_eq!(v.as_array().unwrap().len(), 0, "{v}");
+}

@@ -115,12 +115,20 @@ async fn saldo_insuficiente_mostra_mensagem(pool: PgPool) {
         e.invoke_abrir_ajuste();
         ocioso(&j);
         e.set_ajuste_entrada(false);
-        // Quantidade invalida para a unidade: barrada no app.
+        // Fracao em unidade inteira: barrada no app com mensagem propria.
         e.set_ajuste_quantidade("1,5".into());
         e.set_ajuste_justificativa("Contagem".into());
         e.invoke_ajustar();
         assert!(!j.get_ocupado());
         assert_eq!(erro.get_campo(), "quantidade");
+        assert_eq!(erro.get_chave(), "QUANTIDADE_INTEIRA");
+        assert_eq!(
+            j.global::<app::Mensagens>().invoke_campo(erro.get_chave()),
+            "Esta unidade aceita só quantidades inteiras."
+        );
+        // Texto que nao e numero: generico.
+        e.set_ajuste_quantidade("abc".into());
+        e.invoke_ajustar();
         assert_eq!(erro.get_chave(), "DADOS_INVALIDOS");
         // Mais do que o saldo: a API recusa e a mensagem aparece no campo.
         e.set_ajuste_quantidade("5".into());

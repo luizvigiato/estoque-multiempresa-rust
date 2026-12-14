@@ -1879,3 +1879,15 @@ msgstr "Select a branch in the header"
 msgctxt "TelaEstoque"
 msgid "Saldos e ajustes são sempre de uma filial. Escolha uma no seletor do topo."
 msgstr "Balances and adjustments always belong to one branch. Choose one in the selector at the top."
+
+msgctxt "Saldos"
+msgid "Digite o código ou a descrição para encontrar um produto sem saldo."
+msgstr "Type the code or description to find a product with no stock."
+
+msgctxt "Saldos"
+msgid "Nenhum produto encontrado"
+msgstr "No product found"
+
+msgctxt "Mensagens"
+msgid "Esta unidade aceita só quantidades inteiras."
+msgstr "This unit only accepts whole quantities."
