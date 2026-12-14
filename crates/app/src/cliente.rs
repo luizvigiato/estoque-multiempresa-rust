@@ -78,6 +78,9 @@ impl fmt::Debug for Cliente {
 
 type R<T> = Result<T, ErroCliente>;
 
+/// Arquivo de ate 10 MB em link lento: os 10 s do cliente nao bastam (a API da 120 s ao envio).
+const PRAZO_ARQUIVO: Duration = Duration::from_secs(120);
+
 fn entidade_texto(e: TipoEntidadeDocumento) -> &'static str {
     match e {
         TipoEntidadeDocumento::Parceiro => "parceiro",
@@ -351,13 +354,20 @@ impl Cliente {
             form = form.text("validade", v.format("%Y-%m-%d").to_string());
         }
         let form = form.part("arquivo", Part::bytes(bytes).file_name(nome.to_owned()));
-        self.json(self.req(Method::POST, "/documentos").multipart(form))
-            .await
+        self.json(
+            self.req(Method::POST, "/documentos")
+                .timeout(PRAZO_ARQUIVO)
+                .multipart(form),
+        )
+        .await
     }
     /// Bytes do documento (a API audita o download).
     pub async fn baixar_documento(&self, id: Uuid) -> R<Vec<u8>> {
         let resp = self
-            .enviar(self.req(Method::GET, &format!("/documentos/{id}/conteudo")))
+            .enviar(
+                self.req(Method::GET, &format!("/documentos/{id}/conteudo"))
+                    .timeout(PRAZO_ARQUIVO),
+            )
             .await?;
         let status = resp.status().as_u16();
         resp.bytes()
