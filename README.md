@@ -13,6 +13,13 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 - **Transferências entre filiais** com estoque em trânsito, recebimento parcial (perda justificada e valorizada) e cancelamento.
 - **Ajuste de inventário** e **linha do tempo** do produto (filtrável por série), respeitando as filiais que cada usuário pode ver.
 
+### Fornecedores
+- **Situação controlada**: fornecedor novo nasce em homologação e só recebe nota de entrada depois de ativo; bloqueio e desbloqueio exigem permissão própria e motivo, e toda mudança fica na auditoria.
+- **Conferência a cada entrada**: quantidade conforme, avaria e prazo (data prevista sugerida pelo prazo de entrega do fornecedor) geram uma nota automática por nota fiscal.
+- **Avaliações e classe A/B/C**: avaliações manuais de 1 a 5 combinadas com as conferências por pesos configuráveis por empresa, com histórico de 12 meses, ranking e alerta que sugere bloqueio (a decisão é sempre humana). Nota estornada sai do cálculo.
+- **Condições comerciais e produtos fornecidos** por fornecedor.
+- **Documentos** (certidões, contratos, XML/DANFE de notas) com validade e aviso de vencimento; cada download é auditado e remover é definitivo no banco.
+
 ### Fundação
 
 - **Multiempresa com RLS**: cada requisição roda numa transação com o contexto da empresa; o banco recusa linhas de outros tenants mesmo se a aplicação errar.
@@ -25,6 +32,8 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 
 - **Saldo mantido pelo banco**: a API só insere movimentações; um trigger `SECURITY DEFINER` atualiza saldo, lote e custo médio. Para a API as tabelas de saldo são só leitura.
 - **Saldo negativo é impossível**: `CHECK (quantidade >= 0)` com trava de linha no trigger; duas saídas simultâneas não passam do saldo, e a violação vira `ESTOQUE_SALDO_INSUFICIENTE`.
+- **Qualidade calculada na leitura**: nota e classe saem de funções puras do domínio sobre as conferências e avaliações da janela; não há nota materializada que possa ficar desatualizada.
+- **Arquivos fora do banco**: metadados e SHA-256 no Postgres, conteúdo no S3 (MinIO local). A chave do objeto é gerada pela API e o tipo é conferido pelos bytes, nunca pelo nome ou cabeçalho enviados.
 - **Decimais como string no JSON** (`"10.5000"`): quantidades e valores nunca passam por ponto flutuante, da tabela à tela.
 
 ## Stack
@@ -84,7 +93,7 @@ cargo test --workspace
 1. Plano 1 — Fundação: multiempresa, RLS, auditoria, auth, permissões, cadastros (concluído).
 2. Plano 2 — App desktop (Slint): configuração do servidor, login, escolha de filial, menu, tema claro/escuro, i18n, telas de cadastro e auditoria (concluído).
 3. Plano 3 — Produtos e estoque: produtos, parceiros, notas de entrada/saída (registro), livro-razão, custo médio, transferências, lote/validade/série (concluído).
-4. Plano 4 — Fornecedores: status, conferência no recebimento, avaliações, classificação A/B/C, documentos (MinIO/S3).
+4. Plano 4 — Fornecedores: status, conferência no recebimento, avaliações, classificação A/B/C, documentos (MinIO/S3) (concluído).
 5. Plano 5 — RH: cadastro completo de colaboradores, férias, documentos, LGPD.
 6. Plano 6 — Relatórios e dashboard, exportação CSV/PDF.
 7. Plano 7 — Entrega: dados de demonstração, instaladores (cargo-packager), release, 2FA opcional, troca e redefinição de senha com revogação de sessões, login por empresa (e-mail único por empresa), âncora externa da trilha de auditoria (HMAC).
