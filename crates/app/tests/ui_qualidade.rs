@@ -9,6 +9,7 @@ use app::{
 };
 use chrono::{Days, Local};
 use comum::{adicionar_atribuicao, criar_empresa_teste, criar_usuario_teste, esperar, subir_api};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use slint::{ComponentHandle, Model};
 use sqlx::PgPool;
 
@@ -118,6 +119,20 @@ async fn conferencia_e_avaliacao_mudam_classe(pool: PgPool) {
         n.set_emissao(dia(emissao).into());
         n.invoke_sugerir_prevista();
         assert_eq!(n.get_conf_prevista(), dia(emissao + Days::new(5)));
+        // Editada pelo usuario, a prevista nao e mais recalculada.
+        let campos: Vec<_> = ElementHandle::find_by_accessible_label(&j, "Entrega prevista")
+            .filter(|e| e.accessible_role() == Some(AccessibleRole::TextInput))
+            .collect();
+        assert_eq!(campos.len(), 1);
+        campos[0].set_accessible_value(dia(emissao + Days::new(6)));
+        assert!(n.get_conf_prevista_editada());
+        n.set_emissao(dia(emissao - Days::new(1)).into());
+        n.invoke_sugerir_prevista();
+        n.set_parceiro(0);
+        n.invoke_sugerir_prevista();
+        n.set_emissao(dia(emissao).into());
+        n.invoke_sugerir_prevista();
+        assert_eq!(n.get_conf_prevista(), dia(emissao + Days::new(6)));
         n.set_numero("100".into());
         n.set_serie("1".into());
         let it = j.global::<ItensUi>();
@@ -142,7 +157,7 @@ async fn conferencia_e_avaliacao_mudam_classe(pool: PgPool) {
         n.set_conf_observacao("x".repeat(1001).into());
         n.invoke_registrar();
         assert_eq!(erro.get_campo(), "conferencia.observacao");
-        // Recebida hoje, prevista ha 5 dias: atrasada. Avaria marcada: nota 33,33.
+        // Recebida hoje, prevista ha 4 dias: atrasada. Avaria marcada: nota 33,33.
         n.set_conf_observacao("Duas caixas amassadas".into());
         n.set_conf_sem_avaria(false);
         n.invoke_registrar();
@@ -155,7 +170,7 @@ async fn conferencia_e_avaliacao_mudam_classe(pool: PgPool) {
         esperar(&j, |j| !j.global::<NotasUi>().get_detalhe_carregando());
         let d = n.get_detalhe();
         assert!(d.com_conferencia);
-        assert_eq!(d.conf_prevista, dia(emissao + Days::new(5)));
+        assert_eq!(d.conf_prevista, dia(emissao + Days::new(6)));
         assert!(!d.conf_no_prazo && d.conf_conforme && !d.conf_sem_avaria);
         assert_eq!(d.conf_nota, "33,33");
         assert_eq!(d.conf_observacao, "Duas caixas amassadas");

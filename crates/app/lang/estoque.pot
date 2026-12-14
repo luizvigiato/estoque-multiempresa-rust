@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 21:07+0000\n"
+"POT-Creation-Date: 2026-12-14 21:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2385,49 +2385,49 @@ msgid ""
 "de novo."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1088
+#: crates/app/ui/telas/parceiros.slint:1096
 msgctxt "SeletorNota"
 msgid "{}: {}"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1118
+#: crates/app/ui/telas/parceiros.slint:1157
 msgctxt "DialogoAvaliacao"
 msgid "Nova avaliação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1119
+#: crates/app/ui/telas/parceiros.slint:1158
 msgctxt "DialogoAvaliacao"
 msgid "Registrar avaliação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1129
+#: crates/app/ui/telas/parceiros.slint:1168
 msgctxt "DialogoAvaliacao"
 msgid ""
 "{}: de 1 (muito ruim) a 5 (excelente). Avaliações não podem ser alteradas "
 "depois."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1135
+#: crates/app/ui/telas/parceiros.slint:1174
 msgctxt "DialogoAvaliacao"
 msgid "Preço"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1141
+#: crates/app/ui/telas/parceiros.slint:1180
 msgctxt "DialogoAvaliacao"
 msgid "Atendimento"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1147
+#: crates/app/ui/telas/parceiros.slint:1186
 msgctxt "DialogoAvaliacao"
 msgid "Documentação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1153
+#: crates/app/ui/telas/parceiros.slint:1192
 msgctxt "DialogoAvaliacao"
 msgid "Comentário (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1154
+#: crates/app/ui/telas/parceiros.slint:1193
 msgctxt "DialogoAvaliacao"
 msgid "Até 1000 caracteres"
 msgstr ""

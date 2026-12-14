@@ -1066,6 +1066,13 @@ component SeletorNota inherits VerticalLayout {
 
     property <bool> com-erro: ErroCampo.campo == campo;
 
+    function escolher(n: int) {
+        root.valor = n;
+        if root.com-erro {
+            ErroCampo.campo = "";
+        }
+    }
+
     spacing: 6px;
     Text {
         text: root.rotulo;
@@ -1084,10 +1091,35 @@ component SeletorNota inherits VerticalLayout {
             border-width: 1px;
             border-color: root.com-erro ? Tema.perigo : marcado ? Tema.primaria : Tema.borda;
             background: marcado ? Tema.primaria : i-toque.has-hover && root.habilitado ? Tema.realce : Tema.superficie;
+            opacity: root.habilitado ? 1 : 0.55;
             accessible-role: button;
             accessible-label: @tr("{}: {}", root.rotulo, n);
             accessible-checked: marcado;
-            accessible-action-default => { i-toque.clicked(); }
+            accessible-enabled: root.habilitado;
+            accessible-action-default => {
+                if root.habilitado {
+                    root.escolher(n);
+                }
+            }
+            // Tab foca cada opcao; Enter/Espaco escolhe; setas andam entre as notas.
+            i-foco := FocusScope {
+                enabled: root.habilitado;
+                key-pressed(e) => {
+                    if e.text == Key.Return || e.text == " " {
+                        root.escolher(n);
+                        return accept;
+                    }
+                    if e.text == Key.RightArrow && root.valor < 5 {
+                        root.escolher(max(1, root.valor + 1));
+                        return accept;
+                    }
+                    if e.text == Key.LeftArrow && root.valor > 1 {
+                        root.escolher(root.valor - 1);
+                        return accept;
+                    }
+                    reject
+                }
+            }
             Text {
                 text: n;
                 color: marcado ? Tema.primaria-texto : Tema.texto;
@@ -1096,13 +1128,20 @@ component SeletorNota inherits VerticalLayout {
             }
             i-toque := TouchArea {
                 enabled: root.habilitado;
-                mouse-cursor: pointer;
+                mouse-cursor: root.habilitado ? pointer : default;
                 clicked => {
-                    root.valor = n;
-                    if root.com-erro {
-                        ErroCampo.campo = "";
-                    }
+                    i-foco.focus();
+                    root.escolher(n);
                 }
+            }
+            if i-foco.has-focus: Rectangle {
+                x: -3px;
+                y: -3px;
+                width: parent.width + 6px;
+                height: parent.height + 6px;
+                border-radius: parent.border-radius + 3px;
+                border-width: 2px;
+                border-color: Tema.primaria;
             }
         }
     }
