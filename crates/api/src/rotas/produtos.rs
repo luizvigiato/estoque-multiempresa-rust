@@ -24,7 +24,7 @@ use crate::{
     estado::Estado,
 };
 
-type Linha = (
+pub(super) type Linha = (
     Uuid,
     String,
     Option<String>,
@@ -38,10 +38,10 @@ type Linha = (
     DateTime<Utc>,
 );
 
-const COLUNAS: &str = "id, codigo, ean::text, descricao, unidade, ncm::text, categoria, \
+pub(super) const COLUNAS: &str = "id, codigo, ean::text, descricao, unidade, ncm::text, categoria, \
                        fornecedor_principal_id, rastreio, ativo, criado_em";
 
-fn saida(l: Linha) -> ProdutoSaida {
+pub(super) fn saida(l: Linha) -> ProdutoSaida {
     ProdutoSaida {
         id: l.0,
         codigo: l.1,

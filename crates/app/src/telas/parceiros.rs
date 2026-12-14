@@ -76,6 +76,7 @@ pub(crate) fn carregar(s: &Shell, j: &AppWindow) {
             .ok()
             .and_then(|i| PAPEIS.get(i).copied().flatten())
             .map(str::to_owned),
+        situacao: None,
     };
     s.carregar(
         async move { cliente.parceiros(&filtro).await },

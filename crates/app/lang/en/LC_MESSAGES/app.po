@@ -234,6 +234,11 @@ msgstr "Integrity check"
 
 #: crates/app/ui/telas/auditoria.slint:62
 msgctxt "AuditoriaUi"
+msgid "Mudança de situação"
+msgstr "Status change"
+
+#: crates/app/ui/telas/auditoria.slint:62
+msgctxt "AuditoriaUi"
 msgid "Todas"
 msgstr "All"
 
@@ -2750,6 +2755,11 @@ msgstr "Product"
 msgctxt "AuditoriaUi"
 msgid "Parceiro"
 msgstr "Partner"
+
+#: crates/app/ui/telas/auditoria.slint:75
+msgctxt "AuditoriaUi"
+msgid "Produtos fornecidos"
+msgstr "Supplied products"
 
 #: crates/app/ui/telas/auditoria.slint:74
 msgctxt "AuditoriaUi"

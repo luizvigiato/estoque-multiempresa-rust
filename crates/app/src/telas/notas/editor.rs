@@ -81,6 +81,7 @@ fn nova(s: &Shell, j: &AppWindow, entrada: bool) {
                 .parceiros(&FiltroParceiros {
                     busca: None,
                     papel: Some(papel.into()),
+                    situacao: None,
                 })
                 .await
         },

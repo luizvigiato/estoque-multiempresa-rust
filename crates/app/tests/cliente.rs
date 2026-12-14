@@ -207,6 +207,7 @@ async fn cliente_cria_produto_e_nota(pool: PgPool) {
         })
         .await
         .unwrap();
+    comum::homologar(&c, parceiro.id).await;
     c.definir_minimo(
         produto.id,
         &MinimoEntrada {

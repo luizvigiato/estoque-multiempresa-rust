@@ -203,6 +203,7 @@ pub(crate) fn carregar(s: &Shell, j: &AppWindow) {
         let filtro = FiltroParceiros {
             busca: None,
             papel: Some("fornecedor".into()),
+            situacao: None,
         };
         s.carregar(
             async move { cliente.parceiros(&filtro).await },

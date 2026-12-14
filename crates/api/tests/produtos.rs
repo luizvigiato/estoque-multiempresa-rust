@@ -598,6 +598,8 @@ async fn openapi_lista_produtos_e_parceiros(pool: PgPool) {
         "/produtos/{id}/minimo",
         "/parceiros",
         "/parceiros/{id}",
+        "/parceiros/{id}/situacao",
+        "/parceiros/{id}/produtos",
     ] {
         assert!(v["paths"][p].is_object(), "{p}");
     }

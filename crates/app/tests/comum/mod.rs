@@ -167,3 +167,17 @@ pub fn nova_janela() -> AppWindow {
     slint::select_bundled_translation("").unwrap();
     j
 }
+
+/// Homologa o fornecedor (nasce `em_homologacao`; nota de entrada exige `ativo`).
+pub async fn homologar(c: &app::cliente::Cliente, fornecedor: Uuid) {
+    use dominio::fornecedores::{SituacaoEntrada, SituacaoFornecedor};
+    c.situacao_parceiro(
+        fornecedor,
+        &SituacaoEntrada {
+            situacao: SituacaoFornecedor::Ativo,
+            motivo: None,
+        },
+    )
+    .await
+    .unwrap();
+}

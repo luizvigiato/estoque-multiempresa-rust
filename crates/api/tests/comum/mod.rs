@@ -183,3 +183,33 @@ pub async fn login(app: &Router, email: &str, senha: &str) -> String {
     assert_eq!(s, StatusCode::OK, "{v}");
     v["token"].as_str().unwrap().to_string()
 }
+
+/// Cria fornecedor (nasce `em_homologacao`) e homologa; o token precisa de
+/// `fornecedor.editar` global.
+pub async fn fornecedor_ativo(app: &Router, token: &str, nome: &str, documento: &str) -> Uuid {
+    let (s, v) = chamar(
+        app,
+        Method::POST,
+        "/parceiros",
+        Some(token),
+        None,
+        Some(
+            serde_json::json!({"documento": documento, "nome": nome, "fornecedor": true,
+            "cliente": false, "endereco": {}, "contatos": {}, "ativo": true}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let id: Uuid = v["id"].as_str().unwrap().parse().unwrap();
+    let (s, v) = chamar(
+        app,
+        Method::POST,
+        &format!("/parceiros/{id}/situacao"),
+        Some(token),
+        None,
+        Some(serde_json::json!({"situacao": "ativo"})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    id
+}

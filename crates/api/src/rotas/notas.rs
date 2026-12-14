@@ -382,6 +382,7 @@ async fn movimentar_itens(
     (status = 403, description = "PERMISSAO_NEGADA (estoque.entrada ou estoque.saida, conforme o tipo)"),
     (status = 409, description = "CONFLITO (campo numero ou chave: nota ja registrada; itens[i].series: serie ja em estoque)"),
     (status = 422, description = "FILIAL_OBRIGATORIA; ESTOQUE_SALDO_INSUFICIENTE (campo itens[i].quantidade); \
+        FORNECEDOR_INDISPONIVEL (campo parceiro_id: entrada de fornecedor fora de ativo); \
         DADOS_INVALIDOS (campo numero, serie, chave, parceiro_id, itens, itens[i].produto_id, \
         itens[i].quantidade, itens[i].valor_unitario, itens[i].lote, itens[i].lote_id ou itens[i].series)"),
 ))]
@@ -409,15 +410,25 @@ pub async fn criar(
         return Err(invalido("itens"));
     }
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let parceiro_ok: Option<bool> = sqlx::query_scalar(
-        "SELECT ativo AND CASE WHEN $2 THEN fornecedor ELSE cliente END FROM parceiro WHERE id = $1",
+    // FOR SHARE: a situacao nao muda entre esta leitura e o commit da nota.
+    let parceiro: Option<(bool, Option<String>)> = sqlx::query_as(
+        "SELECT ativo AND CASE WHEN $2 THEN fornecedor ELSE cliente END, situacao_fornecedor \
+         FROM parceiro WHERE id = $1 FOR SHARE",
     )
     .bind(e.parceiro_id)
     .bind(entrada)
     .fetch_optional(&mut *tx)
     .await?;
-    if parceiro_ok != Some(true) {
-        return Err(invalido("parceiro_id"));
+    match parceiro {
+        Some((true, situacao)) => {
+            if entrada && situacao.as_deref() != Some("ativo") {
+                return Err(ErroApi::com_campo(
+                    CodigoErro::FornecedorIndisponivel,
+                    "parceiro_id",
+                ));
+            }
+        }
+        _ => return Err(invalido("parceiro_id")),
     }
     let mut itens = validar_itens(&mut tx, &e.itens, entrada).await?;
     let mut total = Decimal::ZERO;

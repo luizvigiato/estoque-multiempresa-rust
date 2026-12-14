@@ -87,6 +87,11 @@ fn roteador() -> Router<Estado> {
             "/parceiros/{id}",
             get(rotas::parceiros::obter).put(rotas::parceiros::atualizar),
         )
+        .route("/parceiros/{id}/situacao", post(rotas::parceiros::situacao))
+        .route(
+            "/parceiros/{id}/produtos",
+            get(rotas::parceiros::produtos).put(rotas::parceiros::definir_produtos),
+        )
         .route(
             "/notas",
             get(rotas::notas::listar).post(rotas::notas::criar),

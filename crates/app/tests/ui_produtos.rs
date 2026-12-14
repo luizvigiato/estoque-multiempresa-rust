@@ -226,6 +226,7 @@ async fn cria_produto_com_minimo_e_busca(pool: PgPool) {
                 .unwrap()
                 .remove(0)
                 .id;
+            comum::homologar(&c, fornecedor).await;
             let produto = l[0].id.parse().unwrap();
             c.com_filial(Some(filial))
                 .criar_nota(&NotaEntrada {

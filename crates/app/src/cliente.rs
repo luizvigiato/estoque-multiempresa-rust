@@ -12,6 +12,7 @@ use dominio::{
         MovimentacaoSaida, NotaEntrada, NotaSaida, PaginaNotas, RecebimentoEntrada, SaldoSaida,
         TransferenciaEntrada, TransferenciaSaida,
     },
+    fornecedores::SituacaoEntrada,
     produtos::{
         FiltroParceiros, FiltroProdutos, MinimoEntrada, ParceiroEntrada, ParceiroSaida,
         ProdutoEntrada, ProdutoSaida,
@@ -246,6 +247,13 @@ impl Cliente {
     pub async fn atualizar_parceiro(&self, id: Uuid, e: &ParceiroEntrada) -> R<ParceiroSaida> {
         self.json(self.req(Method::PUT, &format!("/parceiros/{id}")).json(e))
             .await
+    }
+    pub async fn situacao_parceiro(&self, id: Uuid, e: &SituacaoEntrada) -> R<ParceiroSaida> {
+        self.json(
+            self.req(Method::POST, &format!("/parceiros/{id}/situacao"))
+                .json(e),
+        )
+        .await
     }
     pub async fn notas(&self, f: &FiltroNotas) -> R<PaginaNotas> {
         self.json(self.req(Method::GET, "/notas").query(f)).await
