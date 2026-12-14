@@ -7,13 +7,15 @@ pub fn itens_menu(s: &Sessao) -> Vec<Tela> {
     // Estoque e cadastros dependem da filial ativa: globais + as da filial.
     let e = s.permissoes();
     let mut v = vec![Tela::Inicio];
-    if e.contains(&Permissao::ProdutoVer) {
+    // Notas e transferencias buscam produtos: sem produto.ver a tela nao funciona.
+    let ver = e.contains(&Permissao::ProdutoVer);
+    if ver {
         v.extend([Tela::Produtos, Tela::Estoque]);
     }
-    if e.contains(&Permissao::EstoqueEntrada) || e.contains(&Permissao::EstoqueSaida) {
+    if ver && (e.contains(&Permissao::EstoqueEntrada) || e.contains(&Permissao::EstoqueSaida)) {
         v.push(Tela::Notas);
     }
-    if e.contains(&Permissao::EstoqueTransferir) {
+    if ver && e.contains(&Permissao::EstoqueTransferir) {
         v.push(Tela::Transferencias);
     }
     if e.contains(&Permissao::FornecedorVer) {
@@ -143,13 +145,31 @@ mod testes {
         let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
         let s = sessao(
             vec![
-                atrib(Some(a), vec![Permissao::EstoqueSaida]),
+                atrib(
+                    Some(a),
+                    vec![Permissao::EstoqueSaida, Permissao::ProdutoVer],
+                ),
                 atrib(Some(b), vec![Permissao::EstoqueTransferir]),
             ],
             Some(a),
         );
         let m = itens_menu(&s);
         assert!(m.contains(&Tela::Notas) && !m.contains(&Tela::Transferencias));
+    }
+
+    #[test]
+    fn notas_e_transferencias_exigem_ver_produtos() {
+        // As telas buscam produtos (GET /produtos exige produto.ver).
+        let x = Uuid::new_v4();
+        let s = sessao(
+            vec![atrib(
+                Some(x),
+                vec![Permissao::EstoqueEntrada, Permissao::EstoqueTransferir],
+            )],
+            Some(x),
+        );
+        let m = itens_menu(&s);
+        assert!(!m.contains(&Tela::Notas) && !m.contains(&Tela::Transferencias));
     }
 
     #[test]
