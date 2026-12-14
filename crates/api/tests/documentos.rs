@@ -282,6 +282,8 @@ async fn envia_lista_e_baixa_pdf(pool: PgPool) {
     assert_eq!(corpo, PDF);
     assert_eq!(h["content-type"], "application/pdf");
     assert_eq!(h["x-content-type-options"], "nosniff");
+    assert_eq!(h["cache-control"], "no-store");
+    assert_eq!(h["content-security-policy"], "sandbox");
     let disp = h["content-disposition"].to_str().unwrap();
     assert!(
         disp.starts_with("attachment; filename=\"Certid_o negativa.pdf\""),
@@ -292,6 +294,21 @@ async fn envia_lista_e_baixa_pdf(pool: PgPool) {
         "{disp}"
     );
     assert_eq!(auditados(&pool, "baixar", Some("documento")).await, 1);
+    let depois: Value = sqlx::query_scalar(
+        "SELECT depois FROM auditoria WHERE acao = 'baixar' AND entidade = 'documento'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        depois,
+        serde_json::json!({
+            "entidade": "parceiro",
+            "entidade_id": p,
+            "nome_arquivo": "Certidão negativa.pdf",
+            "sha256": hex::encode(Sha256::digest(PDF)),
+        })
+    );
 }
 
 #[sqlx::test]
@@ -605,6 +622,14 @@ async fn remover_esconde_e_audita(pool: PgPool) {
             .await
             .unwrap();
     assert!(removido_por.is_some());
+    let (antes, depois): (Value, Value) = sqlx::query_as(
+        "SELECT antes, depois FROM auditoria WHERE acao = 'excluir' AND entidade = 'documento'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(antes["sha256"], hex::encode(Sha256::digest(PDF)));
+    assert_eq!(depois["removido_por"], removido_por.unwrap().to_string());
     let (s, l) = chamar(
         &a.app,
         Method::GET,

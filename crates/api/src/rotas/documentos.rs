@@ -86,6 +86,8 @@ async fn alvo(
             } else {
                 auth.exigir(Permissao::FornecedorVer)?;
             }
+            // shortcut: aceita parceiro so cliente (e mantem os documentos visiveis se o papel
+            // de fornecedor sair), exigir papel de fornecedor se aparecer documento de cliente.
             sqlx::query("SELECT 1 FROM parceiro WHERE id = $1")
                 .bind(id)
                 .fetch_one(&mut *tx)
@@ -444,6 +446,7 @@ pub async fn conteudo(
     .bind(id)
     .fetch_one(&mut *tx)
     .await?;
+    // Audita a tentativa: a linha fica gravada mesmo se a leitura do armazenamento falhar.
     auditoria::registrar(
         &mut tx,
         &auth.ctx,
@@ -452,7 +455,12 @@ pub async fn conteudo(
             entidade: "documento",
             entidade_id: id.to_string(),
             antes: None,
-            depois: Some(json!({ "nome_arquivo": nome, "sha256": sha256 })),
+            depois: Some(json!({
+                "entidade": entidade,
+                "entidade_id": entidade_id,
+                "nome_arquivo": nome,
+                "sha256": sha256,
+            })),
             filial_id: filial,
             ip: ip_de(&ip),
         },
@@ -471,6 +479,9 @@ pub async fn conteudo(
         .header(header::CONTENT_TYPE, content_type)
         .header(header::CONTENT_DISPOSITION, disposicao(&nome))
         .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        // Arquivo de terceiro: sem cache intermediario e, se aberto no navegador, sem script.
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::CONTENT_SECURITY_POLICY, "sandbox")
         .body(Body::from_stream(objeto.into_stream()))
         .map_err(|_| ErroApi::novo(CodigoErro::Interno))
 }
