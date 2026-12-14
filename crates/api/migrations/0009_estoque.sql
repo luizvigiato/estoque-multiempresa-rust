@@ -265,10 +265,10 @@ BEGIN
        FOR UPDATE;
 
     -- O custo nao vem da API: saida sai pelo custo medio vigente; estorno, pelo
-    -- custo da original; entrada sem custo, pelo custo medio. Perda em transito
+    -- custo da original (mesmo se informado); entrada sem custo, pelo custo medio. Perda em transito
     -- informada sai pelo custo da origem (o mesmo com que a mercadoria entrou).
     IF NEW.estorna_id IS NOT NULL THEN
-        NEW.custo_unitario := coalesce(NEW.custo_unitario, v_original.custo_unitario);
+        NEW.custo_unitario := v_original.custo_unitario;
     ELSIF (NEW.quantidade < 0 AND NEW.tipo <> 'perda_transito') OR NEW.custo_unitario IS NULL THEN
         NEW.custo_unitario := v_custo_medio;
     END IF;

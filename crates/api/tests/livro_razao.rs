@@ -511,9 +511,10 @@ async fn estorno_de_entrada_recalcula_custo_medio(pool: PgPool) {
     let (_, _, entrada) = mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(7))))
         .await
         .unwrap();
+    // Custo informado no estorno e ignorado: vale sempre o da original.
     let estorno = Mov {
         estorna: Some(entrada),
-        ..Mov::de(&c, "estorno", dec!(-10), None)
+        ..Mov::de(&c, "estorno", dec!(-10), Some(dec!(99)))
     };
     let (custo, valor, _) = mover(&mut t, &estorno).await.unwrap();
     assert_eq!((custo, valor), (dec!(7), dec!(70)));
