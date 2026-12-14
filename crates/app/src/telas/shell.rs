@@ -238,6 +238,8 @@ impl Shell {
     fn navegar(&self, j: &AppWindow, tela: crate::Tela) {
         j.set_aviso(SharedString::new());
         j.global::<ErroCampo>().set_campo(SharedString::new());
+        // O detalhe do parceiro (sem alteracoes, ou o descarte ja foi confirmado) fecha.
+        j.global::<crate::ParceirosUi>().set_detalhe_aberto(false);
         j.set_tela_atual(tela);
         self.carregar_tela(j);
     }

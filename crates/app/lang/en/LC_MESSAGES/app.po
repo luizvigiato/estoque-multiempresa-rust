@@ -1285,96 +1285,16 @@ msgid "Fornecedores e clientes num cadastro único"
 msgstr "Suppliers and customers in a single registry"
 
 msgctxt "TelaParceiros"
-msgid "Editar"
-msgstr "Edit"
-
-msgctxt "TelaParceiros"
-msgid "Novo parceiro"
-msgstr "New partner"
-
-msgctxt "TelaParceiros"
-msgid "Buscar"
-msgstr "Search"
-
-msgctxt "TelaParceiros"
-msgid "Nome ou documento"
-msgstr "Name or document"
-
-msgctxt "TelaParceiros"
-msgid "Papel"
-msgstr "Role"
-
-msgctxt "TelaParceiros"
-msgid "Nome"
-msgstr "Name"
-
-msgctxt "TelaParceiros"
-msgid "CPF/CNPJ"
-msgstr "CPF/CNPJ"
-
-msgctxt "TelaParceiros"
-msgid "Papéis"
-msgstr "Roles"
-
-msgctxt "TelaParceiros"
-msgid "Ativo"
-msgstr "Active"
-
-msgctxt "TelaParceiros"
-msgid "Fornecedor"
-msgstr "Supplier"
-
-msgctxt "TelaParceiros"
-msgid "Cliente"
-msgstr "Customer"
-
-msgctxt "TelaParceiros"
-msgid "Sim"
-msgstr "Yes"
-
-msgctxt "TelaParceiros"
-msgid "Não"
-msgstr "No"
-
-msgctxt "DialogoParceiro"
 msgid "Novo parceiro"
 msgstr "New partner"
 
 msgctxt "DialogoParceiro"
-msgid "Editar parceiro"
-msgstr "Edit partner"
+msgid "Novo parceiro"
+msgstr "New partner"
 
 msgctxt "DialogoParceiro"
 msgid "Salvar"
 msgstr "Save"
-
-msgctxt "DialogoParceiro"
-msgid "Nome ou razão social"
-msgstr "Name or legal name"
-
-msgctxt "DialogoParceiro"
-msgid "CPF ou CNPJ"
-msgstr "CPF or CNPJ"
-
-msgctxt "DialogoParceiro"
-msgid "Papéis"
-msgstr "Roles"
-
-msgctxt "DialogoParceiro"
-msgid "Fornecedor"
-msgstr "Supplier"
-
-msgctxt "DialogoParceiro"
-msgid "Cliente"
-msgstr "Customer"
-
-msgctxt "DialogoParceiro"
-msgid "Marque ao menos um papel."
-msgstr "Select at least one role."
-
-msgctxt "DialogoParceiro"
-msgid "Parceiro ativo"
-msgstr "Active partner"
 
 msgctxt "ProdutosUi"
 msgid "Unidade (UN)"
@@ -1571,12 +1491,6 @@ msgstr "Active product"
 msgctxt "DialogoProduto"
 msgid "Selecione uma filial no topo para definir o estoque mínimo."
 msgstr "Select a branch at the top to set the minimum stock."
-
-msgctxt "TelaParceiros"
-msgid "{n} parceiro"
-msgid_plural "{n} parceiros"
-msgstr[0] "{n} partner"
-msgstr[1] "{n} partners"
 
 msgctxt "TelaProdutos"
 msgid "{n} produto carregado"
@@ -2155,26 +2069,6 @@ msgctxt "SecaoItens"
 msgid "Itens"
 msgstr "Items"
 
-#: crates/app/ui/telas/notas.slint:578
-msgctxt "SecaoItens"
-msgid "Buscar produto"
-msgstr "Search product"
-
-#: crates/app/ui/telas/notas.slint:579
-msgctxt "SecaoItens"
-msgid "Código, EAN ou descrição"
-msgstr "Code, EAN or description"
-
-#: crates/app/ui/telas/notas.slint:588
-msgctxt "SecaoItens"
-msgid "Produto"
-msgstr "Product"
-
-#: crates/app/ui/telas/notas.slint:596
-msgctxt "SecaoItens"
-msgid "Adicionar"
-msgstr "Add"
-
 #: crates/app/ui/telas/notas.slint:610
 msgctxt "SecaoItens"
 msgid "Adicione ao menos um item."
@@ -2727,10 +2621,6 @@ msgctxt "Mensagens"
 msgid "Mais do que foi enviado."
 msgstr "More than was sent."
 
-#~ msgctxt "AppWindow"
-#~ msgid "Em construção"
-#~ msgstr "Under construction"
-
 #: crates/app/ui/telas/auditoria.slint:51
 msgctxt "AuditoriaUi"
 msgid "Estorno"
@@ -2798,3 +2688,384 @@ msgstr "Stock movement"
 msgctxt "AuditoriaUi"
 msgid "Transferência"
 msgstr "Transfer"
+
+#: crates/app/ui/app.slint:587
+msgctxt "AppWindow"
+msgid "Descartar alterações?"
+msgstr "Discard changes?"
+
+#: crates/app/ui/app.slint:589
+msgctxt "AppWindow"
+msgid "As alterações deste parceiro ainda não foram salvas e serão perdidas."
+msgstr "The changes to this partner have not been saved and will be lost."
+
+#: crates/app/ui/telas/itens.slint:294
+msgctxt "BuscaProduto"
+msgid "Buscar produto"
+msgstr "Search product"
+
+#: crates/app/ui/telas/itens.slint:295
+msgctxt "BuscaProduto"
+msgid "Código, EAN ou descrição"
+msgstr "Code, EAN or description"
+
+#: crates/app/ui/telas/itens.slint:304
+msgctxt "BuscaProduto"
+msgid "Produto"
+msgstr "Product"
+
+#: crates/app/ui/telas/itens.slint:312
+msgctxt "BuscaProduto"
+msgid "Adicionar"
+msgstr "Add"
+
+#: crates/app/ui/telas/parceiros.slint:44
+msgctxt "ParceirosUi"
+msgid "Todas"
+msgstr "All"
+
+#: crates/app/ui/telas/parceiros.slint:100
+msgctxt "ParceirosUi"
+msgid "Em homologação"
+msgstr "Under qualification"
+
+#: crates/app/ui/telas/parceiros.slint:101
+msgctxt "ParceirosUi"
+msgid "Ativo"
+msgstr "Active"
+
+#: crates/app/ui/telas/parceiros.slint:102
+msgctxt "ParceirosUi"
+msgid "Bloqueado"
+msgstr "Blocked"
+
+#: crates/app/ui/telas/parceiros.slint:103
+msgctxt "ParceirosUi"
+msgid "Inativo"
+msgstr "Inactive"
+
+#: crates/app/ui/telas/parceiros.slint:109
+msgctxt "ParceirosUi"
+msgid "Homologar"
+msgstr "Qualify"
+
+#: crates/app/ui/telas/parceiros.slint:110
+msgctxt "ParceirosUi"
+msgid "Desbloquear"
+msgstr "Unblock"
+
+#: crates/app/ui/telas/parceiros.slint:111
+msgctxt "ParceirosUi"
+msgid "Reativar"
+msgstr "Reactivate"
+
+#: crates/app/ui/telas/parceiros.slint:112
+msgctxt "ParceirosUi"
+msgid "Bloquear"
+msgstr "Block"
+
+#: crates/app/ui/telas/parceiros.slint:113
+msgctxt "ParceirosUi"
+msgid "Inativar"
+msgstr "Deactivate"
+
+#: crates/app/ui/telas/parceiros.slint:118
+msgctxt "ParceirosUi"
+msgid "Homologar fornecedor"
+msgstr "Qualify supplier"
+
+#: crates/app/ui/telas/parceiros.slint:119
+msgctxt "ParceirosUi"
+msgid "Desbloquear fornecedor"
+msgstr "Unblock supplier"
+
+#: crates/app/ui/telas/parceiros.slint:120
+msgctxt "ParceirosUi"
+msgid "Reativar fornecedor"
+msgstr "Reactivate supplier"
+
+#: crates/app/ui/telas/parceiros.slint:121
+msgctxt "ParceirosUi"
+msgid "Bloquear fornecedor"
+msgstr "Block supplier"
+
+#: crates/app/ui/telas/parceiros.slint:122
+msgctxt "ParceirosUi"
+msgid "Inativar fornecedor"
+msgstr "Deactivate supplier"
+
+#: crates/app/ui/telas/parceiros.slint:127
+msgctxt "ParceirosUi"
+msgid "Cadastro em análise. Notas de entrada são recusadas até a homologação."
+msgstr "Registration under review. Incoming invoices are refused until the supplier is qualified."
+
+#: crates/app/ui/telas/parceiros.slint:128
+msgctxt "ParceirosUi"
+msgid "Liberado para notas de entrada."
+msgstr "Cleared for incoming invoices."
+
+#: crates/app/ui/telas/parceiros.slint:129
+msgctxt "ParceirosUi"
+msgid "Notas de entrada são recusadas até o desbloqueio."
+msgstr "Incoming invoices are refused until the supplier is unblocked."
+
+#: crates/app/ui/telas/parceiros.slint:130
+msgctxt "ParceirosUi"
+msgid "Fora de uso. Notas de entrada são recusadas."
+msgstr "Out of use. Incoming invoices are refused."
+
+#: crates/app/ui/telas/parceiros.slint:165
+msgctxt "ListaParceiros"
+msgid "Buscar"
+msgstr "Search"
+
+#: crates/app/ui/telas/parceiros.slint:166
+msgctxt "ListaParceiros"
+msgid "Nome ou documento"
+msgstr "Name or document"
+
+#: crates/app/ui/telas/parceiros.slint:174
+msgctxt "ListaParceiros"
+msgid "Papel"
+msgstr "Role"
+
+#: crates/app/ui/telas/parceiros.slint:182
+#: crates/app/ui/telas/parceiros.slint:182
+msgctxt "ListaParceiros"
+msgid "Situação"
+msgstr "Status"
+
+#: crates/app/ui/telas/parceiros.slint:193
+msgctxt "ListaParceiros"
+msgid "Nome e CPF/CNPJ"
+msgstr "Name and CPF/CNPJ"
+
+#: crates/app/ui/telas/parceiros.slint:195
+msgctxt "ListaParceiros"
+msgid "Papéis"
+msgstr "Roles"
+
+#: crates/app/ui/telas/parceiros.slint:197
+msgctxt "ListaParceiros"
+msgid "Classe"
+msgstr "Class"
+
+#: crates/app/ui/telas/parceiros.slint:198
+msgctxt "ListaParceiros"
+msgid "Ativo"
+msgstr "Active"
+
+#: crates/app/ui/telas/parceiros.slint:228
+msgctxt "ListaParceiros"
+msgid "Fornecedor"
+msgstr "Supplier"
+
+#: crates/app/ui/telas/parceiros.slint:235
+msgctxt "ListaParceiros"
+msgid "Cliente"
+msgstr "Customer"
+
+#: crates/app/ui/telas/parceiros.slint:271
+msgctxt "ListaParceiros"
+msgid "Sim"
+msgstr "Yes"
+
+#: crates/app/ui/telas/parceiros.slint:271
+msgctxt "ListaParceiros"
+msgid "Não"
+msgstr "No"
+
+#: crates/app/ui/telas/parceiros.slint:278
+msgctxt "ListaParceiros"
+msgid "{n} parceiro"
+msgid_plural "{n} parceiros"
+msgstr[0] "{n} partner"
+msgstr[1] "{n} partners"
+
+#: crates/app/ui/telas/parceiros.slint:296
+msgctxt "CamposParceiro"
+msgid "Nome ou razão social"
+msgstr "Name or legal name"
+
+#: crates/app/ui/telas/parceiros.slint:304
+msgctxt "CamposParceiro"
+msgid "CPF ou CNPJ"
+msgstr "CPF or CNPJ"
+
+#: crates/app/ui/telas/parceiros.slint:316
+msgctxt "CamposParceiro"
+msgid "Papéis"
+msgstr "Roles"
+
+#: crates/app/ui/telas/parceiros.slint:325
+msgctxt "CamposParceiro"
+msgid "Fornecedor"
+msgstr "Supplier"
+
+#: crates/app/ui/telas/parceiros.slint:331
+msgctxt "CamposParceiro"
+msgid "Cliente"
+msgstr "Customer"
+
+#: crates/app/ui/telas/parceiros.slint:338
+msgctxt "CamposParceiro"
+msgid "Fornecedor bloqueado não perde o papel de fornecedor."
+msgstr "A blocked supplier cannot lose the supplier role."
+
+#: crates/app/ui/telas/parceiros.slint:338
+msgctxt "CamposParceiro"
+msgid "Marque ao menos um papel."
+msgstr "Select at least one role."
+
+#: crates/app/ui/telas/parceiros.slint:346
+msgctxt "CamposParceiro"
+msgid "Parceiro ativo"
+msgstr "Active partner"
+
+#: crates/app/ui/telas/parceiros.slint:397
+msgctxt "ItemProdutoFornecido"
+msgid "Remover produto"
+msgstr "Remove product"
+
+#: crates/app/ui/telas/parceiros.slint:420
+msgctxt "DetalheParceiro"
+msgid "Dados"
+msgstr "Details"
+
+#: crates/app/ui/telas/parceiros.slint:425
+msgctxt "DetalheParceiro"
+msgid "Situação"
+msgstr "Status"
+
+#: crates/app/ui/telas/parceiros.slint:430
+msgctxt "DetalheParceiro"
+msgid "Produtos"
+msgstr "Products"
+
+#: crates/app/ui/telas/parceiros.slint:430
+msgctxt "DetalheParceiro"
+msgid "Produtos ({})"
+msgstr "Products ({})"
+
+#: crates/app/ui/telas/parceiros.slint:450
+msgctxt "DetalheParceiro"
+msgid "Cadastro"
+msgstr "Registration"
+
+#: crates/app/ui/telas/parceiros.slint:459
+msgctxt "DetalheParceiro"
+msgid "Condições comerciais"
+msgstr "Commercial terms"
+
+#: crates/app/ui/telas/parceiros.slint:465
+msgctxt "DetalheParceiro"
+msgid "Prazo de entrega (dias)"
+msgstr "Delivery lead time (days)"
+
+#: crates/app/ui/telas/parceiros.slint:466
+#: crates/app/ui/telas/parceiros.slint:466
+msgctxt "DetalheParceiro"
+msgid "0 a 365"
+msgstr "0 to 365"
+
+#: crates/app/ui/telas/parceiros.slint:474
+msgctxt "DetalheParceiro"
+msgid "Prazo de pagamento (dias)"
+msgstr "Payment term (days)"
+
+#: crates/app/ui/telas/parceiros.slint:483
+msgctxt "DetalheParceiro"
+msgid "O prazo de entrega sugere a data prevista na conferência das notas de entrada."
+msgstr "The delivery lead time suggests the expected date when checking incoming invoices."
+
+#: crates/app/ui/telas/parceiros.slint:491
+msgctxt "DetalheParceiro"
+msgid "Situação atual"
+msgstr "Current status"
+
+#: crates/app/ui/telas/parceiros.slint:512
+msgctxt "DetalheParceiro"
+msgid "Motivo do bloqueio"
+msgstr "Reason for blocking"
+
+#: crates/app/ui/telas/parceiros.slint:528
+msgctxt "DetalheParceiro"
+msgid "Mudar situação"
+msgstr "Change status"
+
+#: crates/app/ui/telas/parceiros.slint:530
+msgctxt "DetalheParceiro"
+msgid "Nenhuma mudança de situação disponível para o seu perfil."
+msgstr "No status change is available for your profile."
+
+#: crates/app/ui/telas/parceiros.slint:548
+msgctxt "DetalheParceiro"
+msgid "Produtos fornecidos"
+msgstr "Supplied products"
+
+#: crates/app/ui/telas/parceiros.slint:560
+msgctxt "DetalheParceiro"
+msgid "Nenhum produto vinculado. Busque um produto e clique em Adicionar."
+msgstr "No linked products. Search for a product and click Add."
+
+#: crates/app/ui/telas/parceiros.slint:560
+msgctxt "DetalheParceiro"
+msgid "Nenhum produto vinculado."
+msgstr "No linked products."
+
+#: crates/app/ui/telas/parceiros.slint:578
+msgctxt "DetalheParceiro"
+msgid "Salvar alterações"
+msgstr "Save changes"
+
+#: crates/app/ui/telas/parceiros.slint:588
+msgctxt "DetalheParceiro"
+msgid "{n} produto"
+msgid_plural "{n} produtos"
+msgstr[0] "{n} product"
+msgstr[1] "{n} products"
+
+#: crates/app/ui/telas/parceiros.slint:594
+msgctxt "DetalheParceiro"
+msgid "Salvar produtos"
+msgstr "Save products"
+
+#: crates/app/ui/telas/parceiros.slint:621
+msgctxt "TelaParceiros"
+msgid "Voltar"
+msgstr "Back"
+
+#: crates/app/ui/telas/parceiros.slint:634
+msgctxt "TelaParceiros"
+msgid "Abrir"
+msgstr "Open"
+
+#: crates/app/ui/telas/parceiros.slint:676
+msgctxt "DialogoParceiro"
+msgid "Fornecedores começam em homologação: notas de entrada só depois de homologar."
+msgstr "Suppliers start under qualification: incoming invoices only after qualifying them."
+
+#: crates/app/ui/telas/parceiros.slint:702
+msgctxt "DialogoSituacao"
+msgid "{}: {} → {}."
+msgstr "{}: {} → {}."
+
+#: crates/app/ui/telas/parceiros.slint:715
+msgctxt "DialogoSituacao"
+msgid "Motivo"
+msgstr "Reason"
+
+#: crates/app/ui/telas/parceiros.slint:716
+msgctxt "DialogoSituacao"
+msgid "Até 500 caracteres; fica registrado na auditoria"
+msgstr "Up to 500 characters; recorded in the audit log"
+
+#: crates/app/ui/telas/parceiros.slint:726
+msgctxt "DialogoSituacao"
+msgid "A situação deste fornecedor mudou enquanto isso. Volte à lista e abra-o de novo."
+msgstr "This supplier's status changed in the meantime. Go back to the list and open it again."
+
+#: crates/app/ui/tema.slint:80
+msgctxt "Mensagens"
+msgid "Use no máximo 500 caracteres."
+msgstr "Use at most 500 characters."

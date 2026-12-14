@@ -252,3 +252,45 @@ async fn cliente_cria_produto_e_nota(pool: PgPool) {
     assert!(c.em_transito().await.unwrap().is_empty());
     assert_eq!(c.linha_do_tempo(produto.id, None).await.unwrap().len(), 1);
 }
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn envia_baixa_e_remove_documento_de_fornecedor(pool: PgPool) {
+    use dominio::{fornecedores::TipoEntidadeDocumento::Parceiro, produtos::ParceiroEntrada};
+    let (emp, _) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(
+        &pool,
+        emp,
+        "a@x.com",
+        SENHA,
+        &["fornecedor.ver", "fornecedor.editar"],
+        None,
+    )
+    .await;
+    let c = logado(&subir(pool).await, "a@x.com").await;
+    let f = c
+        .criar_parceiro(&ParceiroEntrada {
+            documento: "11444777000161".into(),
+            nome: "Fornecedor".into(),
+            fornecedor: true,
+            cliente: false,
+            endereco: json!({}),
+            contatos: json!({}),
+            ativo: true,
+            prazo_entrega_dias: None,
+            prazo_pagamento_dias: None,
+        })
+        .await
+        .unwrap();
+    let pdf = b"%PDF-1.4\n%fim\n".to_vec();
+    let validade = Some(chrono::Local::now().date_naive() + chrono::Days::new(10));
+    let d = c
+        .enviar_documento(Parceiro, f.id, "certidao", validade, "cnd.pdf", pdf.clone())
+        .await
+        .unwrap();
+    assert_eq!((d.nome_arquivo.as_str(), d.validade), ("cnd.pdf", validade));
+    assert_eq!(c.documentos(Parceiro, f.id).await.unwrap().len(), 1);
+    assert_eq!(c.documentos_vencendo(30).await.unwrap().len(), 1);
+    assert_eq!(c.baixar_documento(d.id).await.unwrap(), pdf);
+    c.remover_documento(d.id).await.unwrap();
+    assert!(c.documentos(Parceiro, f.id).await.unwrap().is_empty());
+}

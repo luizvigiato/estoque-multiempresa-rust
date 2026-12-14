@@ -3,6 +3,7 @@
 use super::{
     busca_com_pausa,
     estoque::{opcao_lote, series_de_texto},
+    parceiros,
     produtos::{RASTREIOS, indice, sigla},
     shell::{Shell, erro_campo, modelo},
 };
@@ -10,7 +11,8 @@ use crate::formato::{
     data_de_texto, decimal_de_texto, decimal_para_campo, decimal_positivo_de_texto, moeda,
 };
 use crate::{
-    AppWindow, ErroCampo, ItemNotaUi, ItemSerie, ItensUi, NotasUi, Tela, TransferenciasUi,
+    AppWindow, ErroCampo, ItemNotaUi, ItemSerie, ItensUi, NotasUi, ParceirosUi, Tela,
+    TransferenciasUi,
 };
 use dominio::{
     estoque::{ItemNotaEntrada, LoteEntrada},
@@ -44,8 +46,8 @@ pub(crate) struct Editor {
     seq_busca: u64,
     /// Um "Adicionar" por vez (duplo clique nao duplica a linha).
     adicionando: bool,
-    /// Opcoes do combo de produto.
-    resultados: Vec<ProdutoSaida>,
+    /// Opcoes do combo de produto (tambem as da aba Produtos do fornecedor).
+    pub(crate) resultados: Vec<ProdutoSaida>,
     /// Produtos das linhas (unidade e rastreio para validar).
     pub(crate) produtos: Vec<ProdutoSaida>,
     pub(crate) pendente: Option<Pendente>,
@@ -60,17 +62,19 @@ fn aberto(j: &AppWindow) -> bool {
     }
 }
 
-/// Fecha o editor das telas (o rascunho e descartado).
+/// Fecha o editor das telas e o detalhe do parceiro (o rascunho e descartado).
 pub(crate) fn fechar(j: &AppWindow) {
     j.global::<NotasUi>().set_editando(false);
+    j.global::<ParceirosUi>().set_detalhe_aberto(false);
     j.global::<TransferenciasUi>().set_editando(false);
     j.global::<ErroCampo>().set_campo(SharedString::new());
 }
 
-/// Com um rascunho (editor aberto com itens), guarda `acao` e pede confirmacao antes de
-/// descarta-lo; devolve se pediu. Sem rascunho a acao segue direto.
+/// Com um rascunho (editor aberto com itens ou detalhe do parceiro alterado), guarda `acao`
+/// e pede confirmacao antes de descarta-lo; devolve se pediu. Sem rascunho a acao segue direto.
 pub(crate) fn confirmar_descarte(s: &Shell, j: &AppWindow, acao: Pendente) -> bool {
-    if !aberto(j) || j.global::<ItensUi>().get_itens().row_count() == 0 {
+    let itens = aberto(j) && j.global::<ItensUi>().get_itens().row_count() > 0;
+    if !itens && !parceiros::alterado(s, j) {
         return false;
     }
     s.estado.borrow_mut().itens.pendente = Some(acao);
@@ -218,8 +222,11 @@ pub(crate) fn destacar(j: &AppWindow, campo: &str, chave: &str) {
 
 pub(super) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<ItensUi>();
-    let (agora, pausada) =
-        busca_com_pausa(s, &[Tela::Notas, Tela::Transferencias], buscar_produtos);
+    let (agora, pausada) = busca_com_pausa(
+        s,
+        &[Tela::Notas, Tela::Transferencias, Tela::Parceiros],
+        buscar_produtos,
+    );
     g.on_buscar_produto(agora);
     g.on_busca_produto_editada(pausada);
     let adicionar = s.com(|s, j, ()| adicionar(s, j));
@@ -240,9 +247,6 @@ pub(super) fn conectar(s: &Shell, j: &AppWindow) {
 pub(crate) fn abrir(s: &Shell, j: &AppWindow, entrada: bool, com_valor: bool) {
     let g = j.global::<ItensUi>();
     g.set_com_valor(com_valor);
-    g.set_busca_produto(SharedString::new());
-    g.set_opcoes_produto(modelo(Vec::new()));
-    g.set_produto(0);
     g.set_itens(modelo(Vec::new()));
     g.set_item_erro(-1);
     g.set_item_erro_campo(SharedString::new());
@@ -254,9 +258,18 @@ pub(crate) fn abrir(s: &Shell, j: &AppWindow, entrada: bool, com_valor: bool) {
         ed.entrada = entrada;
         ed.geracao += 1;
         ed.adicionando = false;
-        ed.resultados.clear();
         ed.produtos.clear();
     }
+    nova_busca(s, j);
+}
+
+/// Busca de produto limpa, com os primeiros produtos.
+pub(crate) fn nova_busca(s: &Shell, j: &AppWindow) {
+    let g = j.global::<ItensUi>();
+    g.set_busca_produto(SharedString::new());
+    g.set_opcoes_produto(modelo(Vec::new()));
+    g.set_produto(0);
+    s.estado.borrow_mut().itens.resultados.clear();
     buscar_produtos(s, j);
 }
 

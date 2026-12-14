@@ -1,4 +1,5 @@
 //! Cliente HTTP tipado da API; erros viram `ErroCliente` (chave de `Mensagens.erro`).
+use chrono::NaiveDate;
 use dominio::{
     auditoria::{FiltroAuditoria, PaginaAuditoria, ResultadoVerificacao},
     auth::{PedidoLogin, RespostaEu, RespostaLogin},
@@ -12,13 +13,19 @@ use dominio::{
         MovimentacaoSaida, NotaEntrada, NotaSaida, PaginaNotas, RecebimentoEntrada, SaldoSaida,
         TransferenciaEntrada, TransferenciaSaida,
     },
-    fornecedores::SituacaoEntrada,
+    fornecedores::{
+        AvaliacaoEntrada, AvaliacaoSaida, ConfigQualidade, DocumentoSaida, MesQualidade,
+        QualidadeFornecedor, SituacaoEntrada, TipoEntidadeDocumento,
+    },
     produtos::{
         FiltroParceiros, FiltroProdutos, MinimoEntrada, ParceiroEntrada, ParceiroSaida,
         ProdutoEntrada, ProdutoSaida,
     },
 };
-use reqwest::{Method, RequestBuilder, Response};
+use reqwest::{
+    Method, RequestBuilder, Response,
+    multipart::{Form, Part},
+};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::{fmt, time::Duration};
 use uuid::Uuid;
@@ -67,6 +74,13 @@ impl fmt::Debug for Cliente {
 }
 
 type R<T> = Result<T, ErroCliente>;
+
+fn entidade_texto(e: TipoEntidadeDocumento) -> &'static str {
+    match e {
+        TipoEntidadeDocumento::Parceiro => "parceiro",
+        TipoEntidadeDocumento::Nota => "nota",
+    }
+}
 
 impl Cliente {
     #[must_use]
@@ -248,12 +262,113 @@ impl Cliente {
         self.json(self.req(Method::PUT, &format!("/parceiros/{id}")).json(e))
             .await
     }
-    pub async fn situacao_parceiro(&self, id: Uuid, e: &SituacaoEntrada) -> R<ParceiroSaida> {
+    pub async fn parceiro(&self, id: Uuid) -> R<ParceiroSaida> {
+        self.json(self.req(Method::GET, &format!("/parceiros/{id}")))
+            .await
+    }
+    pub async fn mudar_situacao(&self, id: Uuid, e: &SituacaoEntrada) -> R<ParceiroSaida> {
         self.json(
             self.req(Method::POST, &format!("/parceiros/{id}/situacao"))
                 .json(e),
         )
         .await
+    }
+    pub async fn produtos_do_fornecedor(&self, id: Uuid) -> R<Vec<ProdutoSaida>> {
+        self.json(self.req(Method::GET, &format!("/parceiros/{id}/produtos")))
+            .await
+    }
+    /// Substitui o conjunto de produtos fornecidos (204).
+    pub async fn definir_produtos_do_fornecedor(&self, id: Uuid, produtos: &[Uuid]) -> R<()> {
+        self.vazio(
+            self.req(Method::PUT, &format!("/parceiros/{id}/produtos"))
+                .json(produtos),
+        )
+        .await
+    }
+    pub async fn avaliar(&self, id: Uuid, e: &AvaliacaoEntrada) -> R<AvaliacaoSaida> {
+        self.json(
+            self.req(Method::POST, &format!("/parceiros/{id}/avaliacoes"))
+                .json(e),
+        )
+        .await
+    }
+    pub async fn avaliacoes(&self, id: Uuid) -> R<Vec<AvaliacaoSaida>> {
+        self.json(self.req(Method::GET, &format!("/parceiros/{id}/avaliacoes")))
+            .await
+    }
+    pub async fn qualidade(&self, id: Uuid) -> R<QualidadeFornecedor> {
+        self.json(self.req(Method::GET, &format!("/parceiros/{id}/qualidade")))
+            .await
+    }
+    pub async fn historico_qualidade(&self, id: Uuid) -> R<Vec<MesQualidade>> {
+        self.json(self.req(Method::GET, &format!("/parceiros/{id}/qualidade/historico")))
+            .await
+    }
+    pub async fn ranking_qualidade(&self) -> R<Vec<QualidadeFornecedor>> {
+        self.json(self.req(Method::GET, "/fornecedores/qualidade"))
+            .await
+    }
+    pub async fn config_qualidade(&self) -> R<ConfigQualidade> {
+        self.json(self.req(Method::GET, "/empresa/qualidade")).await
+    }
+    pub async fn definir_config_qualidade(&self, e: &ConfigQualidade) -> R<ConfigQualidade> {
+        self.json(self.req(Method::PUT, "/empresa/qualidade").json(e))
+            .await
+    }
+    pub async fn documentos(
+        &self,
+        entidade: TipoEntidadeDocumento,
+        id: Uuid,
+    ) -> R<Vec<DocumentoSaida>> {
+        self.json(self.req(Method::GET, "/documentos").query(&[
+            ("entidade", entidade_texto(entidade).to_owned()),
+            ("entidade_id", id.to_string()),
+        ]))
+        .await
+    }
+    /// Documentos de parceiro com validade ate hoje + `dias` (vencidos inclusive).
+    pub async fn documentos_vencendo(&self, dias: i32) -> R<Vec<DocumentoSaida>> {
+        self.json(
+            self.req(Method::GET, "/documentos/vencendo")
+                .query(&[("dias", dias)]),
+        )
+        .await
+    }
+    /// Multipart na ordem que a API exige: metadados primeiro, `arquivo` por ultimo.
+    pub async fn enviar_documento(
+        &self,
+        entidade: TipoEntidadeDocumento,
+        id: Uuid,
+        tipo: &str,
+        validade: Option<NaiveDate>,
+        nome: &str,
+        bytes: Vec<u8>,
+    ) -> R<DocumentoSaida> {
+        let mut form = Form::new()
+            .text("entidade", entidade_texto(entidade))
+            .text("entidade_id", id.to_string())
+            .text("tipo", tipo.to_owned());
+        if let Some(v) = validade {
+            form = form.text("validade", v.format("%Y-%m-%d").to_string());
+        }
+        let form = form.part("arquivo", Part::bytes(bytes).file_name(nome.to_owned()));
+        self.json(self.req(Method::POST, "/documentos").multipart(form))
+            .await
+    }
+    /// Bytes do documento (a API audita o download).
+    pub async fn baixar_documento(&self, id: Uuid) -> R<Vec<u8>> {
+        let resp = self
+            .enviar(self.req(Method::GET, &format!("/documentos/{id}/conteudo")))
+            .await?;
+        let status = resp.status().as_u16();
+        resp.bytes()
+            .await
+            .map(|b| b.to_vec())
+            .map_err(|_| ErroCliente::Inesperado(status))
+    }
+    pub async fn remover_documento(&self, id: Uuid) -> R<()> {
+        self.vazio(self.req(Method::DELETE, &format!("/documentos/{id}")))
+            .await
     }
     pub async fn notas(&self, f: &FiltroNotas) -> R<PaginaNotas> {
         self.json(self.req(Method::GET, "/notas").query(f)).await

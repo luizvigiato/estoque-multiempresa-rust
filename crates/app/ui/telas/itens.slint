@@ -281,41 +281,52 @@ component EditorItem inherits Rectangle {
     }
 }
 
+// Busca de produto + combo + "Adicionar" (editor de itens e produtos do fornecedor).
+export component BuscaProduto inherits HorizontalLayout {
+    in property <bool> livre;
+    in property <bool> pode-adicionar: true;
+    callback adicionar();
+
+    spacing: 12px;
+    CampoTexto {
+        min-width: 140px;
+        preferred-width: 220px;
+        rotulo: @tr("Buscar produto");
+        dica: @tr("Código, EAN ou descrição");
+        texto <=> ItensUi.busca-produto;
+        habilitado: root.livre;
+        editado => { ItensUi.busca-produto-editada(); }
+        confirmado => { ItensUi.buscar-produto(); }
+    }
+    CampoCombo {
+        horizontal-stretch: 1;
+        min-width: 160px;
+        rotulo: @tr("Produto");
+        opcoes: ItensUi.opcoes-produto;
+        indice <=> ItensUi.produto;
+        habilitado: root.livre && ItensUi.opcoes-produto.length > 0;
+    }
+    VerticalLayout {
+        alignment: end;
+        Botao {
+            texto: @tr("Adicionar");
+            estilo: EstiloBotao.secundario;
+            habilitado: root.livre && root.pode-adicionar && ItensUi.opcoes-produto.length > 0;
+            clicado => { root.adicionar(); }
+        }
+    }
+}
+
 // Bloco "Itens" do editor: busca + combo + "Adicionar" e as linhas.
 export component SecaoItens inherits Secao {
     in property <bool> livre;
     in property <bool> carregando;
 
     titulo: @tr("Itens");
-    HorizontalLayout {
-        spacing: 12px;
-        CampoTexto {
-            min-width: 140px;
-            preferred-width: 220px;
-            rotulo: @tr("Buscar produto");
-            dica: @tr("Código, EAN ou descrição");
-            texto <=> ItensUi.busca-produto;
-            habilitado: root.livre;
-            editado => { ItensUi.busca-produto-editada(); }
-            confirmado => { ItensUi.buscar-produto(); }
-        }
-        CampoCombo {
-            horizontal-stretch: 1;
-            min-width: 160px;
-            rotulo: @tr("Produto");
-            opcoes: ItensUi.opcoes-produto;
-            indice <=> ItensUi.produto;
-            habilitado: root.livre && ItensUi.opcoes-produto.length > 0;
-        }
-        VerticalLayout {
-            alignment: end;
-            Botao {
-                texto: @tr("Adicionar");
-                estilo: EstiloBotao.secundario;
-                habilitado: root.livre && !root.carregando && !ItensUi.adicionando && ItensUi.opcoes-produto.length > 0;
-                clicado => { ItensUi.adicionar-item(); }
-            }
-        }
+    BuscaProduto {
+        livre: root.livre;
+        pode-adicionar: !root.carregando && !ItensUi.adicionando;
+        adicionar => { ItensUi.adicionar-item(); }
     }
 
     if ItensUi.itens.length == 0: Rectangle {

@@ -36,6 +36,8 @@ export component CabecalhoTela inherits HorizontalLayout {
                 color: Tema.texto;
                 font-size: 22px;
                 font-weight: 700;
+                // Titulo longo (nome do parceiro no detalhe) nao empurra os botoes para fora.
+                overflow: elide;
             }
             if root.carregando: VerticalLayout {
                 alignment: center;
@@ -50,6 +52,7 @@ export component CabecalhoTela inherits HorizontalLayout {
             text: root.subtitulo;
             color: Tema.texto-suave;
             font-size: 14px;
+            overflow: elide;
         }
     }
 

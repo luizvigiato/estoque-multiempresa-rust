@@ -15,7 +15,7 @@ import { TelaUsuarios, DialogoUsuario, UsuariosUi, LinhaUsuario, LinhaAtribuicao
 import { TelaPerfis, DialogoPerfil, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao } from "telas/perfis.slint";
 import { TelaAuditoria, AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca } from "telas/auditoria.slint";
 import { TelaProdutos, DialogoProduto, ProdutosUi, LinhaProduto } from "telas/produtos.slint";
-import { TelaParceiros, DialogoParceiro, ParceirosUi, LinhaParceiro } from "telas/parceiros.slint";
+import { TelaParceiros, DialogoParceiro, DialogoSituacao, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido } from "telas/parceiros.slint";
 import { TelaEstoque, DialogoAjuste, DialogoLinhaDoTempo, EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie } from "telas/estoque.slint";
 import { TelaNotas, DialogoNota, DialogoEstorno, NotasUi, LinhaNota, DetalheNota, LinhaItemNota } from "telas/notas.slint";
 import { ItensUi, ItemNotaUi } from "telas/itens.slint";
@@ -25,7 +25,7 @@ import { ErroCampo } from "componentes/campo_texto.slint";
 export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
 export { UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
 export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
-export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro }
+export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido }
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
 export { NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota, ItensUi }
 export { TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi }
@@ -427,6 +427,7 @@ export component AppWindow inherits Window {
                 if tela-atual == Tela.parceiros: TelaParceiros {
                     vertical-stretch: 1;
                     carregando: root.carregando;
+                    ocupado: root.ocupado;
                 }
 
                 if tela-atual == Tela.estoque: TelaEstoque {
@@ -466,6 +467,13 @@ export component AppWindow inherits Window {
     }
 
     if ParceirosUi.dialogo-aberto && !autenticacao: DialogoParceiro {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if ParceirosUi.situacao-aberta && !autenticacao: DialogoSituacao {
         width: 100%;
         height: 100%;
         ocupado: root.ocupado;
@@ -575,8 +583,11 @@ export component AppWindow inherits Window {
         width: 100%;
         height: 100%;
         perigoso: true;
-        titulo: @tr("Descartar itens?");
-        mensagem: @tr("Os itens adicionados ainda não foram registrados e serão perdidos.");
+        // Parceiros: alteracoes do detalhe; notas e transferencias: itens do editor.
+        titulo: tela-atual == Tela.parceiros ? @tr("Descartar alterações?") : @tr("Descartar itens?");
+        mensagem: tela-atual == Tela.parceiros
+            ? @tr("As alterações deste parceiro ainda não foram salvas e serão perdidas.")
+            : @tr("Os itens adicionados ainda não foram registrados e serão perdidos.");
         texto-confirmar: @tr("Descartar");
         texto-cancelar: @tr("Continuar editando");
         confirmar => { root.descartar-rascunho(); }

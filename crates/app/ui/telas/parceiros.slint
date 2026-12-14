@@ -1,11 +1,14 @@
-import { CheckBox } from "std-widgets.slint";
-import { Tema } from "../tema.slint";
+import { CheckBox, ScrollView } from "std-widgets.slint";
+import { Tema, Mensagens } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
 import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
-import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
 import { Modal } from "../componentes/dialogo.slint";
 import { Tabela, LinhaTabela, Celula, CelulaSelo, Selo } from "../componentes/tabela.slint";
 import { CabecalhoTela } from "empresa.slint";
 import { CampoCombo, BarraFiltros } from "produtos.slint";
+import { Aba, CelulaDupla, ErroBloco } from "estoque.slint";
+import { ItensUi, Secao, BuscaProduto } from "itens.slint";
 
 export struct LinhaParceiro {
     id: string,
@@ -14,20 +17,38 @@ export struct LinhaParceiro {
     fornecedor: bool,
     cliente: bool,
     ativo: bool,
+    situacao: int, // -1 sem (so cliente); indice de `SITUACOES` no Rust
+    classe: string, // "A", "B", "C" ou "" (sem nota)
 }
 
-// Dados da tela Parceiros e do dialogo (lidos e preenchidos por `telas::parceiros`).
+export struct LinhaProdutoFornecido {
+    codigo: string,
+    descricao: string,
+    sigla: string,
+}
+
+// Dados da tela Parceiros, do dialogo de cadastro e do detalhe (lidos e preenchidos por
+// `telas::parceiros`). Situacao: 0 em homologacao, 1 ativo, 2 bloqueado, 3 inativo.
 export global ParceirosUi {
     in property <[LinhaParceiro]> linhas;
     in-out property <int> selecionada: -1;
     in-out property <string> busca;
     in-out property <int> papel: 0; // indice em `opcoes-papel`
+    in-out property <int> filtro-situacao: 0; // indice em `opcoes-situacao`
     in property <bool> pode-editar; // `fornecedor.editar` global
     callback buscar();
     callback busca-editada();
 
     out property <[string]> opcoes-papel: [@tr("Todos"), @tr("Fornecedores"), @tr("Clientes")];
+    out property <[string]> opcoes-situacao: [
+        @tr("Todas"),
+        rotulo-situacao(0),
+        rotulo-situacao(1),
+        rotulo-situacao(2),
+        rotulo-situacao(3),
+    ];
 
+    // Campos do cadastro (dialogo de novo parceiro e aba Dados do detalhe).
     in-out property <bool> dialogo-aberto;
     in-out property <string> id; // vazio = novo parceiro
     in-out property <string> nome;
@@ -37,6 +58,32 @@ export global ParceirosUi {
     in-out property <bool> ativo: true;
     callback salvar();
     pure callback formatar-documento(string) -> string;
+
+    // Detalhe (pagina no lugar da lista). `titulo`/`subtitulo`: o que esta salvo.
+    in-out property <bool> detalhe-aberto;
+    in-out property <int> aba; // 0 dados, 1 situacao, 2 produtos
+    in property <string> titulo;
+    in property <string> subtitulo;
+    in-out property <string> prazo-entrega;
+    in-out property <string> prazo-pagamento;
+    callback abrir-detalhe(int); // indice em `linhas`
+    callback fechar-detalhe(); // pede confirmacao se houver alteracao nao salva
+
+    in property <int> situacao: -1;
+    in property <string> motivo-bloqueio;
+    in property <[int]> transicoes; // situacoes-alvo permitidas ao usuario
+    in-out property <bool> situacao-aberta;
+    in property <int> alvo;
+    in property <bool> exige-motivo;
+    in-out property <string> motivo;
+    callback pedir-situacao(int);
+    callback confirmar-situacao();
+
+    in property <[LinhaProdutoFornecido]> produtos;
+    in property <bool> produtos-alterados;
+    callback adicionar-produto();
+    callback remover-produto(int);
+    callback salvar-produtos();
 
     public function novo() {
         ErroCampo.campo = "";
@@ -49,46 +96,67 @@ export global ParceirosUi {
         dialogo-aberto = true;
     }
 
-    public function editar(l: LinhaParceiro) {
-        ErroCampo.campo = "";
-        id = l.id;
-        nome = l.nome;
-        documento = l.documento;
-        fornecedor = l.fornecedor;
-        cliente = l.cliente;
-        ativo = l.ativo;
-        dialogo-aberto = true;
+    pure public function rotulo-situacao(s: int) -> string {
+        if s == 0 { return @tr("Em homologação"); }
+        if s == 1 { return @tr("Ativo"); }
+        if s == 2 { return @tr("Bloqueado"); }
+        if s == 3 { return @tr("Inativo"); }
+        ""
+    }
+
+    // Botao da transicao `de` -> `para`.
+    pure public function rotulo-transicao(de: int, para: int) -> string {
+        if para == 1 && de == 0 { return @tr("Homologar"); }
+        if para == 1 && de == 2 { return @tr("Desbloquear"); }
+        if para == 1 { return @tr("Reativar"); }
+        if para == 2 { return @tr("Bloquear"); }
+        if para == 3 { return @tr("Inativar"); }
+        ""
+    }
+
+    pure public function titulo-transicao(de: int, para: int) -> string {
+        if para == 1 && de == 0 { return @tr("Homologar fornecedor"); }
+        if para == 1 && de == 2 { return @tr("Desbloquear fornecedor"); }
+        if para == 1 { return @tr("Reativar fornecedor"); }
+        if para == 2 { return @tr("Bloquear fornecedor"); }
+        if para == 3 { return @tr("Inativar fornecedor"); }
+        ""
+    }
+
+    pure public function descricao-situacao(s: int) -> string {
+        if s == 0 { return @tr("Cadastro em análise. Notas de entrada são recusadas até a homologação."); }
+        if s == 1 { return @tr("Liberado para notas de entrada."); }
+        if s == 2 { return @tr("Notas de entrada são recusadas até o desbloqueio."); }
+        if s == 3 { return @tr("Fora de uso. Notas de entrada são recusadas."); }
+        ""
     }
 }
 
-export component TelaParceiros inherits VerticalLayout {
+// Selo da situacao do fornecedor: homologacao ambar, ativo verde, bloqueado vermelho, inativo cinza.
+export component SeloSituacao inherits Selo {
+    in property <int> situacao;
+
+    texto: ParceirosUi.rotulo-situacao(situacao);
+    fundo: situacao == 0 ? Tema.alerta-suave : situacao == 1 ? Tema.sucesso-suave : situacao == 2 ? Tema.perigo-suave : Tema.realce;
+    cor: situacao == 0 ? Tema.alerta : situacao == 1 ? Tema.sucesso : situacao == 2 ? Tema.perigo : Tema.texto-suave;
+    // Contorno: visivel tambem sobre a linha selecionada (primaria-suave).
+    borda: situacao == 0 ? Tema.alerta.transparentize(60%) : situacao == 1 ? Tema.sucesso.transparentize(60%) : situacao == 2 ? Tema.perigo.transparentize(60%) : Tema.borda;
+}
+
+// Classe de qualidade: A verde, B ambar, C vermelho.
+export component SeloClasse inherits Selo {
+    in property <string> classe;
+
+    texto: classe;
+    fundo: classe == "A" ? Tema.sucesso-suave : classe == "B" ? Tema.alerta-suave : Tema.perigo-suave;
+    cor: classe == "A" ? Tema.sucesso : classe == "B" ? Tema.alerta : Tema.perigo;
+    borda: classe == "A" ? Tema.sucesso.transparentize(60%) : classe == "B" ? Tema.alerta.transparentize(60%) : Tema.perigo.transparentize(60%);
+}
+
+component ListaParceiros inherits VerticalLayout {
     in property <bool> carregando;
 
-    property <bool> com-selecao: ParceirosUi.selecionada >= 0 && ParceirosUi.selecionada < ParceirosUi.linhas.length;
-
     spacing: 16px;
-
-    CabecalhoTela {
-        titulo: @tr("Parceiros");
-        subtitulo: @tr("Fornecedores e clientes num cadastro único");
-
-        if ParceirosUi.pode-editar: VerticalLayout {
-            alignment: center;
-            HorizontalLayout {
-                spacing: 8px;
-                Botao {
-                    texto: @tr("Editar");
-                    estilo: EstiloBotao.secundario;
-                    habilitado: root.com-selecao;
-                    clicado => { ParceirosUi.editar(ParceirosUi.linhas[ParceirosUi.selecionada]); }
-                }
-                Botao {
-                    texto: @tr("Novo parceiro");
-                    clicado => { ParceirosUi.novo(); }
-                }
-            }
-        }
-    }
 
     BarraFiltros {
         CampoTexto {
@@ -108,16 +176,25 @@ export component TelaParceiros inherits VerticalLayout {
             indice <=> ParceirosUi.papel;
             selecionado => { ParceirosUi.buscar(); }
         }
+        CampoCombo {
+            min-width: 140px;
+            preferred-width: 180px;
+            rotulo: @tr("Situação");
+            opcoes: ParceirosUi.opcoes-situacao;
+            indice <=> ParceirosUi.filtro-situacao;
+            selecionado => { ParceirosUi.buscar(); }
+        }
         Rectangle { }
     }
 
     Tabela {
         vertical-stretch: 1;
         colunas: [
-            { titulo: @tr("Nome"), peso: 4 },
-            { titulo: @tr("CPF/CNPJ"), peso: 3 },
-            { titulo: @tr("Papéis"), peso: 3 },
-            { titulo: @tr("Ativo"), peso: 1 },
+            { titulo: @tr("Nome e CPF/CNPJ"), peso: 1 },
+            { titulo: @tr("Papéis"), largura: 176px },
+            { titulo: @tr("Situação"), largura: 132px },
+            { titulo: @tr("Classe"), largura: 52px },
+            { titulo: @tr("Ativo"), largura: 52px },
         ];
         vazia: ParceirosUi.linhas.length == 0;
         carregando: root.carregando;
@@ -128,24 +205,15 @@ export component TelaParceiros inherits VerticalLayout {
             clicada => { ParceirosUi.selecionada = i; }
             ativada => {
                 ParceirosUi.selecionada = i;
-                if ParceirosUi.pode-editar {
-                    ParceirosUi.editar(l);
-                }
+                ParceirosUi.abrir-detalhe(i);
             }
-            Celula {
-                peso: 4;
-                text: l.nome;
-                font-weight: 600;
-            }
-            Celula {
-                peso: 3;
-                text: l.documento;
-                color: Tema.texto-suave;
+            CelulaDupla {
+                titulo: l.nome;
+                detalhe: l.documento;
             }
             HorizontalLayout {
-                horizontal-stretch: 3;
-                min-width: 0;
-                preferred-width: 0;
+                horizontal-stretch: 0;
+                width: 176px;
                 alignment: start;
                 spacing: 6px;
                 if l.fornecedor: Selo {
@@ -163,8 +231,35 @@ export component TelaParceiros inherits VerticalLayout {
                     cor: Tema.primaria;
                 }
             }
+            HorizontalLayout {
+                horizontal-stretch: 0;
+                width: 132px;
+                alignment: start;
+                if l.situacao >= 0: SeloSituacao {
+                    situacao: l.situacao;
+                }
+                if l.situacao < 0: Text {
+                    text: "—";
+                    color: Tema.texto-suave;
+                    vertical-alignment: center;
+                }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 0;
+                width: 52px;
+                alignment: start;
+                if l.classe != "": SeloClasse {
+                    classe: l.classe;
+                }
+                if l.classe == "": Text {
+                    text: "—";
+                    color: Tema.texto-suave;
+                    vertical-alignment: center;
+                }
+            }
             CelulaSelo {
-                peso: 1;
+                peso: 0;
+                width: 52px;
                 texto: l.ativo ? @tr("Sim") : @tr("Não");
                 destaque: l.ativo;
             }
@@ -178,26 +273,23 @@ export component TelaParceiros inherits VerticalLayout {
     }
 }
 
-// Novo parceiro ou edicao (endereco e contatos sao preservados pelo Rust).
-export component DialogoParceiro inherits Modal {
-    property <bool> novo: ParceirosUi.id == "";
-    property <bool> sem-papel: ErroCampo.campo == "fornecedor";
+// Nome, documento, papeis e (so na edicao) ativo: dialogo de novo parceiro e aba Dados.
+component CamposParceiro inherits VerticalLayout {
+    in property <bool> livre: true;
+    in property <bool> com-ativo;
+    callback confirmado();
 
-    titulo: novo ? @tr("Novo parceiro") : @tr("Editar parceiro");
-    texto-confirmar: @tr("Salvar");
-    largura: 520px;
-    confirmar => { ParceirosUi.salvar(); }
-    cancelar => {
-        ParceirosUi.dialogo-aberto = false;
-        root.aviso = "";
-    }
+    // "fornecedor": nenhum papel (422) ou fornecedor bloqueado perdendo o papel (409).
+    property <bool> erro-papel: ErroCampo.campo == "fornecedor";
+
+    spacing: 12px;
 
     i-nome := CampoTexto {
         rotulo: @tr("Nome ou razão social");
         campo: "nome";
         texto <=> ParceirosUi.nome;
-        habilitado: !root.ocupado;
-        confirmado => { ParceirosUi.salvar(); }
+        habilitado: root.livre;
+        confirmado => { root.confirmado(); }
     }
 
     CampoTexto {
@@ -205,16 +297,16 @@ export component DialogoParceiro inherits Modal {
         dica: "000.000.000-00 / 00.000.000/0000-00";
         campo: "documento";
         texto <=> ParceirosUi.documento;
-        habilitado: !root.ocupado;
+        habilitado: root.livre;
         saiu => { ParceirosUi.documento = ParceirosUi.formatar-documento(ParceirosUi.documento); }
-        confirmado => { ParceirosUi.salvar(); }
+        confirmado => { root.confirmado(); }
     }
 
     VerticalLayout {
         spacing: 6px;
         Text {
             text: @tr("Papéis");
-            color: root.sem-papel ? Tema.perigo : Tema.texto;
+            color: root.erro-papel ? Tema.perigo : Tema.texto;
             font-size: 13px;
             font-weight: 600;
         }
@@ -224,28 +316,409 @@ export component DialogoParceiro inherits Modal {
             CheckBox {
                 text: @tr("Fornecedor");
                 checked <=> ParceirosUi.fornecedor;
-                enabled: !root.ocupado;
+                enabled: root.livre;
                 toggled => { ErroCampo.campo = ""; }
             }
             CheckBox {
                 text: @tr("Cliente");
                 checked <=> ParceirosUi.cliente;
-                enabled: !root.ocupado;
+                enabled: root.livre;
                 toggled => { ErroCampo.campo = ""; }
             }
         }
-        if root.sem-papel: Text {
-            text: @tr("Marque ao menos um papel.");
+        if root.erro-papel: Text {
+            text: ErroCampo.chave == "CONFLITO" ? @tr("Fornecedor bloqueado não perde o papel de fornecedor.") : @tr("Marque ao menos um papel.");
             color: Tema.perigo;
             font-size: 12px;
+            wrap: word-wrap;
         }
     }
 
-    if !root.novo: CheckBox {
+    if root.com-ativo: CheckBox {
         text: @tr("Parceiro ativo");
         checked <=> ParceirosUi.ativo;
-        enabled: !root.ocupado;
+        enabled: root.livre;
     }
 
-    init => { i-nome.focar(); }
+    public function focar() {
+        i-nome.focar();
+    }
+}
+
+// Linha de um produto fornecido.
+component ItemProdutoFornecido inherits Rectangle {
+    in property <int> indice;
+    in property <LinhaProdutoFornecido> produto;
+    in property <bool> livre;
+
+    height: 44px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Tema.borda;
+    background: Tema.superficie;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 6px;
+        spacing: 12px;
+        Text {
+            text: root.produto.codigo;
+            color: Tema.texto;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.produto.descricao;
+            color: Tema.texto;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.produto.sigla;
+            color: Tema.texto-suave;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        if root.livre: VerticalLayout {
+            alignment: center;
+            BotaoIcone {
+                comandos: Icones.fechar;
+                dica: @tr("Remover produto");
+                clicado => { ParceirosUi.remover-produto(root.indice); }
+            }
+        }
+    }
+}
+
+// Detalhe do parceiro: abas Dados, Situacao e Produtos (as duas ultimas so de fornecedor).
+component DetalheParceiro inherits VerticalLayout {
+    in property <bool> ocupado;
+    in property <bool> carregando;
+
+    property <bool> livre: !root.ocupado && ParceirosUi.pode-editar;
+    property <bool> fornecedor: ParceirosUi.situacao >= 0;
+    property <int> aba: root.fornecedor ? ParceirosUi.aba : 0;
+
+    spacing: 16px;
+
+    VerticalLayout {
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Aba {
+                texto: @tr("Dados");
+                ativa: root.aba == 0;
+                clicada => { ParceirosUi.aba = 0; }
+            }
+            if root.fornecedor: Aba {
+                texto: @tr("Situação");
+                ativa: root.aba == 1;
+                clicada => { ParceirosUi.aba = 1; }
+            }
+            if root.fornecedor: Aba {
+                texto: ParceirosUi.produtos.length == 0 ? @tr("Produtos") : @tr("Produtos ({})", ParceirosUi.produtos.length);
+                ativa: root.aba == 2;
+                clicada => { ParceirosUi.aba = 2; }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Tema.borda;
+        }
+    }
+
+    ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            alignment: start;
+            spacing: 16px;
+            // Espaco para a barra de rolagem nao cobrir a borda dos blocos.
+            padding-right: 14px;
+
+            if root.aba == 0: Secao {
+                titulo: @tr("Cadastro");
+                CamposParceiro {
+                    livre: root.livre;
+                    com-ativo: true;
+                    confirmado => { ParceirosUi.salvar(); }
+                }
+            }
+
+            if root.aba == 0: Secao {
+                titulo: @tr("Condições comerciais");
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    CampoTexto {
+                        width: 200px;
+                        rotulo: @tr("Prazo de entrega (dias)");
+                        dica: @tr("0 a 365");
+                        campo: "prazo_entrega_dias";
+                        texto <=> ParceirosUi.prazo-entrega;
+                        habilitado: root.livre;
+                        confirmado => { ParceirosUi.salvar(); }
+                    }
+                    CampoTexto {
+                        width: 200px;
+                        rotulo: @tr("Prazo de pagamento (dias)");
+                        dica: @tr("0 a 365");
+                        campo: "prazo_pagamento_dias";
+                        texto <=> ParceirosUi.prazo-pagamento;
+                        habilitado: root.livre;
+                        confirmado => { ParceirosUi.salvar(); }
+                    }
+                }
+                Text {
+                    text: @tr("O prazo de entrega sugere a data prevista na conferência das notas de entrada.");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.aba == 1: Secao {
+                titulo: @tr("Situação atual");
+                HorizontalLayout {
+                    alignment: start;
+                    SeloSituacao {
+                        situacao: ParceirosUi.situacao;
+                    }
+                }
+                Text {
+                    text: ParceirosUi.descricao-situacao(ParceirosUi.situacao);
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                if ParceirosUi.situacao == 2 && ParceirosUi.motivo-bloqueio != "": Rectangle {
+                    background: Tema.perigo-suave;
+                    border-radius: 8px;
+                    height: i-motivo.preferred-height;
+                    i-motivo := VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        Text {
+                            text: @tr("Motivo do bloqueio");
+                            color: Tema.perigo;
+                            font-size: 12px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: ParceirosUi.motivo-bloqueio;
+                            color: Tema.texto;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            if root.aba == 1: Secao {
+                titulo: @tr("Mudar situação");
+                if ParceirosUi.transicoes.length == 0: Text {
+                    text: @tr("Nenhuma mudança de situação disponível para o seu perfil.");
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                if ParceirosUi.transicoes.length > 0: HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    for t in ParceirosUi.transicoes: Botao {
+                        texto: ParceirosUi.rotulo-transicao(ParceirosUi.situacao, t);
+                        estilo: t == 2 ? EstiloBotao.perigo : t == 3 ? EstiloBotao.secundario : EstiloBotao.primario;
+                        habilitado: !root.ocupado;
+                        clicado => { ParceirosUi.pedir-situacao(t); }
+                    }
+                }
+            }
+
+            if root.aba == 2: Secao {
+                titulo: @tr("Produtos fornecidos");
+                if ParceirosUi.pode-editar: BuscaProduto {
+                    livre: root.livre;
+                    pode-adicionar: !root.carregando;
+                    adicionar => { ParceirosUi.adicionar-produto(); }
+                }
+                if ParceirosUi.produtos.length == 0: Rectangle {
+                    height: 64px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Tema.borda;
+                    Text {
+                        text: ParceirosUi.pode-editar ? @tr("Nenhum produto vinculado. Busque um produto e clique em Adicionar.") : @tr("Nenhum produto vinculado.");
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                    }
+                }
+                for p[i] in ParceirosUi.produtos: ItemProdutoFornecido {
+                    indice: i;
+                    produto: p;
+                    livre: root.livre;
+                }
+                if ErroCampo.campo == "produtos": ErroBloco { }
+            }
+        }
+    }
+
+    if root.aba == 0 && ParceirosUi.pode-editar: HorizontalLayout {
+        alignment: end;
+        Botao {
+            texto: @tr("Salvar alterações");
+            habilitado: !root.ocupado;
+            clicado => { ParceirosUi.salvar(); }
+        }
+    }
+
+    if root.aba == 2: HorizontalLayout {
+        spacing: 12px;
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("{n} produto" | "{n} produtos" % ParceirosUi.produtos.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+        if ParceirosUi.pode-editar: Botao {
+            texto: @tr("Salvar produtos");
+            habilitado: !root.ocupado && ParceirosUi.produtos-alterados;
+            clicado => { ParceirosUi.salvar-produtos(); }
+        }
+    }
+}
+
+export component TelaParceiros inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+
+    property <bool> com-selecao: ParceirosUi.selecionada >= 0 && ParceirosUi.selecionada < ParceirosUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: ParceirosUi.detalhe-aberto ? ParceirosUi.titulo : @tr("Parceiros");
+        subtitulo: ParceirosUi.detalhe-aberto ? ParceirosUi.subtitulo : @tr("Fornecedores e clientes num cadastro único");
+
+        if ParceirosUi.detalhe-aberto: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 12px;
+                if ParceirosUi.situacao >= 0: SeloSituacao {
+                    situacao: ParceirosUi.situacao;
+                }
+                Botao {
+                    texto: @tr("Voltar");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: !root.ocupado;
+                    clicado => { ParceirosUi.fechar-detalhe(); }
+                }
+            }
+        }
+
+        if !ParceirosUi.detalhe-aberto: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Abrir");
+                    estilo: ParceirosUi.pode-editar ? EstiloBotao.secundario : EstiloBotao.primario;
+                    habilitado: root.com-selecao;
+                    clicado => { ParceirosUi.abrir-detalhe(ParceirosUi.selecionada); }
+                }
+                if ParceirosUi.pode-editar: Botao {
+                    texto: @tr("Novo parceiro");
+                    clicado => { ParceirosUi.novo(); }
+                }
+            }
+        }
+    }
+
+    if !ParceirosUi.detalhe-aberto: ListaParceiros {
+        vertical-stretch: 1;
+        carregando: root.carregando;
+    }
+
+    if ParceirosUi.detalhe-aberto: DetalheParceiro {
+        vertical-stretch: 1;
+        ocupado: root.ocupado;
+        carregando: root.carregando;
+    }
+}
+
+// Novo parceiro (a edicao e a aba Dados do detalhe).
+export component DialogoParceiro inherits Modal {
+    titulo: @tr("Novo parceiro");
+    texto-confirmar: @tr("Salvar");
+    largura: 520px;
+    confirmar => { ParceirosUi.salvar(); }
+    cancelar => {
+        ParceirosUi.dialogo-aberto = false;
+        root.aviso = "";
+    }
+
+    i-campos := CamposParceiro {
+        livre: !root.ocupado;
+        confirmado => { ParceirosUi.salvar(); }
+    }
+
+    Text {
+        text: @tr("Fornecedores começam em homologação: notas de entrada só depois de homologar.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    init => { i-campos.focar(); }
+}
+
+// Confirma a mudanca de situacao; bloquear e sair do bloqueio exigem motivo.
+export component DialogoSituacao inherits Modal {
+    property <int> de: ParceirosUi.situacao;
+    property <int> para: ParceirosUi.alvo;
+
+    titulo: ParceirosUi.titulo-transicao(de, para);
+    texto-confirmar: ParceirosUi.rotulo-transicao(de, para);
+    perigoso: para == 2;
+    largura: 480px;
+    confirmar => { ParceirosUi.confirmar-situacao(); }
+    cancelar => {
+        ParceirosUi.situacao-aberta = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("{}: {} → {}.", ParceirosUi.titulo, ParceirosUi.rotulo-situacao(de), ParceirosUi.rotulo-situacao(para));
+        color: Tema.texto;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+    Text {
+        text: ParceirosUi.descricao-situacao(para);
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    if ParceirosUi.exige-motivo: CampoTexto {
+        rotulo: @tr("Motivo");
+        dica: @tr("Até 500 caracteres; fica registrado na auditoria");
+        campo: "motivo";
+        texto <=> ParceirosUi.motivo;
+        habilitado: !root.ocupado;
+        confirmado => { ParceirosUi.confirmar-situacao(); }
+        init => { self.focar(); }
+    }
+
+    if ErroCampo.campo == "situacao": Text {
+        text: ErroCampo.chave == "CONFLITO"
+            ? @tr("A situação deste fornecedor mudou enquanto isso. Volte à lista e abra-o de novo.")
+            : Mensagens.campo(ErroCampo.chave);
+        color: Tema.perigo;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
 }

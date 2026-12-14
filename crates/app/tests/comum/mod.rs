@@ -171,7 +171,7 @@ pub fn nova_janela() -> AppWindow {
 /// Homologa o fornecedor (nasce `em_homologacao`; nota de entrada exige `ativo`).
 pub async fn homologar(c: &app::cliente::Cliente, fornecedor: Uuid) {
     use dominio::fornecedores::{SituacaoEntrada, SituacaoFornecedor};
-    c.situacao_parceiro(
+    c.mudar_situacao(
         fornecedor,
         &SituacaoEntrada {
             situacao: SituacaoFornecedor::Ativo,
