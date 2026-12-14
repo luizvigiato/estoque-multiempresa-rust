@@ -575,3 +575,14 @@ async fn saldos_com_busca_incluem_ativo_sem_saldo(pool: PgPool) {
     let v = a.get("/estoque/saldos?busca=p&abaixo_minimo=true").await;
     assert_eq!(v.as_array().unwrap().len(), 0, "{v}");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn ajuste_series_tem_teto(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "serie").await;
+    let series: Vec<String> = (0..1001).map(|i| format!("S{i}")).collect();
+    let (s, v) = a
+        .ajuste(json!({"produto_id": p, "quantidade": "1001", "custo_unitario": "1", "series": series, "justificativa": "contagem"}))
+        .await;
+    assert_eq!((s, v["campo"].as_str()), (INVALIDO, Some("series")));
+}

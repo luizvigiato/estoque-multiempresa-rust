@@ -616,3 +616,21 @@ async fn perda_sai_pelo_custo_da_origem(pool: PgPool) {
     assert_eq!(perda["custo_unitario"], "6.000000");
     assert_eq!(perda["valor"], "6.00");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn itens_tem_teto(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "nenhum").await;
+    let (s, v) = a
+        .req(
+            Method::POST,
+            "/transferencias",
+            a.origem,
+            Some(json!({"destino_id": a.destino, "itens": vec![item(p, "1"); 501], "observacao": null})),
+        )
+        .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("itens"))
+    );
+}

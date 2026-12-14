@@ -194,11 +194,27 @@ fn validar_item(
 }
 
 /// Produtos ativos da empresa e regras de cada item, na ordem da requisicao.
+/// Tetos por documento: cada item e cada serie viram linhas e travas na mesma transacao.
+const MAX_ITENS: usize = 500;
+const MAX_SERIES_POR_ITEM: usize = 1000;
+
 pub(super) async fn validar_itens<'a>(
     tx: &mut PgConnection,
     entrada_itens: &'a [ItemNotaEntrada],
     entrada: bool,
 ) -> Result<Vec<Item<'a>>, ErroApi> {
+    if entrada_itens.len() > MAX_ITENS {
+        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "itens"));
+    }
+    if let Some(i) = entrada_itens
+        .iter()
+        .position(|it| it.series.len() > MAX_SERIES_POR_ITEM)
+    {
+        return Err(ErroApi::com_campo(
+            CodigoErro::DadosInvalidos,
+            format!("itens[{i}].series"),
+        ));
+    }
     // FOR SHARE em ordem de id: o rastreio nao muda (PUT /produtos trava FOR UPDATE) ate o fim.
     let mut ids: Vec<Uuid> = entrada_itens.iter().map(|i| i.produto_id).collect();
     ids.sort_unstable();

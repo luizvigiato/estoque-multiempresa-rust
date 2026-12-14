@@ -879,3 +879,23 @@ async fn campos_unicos_existem(pool: PgPool) {
         assert!(existe, "{restricao}");
     }
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn itens_e_series_tem_teto(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "UN", "serie").await;
+    let muitos = vec![item(p, "1", "1"); 501];
+    let (s, v) = a.post(nota("entrada", "1", a.fornecedor, muitos)).await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("itens"))
+    );
+    let series: Vec<String> = (0..1001).map(|i| format!("S{i}")).collect();
+    let mut it = item(p, "1001", "1");
+    it["series"] = json!(series);
+    let (s, v) = a.post(nota("entrada", "1", a.fornecedor, vec![it])).await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("itens[0].series"))
+    );
+}
