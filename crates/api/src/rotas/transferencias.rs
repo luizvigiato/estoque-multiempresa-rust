@@ -110,7 +110,8 @@ async fn buscar(
          FROM transferencia_item i \
          JOIN produto pr ON pr.id = i.produto_id \
          LEFT JOIN lote l ON l.id = i.lote_id \
-         WHERE i.transferencia_id = ANY($1) ORDER BY i.id",
+         WHERE i.transferencia_id = ANY($1) \
+         ORDER BY i.produto_id, i.lote_id NULLS FIRST, i.id",
     )
     .bind(&ids)
     .fetch_all(&mut *tx)
@@ -211,27 +212,50 @@ async fn itens_enviados(tx: &mut PgConnection, id: Uuid) -> Result<Vec<ItemEnvia
     .await?)
 }
 
-/// Muda a situacao/filial das series (que estao em transito por esta transferencia).
+/// Move as series da situacao `de` para `para` (na filial); devolve os ids.
+///
+/// # Errors
+/// `CONFLITO` se alguma serie nao estava em `de`.
 async fn mover_series(
     tx: &mut PgConnection,
     produto: Uuid,
     numeros: &[String],
-    situacao: &str,
+    de: &str,
+    para: &str,
     filial: Option<Uuid>,
 ) -> Result<Vec<Uuid>, ErroApi> {
     if numeros.is_empty() {
         return Ok(Vec::new());
     }
-    Ok(sqlx::query_scalar(
-        "UPDATE serie SET situacao = $3, filial_id = $4 \
-         WHERE produto_id = $1 AND numero = ANY($2) RETURNING id",
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "UPDATE serie SET situacao = $4, filial_id = $5 \
+         WHERE produto_id = $1 AND numero = ANY($2) AND situacao = $3 RETURNING id",
     )
     .bind(produto)
     .bind(numeros)
-    .bind(situacao)
+    .bind(de)
+    .bind(para)
     .bind(filial)
     .fetch_all(tx)
-    .await?)
+    .await?;
+    if ids.len() != numeros.len() {
+        return Err(ErroApi::novo(CodigoErro::Conflito));
+    }
+    Ok(ids)
+}
+
+/// Series que saem da origem: precisam estar em estoque nela; ficam em transito, sem filial.
+async fn series_para_transito(
+    tx: &mut PgConnection,
+    produto: Uuid,
+    origem: Uuid,
+    numeros: &[String],
+) -> Result<Vec<Uuid>, ErroApi> {
+    if numeros.is_empty() {
+        return Ok(Vec::new());
+    }
+    resolver_series_saida(&mut *tx, produto, origem, numeros).await?;
+    mover_series(tx, produto, numeros, "baixada", "em_transito", None).await
 }
 
 /// Envia mercadoria da filial ativa (origem) ao destino: cada item sai da origem pelo
@@ -296,15 +320,9 @@ pub async fn criar(
     // Movimentacoes em ordem de (produto, lote): travas de saldo sempre na mesma ordem.
     itens.sort_by_key(|i| (i.e.produto_id, i.lote_id));
     for it in &itens {
-        let series = if it.series.is_empty() {
-            Vec::new()
-        } else {
-            let ids = resolver_series_saida(&mut tx, it.e.produto_id, origem, &it.series)
-                .await
-                .map_err(no_item(it.indice))?;
-            mover_series(&mut tx, it.e.produto_id, &it.series, "em_transito", None).await?;
-            ids
-        };
+        let series = series_para_transito(&mut tx, it.e.produto_id, origem, &it.series)
+            .await
+            .map_err(no_item(it.indice))?;
         let mov = movimentar(
             &mut tx,
             &auth.ctx,
@@ -487,9 +505,62 @@ fn conferir(enviados: &[ItemEnviado], e: &RecebimentoEntrada) -> Result<Vec<Conf
         .collect()
 }
 
+/// Series recebidas vao ao estoque do destino e as que faltaram sao baixadas; devolve
+/// (todas as enviadas, as perdidas). A entrada leva todas; a perda, as que faltaram.
+async fn series_no_destino(
+    tx: &mut PgConnection,
+    produto: Uuid,
+    c: &Conferido,
+    destino: Uuid,
+) -> Result<(Vec<Uuid>, Vec<Uuid>), ErroApi> {
+    let mut todas = mover_series(
+        &mut *tx,
+        produto,
+        &c.recebidas,
+        "em_transito",
+        "em_estoque",
+        Some(destino),
+    )
+    .await?;
+    let perdidas = mover_series(
+        tx,
+        produto,
+        &c.perdidas,
+        "em_transito",
+        "baixada",
+        Some(destino),
+    )
+    .await?;
+    todas.extend(&perdidas);
+    Ok((todas, perdidas))
+}
+
+/// Justificativa obrigatoria se faltou algo; recusada se nada faltou.
+fn justificativa_da_perda<'a>(
+    enviados: &[ItemEnviado],
+    conferidos: &[Conferido],
+    e: &'a RecebimentoEntrada,
+) -> Result<Option<&'a str>, ErroApi> {
+    let falta = enviados
+        .iter()
+        .zip(conferidos)
+        .any(|(i, c)| c.recebida < i.3);
+    let informada = e.justificativa_perda.as_deref().unwrap_or_default();
+    if falta {
+        texto(informada, "justificativa_perda").map(Some)
+    } else if informada.trim().is_empty() {
+        Ok(None)
+    } else {
+        Err(ErroApi::com_campo(
+            CodigoErro::DadosInvalidos,
+            "justificativa_perda",
+        ))
+    }
+}
+
 /// Recebe no destino (filial ativa): cada item entra pelo custo de saida da origem; o que
-/// faltar sai como perda em transito (pelo custo medio do destino apos a entrada, que
-/// difere do custo da origem se o destino ja tinha saldo), com justificativa.
+/// faltar sai como perda em transito pelo mesmo custo (o custo medio do destino fica
+/// como se so a parte recebida tivesse entrado), com justificativa.
 #[utoipa::path(post, path = "/transferencias/{id}/receber", security(("bearer" = [])),
     params(("id" = Uuid, Path, description = "Id da transferencia")),
     request_body = RecebimentoEntrada, responses(
@@ -497,7 +568,7 @@ fn conferir(enviados: &[ItemEnviado], e: &RecebimentoEntrada) -> Result<Vec<Conf
     (status = 403, description = "PERMISSAO_NEGADA (inclusive se a filial ativa nao e o destino)"),
     (status = 404, description = "NAO_ENCONTRADO"),
     (status = 409, description = "CONFLITO (transferencia nao esta pendente)"),
-    (status = 422, description = "FILIAL_OBRIGATORIA; DADOS_INVALIDOS (campo itens, justificativa_perda, \
+    (status = 422, description = "FILIAL_OBRIGATORIA; DADOS_INVALIDOS (campo itens, justificativa_perda (ausente com falta ou informada sem falta), \
         itens[i].quantidade_recebida ou itens[i].series_recebidas)"),
 ))]
 pub async fn receber(
@@ -513,26 +584,10 @@ pub async fn receber(
     travar(&mut tx, id, destino, false).await?;
     let enviados = itens_enviados(&mut tx, id).await?;
     let conferidos = conferir(&enviados, &e)?;
-    let justificativa = if enviados
-        .iter()
-        .zip(&conferidos)
-        .any(|(i, c)| c.recebida < i.3)
-    {
-        Some(texto(
-            e.justificativa_perda.as_deref().unwrap_or_default(),
-            "justificativa_perda",
-        )?)
-    } else {
-        None
-    };
+    let justificativa = justificativa_da_perda(&enviados, &conferidos, &e)?;
     let antes = carregar(&mut tx, id, destino).await?;
     for ((item_id, produto, lote, q, custo, ..), c) in enviados.iter().zip(&conferidos) {
-        let recebidas =
-            mover_series(&mut tx, *produto, &c.recebidas, "em_estoque", Some(destino)).await?;
-        let perdidas =
-            mover_series(&mut tx, *produto, &c.perdidas, "baixada", Some(destino)).await?;
-        // Entra tudo o que foi enviado; a falta sai em seguida como perda.
-        let todas: Vec<Uuid> = recebidas.iter().chain(&perdidas).copied().collect();
+        let (todas, perdidas) = series_no_destino(&mut tx, *produto, c, destino).await?;
         movimentar(
             &mut tx,
             &auth.ctx,
@@ -562,7 +617,8 @@ pub async fn receber(
                     lote_id: *lote,
                     tipo: TipoMovimentacao::PerdaTransito,
                     quantidade: c.recebida - *q,
-                    custo_unitario: None,
+                    // Custo gravado no envio, nunca do cliente.
+                    custo_unitario: Some(*custo),
                     nota_id: None,
                     transferencia_id: Some(id),
                     estorna_id: None,
@@ -629,7 +685,15 @@ pub async fn cancelar(
     travar(&mut tx, id, origem, true).await?;
     let antes = carregar(&mut tx, id, origem).await?;
     for (item_id, produto, lote, q, _, _, _, numeros) in itens_enviados(&mut tx, id).await? {
-        let series = mover_series(&mut tx, produto, &numeros, "em_estoque", Some(origem)).await?;
+        let series = mover_series(
+            &mut tx,
+            produto,
+            &numeros,
+            "em_transito",
+            "em_estoque",
+            Some(origem),
+        )
+        .await?;
         movimentar(
             &mut tx,
             &auth.ctx,

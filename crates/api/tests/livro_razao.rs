@@ -452,6 +452,56 @@ async fn saida_sempre_sai_pelo_custo_medio(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
+async fn perda_em_transito_sai_pelo_custo_informado(pool: PgPool) {
+    let c = cenario(&pool, CNPJ_A, "nenhum").await;
+    let mut t = tx(&pool, &c).await;
+    mover(&mut t, &Mov::de(&c, "entrada", dec!(2), Some(dec!(10))))
+        .await
+        .unwrap();
+    mover(
+        &mut t,
+        &Mov::de(&c, "transferencia_entrada", dec!(4), Some(dec!(6))),
+    )
+    .await
+    .unwrap();
+    // Com custo: sai por ele e desfaz a contribuicao ao custo medio.
+    let (custo, valor, _) = mover(
+        &mut t,
+        &Mov::de(&c, "perda_transito", dec!(-1), Some(dec!(6))),
+    )
+    .await
+    .unwrap();
+    assert_eq!((custo, valor), (dec!(6), dec!(6)));
+    assert_eq!(saldo_tx(&mut t, &c).await.1.to_string(), "7.600000");
+    // Sem custo: sai pelo custo medio, que nao muda.
+    let (custo, _, _) = mover(&mut t, &Mov::de(&c, "perda_transito", dec!(-1), None))
+        .await
+        .unwrap();
+    assert_eq!(custo.to_string(), "7.600000");
+    // Zerando o saldo, o custo medio e mantido.
+    mover(
+        &mut t,
+        &Mov::de(&c, "perda_transito", dec!(-4), Some(dec!(1))),
+    )
+    .await
+    .unwrap();
+    t.commit().await.unwrap();
+    let (q, cm) = saldo(&pool, &c).await;
+    assert_eq!((q, cm.to_string()), (dec!(0), "7.600000".to_owned()));
+}
+
+async fn saldo_tx(t: &mut Transaction<'static, Postgres>, c: &Cenario) -> (Decimal, Decimal) {
+    sqlx::query_as(
+        "SELECT quantidade, custo_medio FROM saldo WHERE filial_id = $1 AND produto_id = $2",
+    )
+    .bind(c.filial)
+    .bind(c.produto)
+    .fetch_one(&mut **t)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrations = "./migrations")]
 async fn estorno_de_entrada_recalcula_custo_medio(pool: PgPool) {
     let c = cenario(&pool, CNPJ_A, "nenhum").await;
     let mut t = tx(&pool, &c).await;

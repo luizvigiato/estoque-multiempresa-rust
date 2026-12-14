@@ -552,3 +552,47 @@ async fn estoquista_so_da_origem_nao_recebe(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::FORBIDDEN);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn perda_sai_pelo_custo_da_origem(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto_com_saldo().await;
+    // Destino ja tem 2 a 10.
+    let corpo = json!({"tipo": "entrada", "numero": "9", "serie": "1", "chave": null,
+        "emissao": "2026-12-01", "parceiro_id": a.fornecedor, "observacao": null,
+        "itens": [{"produto_id": p, "quantidade": "2", "valor_unitario": "10"}]});
+    let (s, v) = a.req(Method::POST, "/notas", a.destino, Some(corpo)).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let t = a.enviar(json!([item(p, "4")])).await;
+    // Justificativa sem falta e recusada.
+    let (s, v) = a
+        .receber(
+            &t,
+            json!({"itens": [recebido(&t, "4")], "justificativa_perda": "nada faltou"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(v["campo"], "justificativa_perda");
+    let (s, v) = a
+        .receber(
+            &t,
+            json!({"itens": [recebido(&t, "3")], "justificativa_perda": "avaria"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        a.saldo(p, a.destino).await,
+        Some(("5.0000".into(), "7.600000".into()))
+    );
+    let tempo = a
+        .get(&format!("/produtos/{p}/linha-do-tempo"), a.destino)
+        .await;
+    let perda = tempo
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["tipo"] == "perda_transito")
+        .unwrap();
+    assert_eq!(perda["custo_unitario"], "6.000000");
+    assert_eq!(perda["valor"], "6.00");
+}
