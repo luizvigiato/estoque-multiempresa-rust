@@ -43,12 +43,13 @@ export global Mensagens {
         if chave == "CONFIG_SALVA" { return @tr("Configuração salva."); }
         if chave == "SALVO" { return @tr("Alterações salvas."); }
         if chave == "EXCLUIDO" { return @tr("Registro excluído."); }
+        if chave == "AJUSTE_SALVO" { return @tr("Ajuste de estoque registrado."); }
         if chave == "FILIAL_ATIVA_TROCADA" { return @tr("Alterações salvas. A filial ativa deixou de estar disponível; o seletor mudou de filial."); }
         erro(chave)
     }
 
     pure public function sucesso(chave: string) -> bool {
-        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA" || chave == "EXCLUIDO"
+        chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA" || chave == "EXCLUIDO" || chave == "AJUSTE_SALVO"
     }
 
     /// Mensagem curta sob um campo destacado.
@@ -59,6 +60,8 @@ export global Mensagens {
         if codigo == "FILIAL_INATIVA" { return @tr("Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."); }
         if codigo == "DATA_INVALIDA" { return @tr("Data inválida."); }
         if codigo == "PERIODO_INVALIDO" { return @tr("Antes da data inicial."); }
+        if codigo == "SERIE_REPETIDA" { return @tr("Número de série repetido."); }
+        if codigo == "SERIE_OBRIGATORIA" { return @tr("Informe ou marque ao menos um número de série."); }
         erro(codigo)
     }
 }

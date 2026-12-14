@@ -60,7 +60,7 @@ pub(crate) struct Consulta {
     minimo_gravado: Decimal,
 }
 
-fn indice<T: PartialEq>(v: &[T], x: &T) -> i32 {
+pub(crate) fn indice<T: PartialEq>(v: &[T], x: &T) -> i32 {
     v.iter()
         .position(|y| y == x)
         .and_then(|i| i32::try_from(i).ok())
@@ -74,19 +74,23 @@ fn do_indice<T: Copy>(v: &[T], i: i32) -> T {
         .unwrap_or(v[0])
 }
 
+/// Codigo da unidade na API (`KG`).
+pub(crate) fn sigla(u: Unidade) -> String {
+    serde_json::to_value(u)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default()
+}
+
 /// Unidade e rastreio viram indices nas opcoes traduzidas da UI; a sigla e o codigo da API.
 #[must_use]
 pub fn linha_do_produto(p: &ProdutoSaida) -> LinhaProduto {
-    let sigla = serde_json::to_value(p.unidade)
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_owned))
-        .unwrap_or_default();
     LinhaProduto {
         id: p.id.to_string().into(),
         codigo: p.codigo.as_str().into(),
         descricao: p.descricao.as_str().into(),
         ean: p.ean.as_deref().unwrap_or_default().into(),
-        sigla: sigla.into(),
+        sigla: sigla(p.unidade).into(),
         unidade: indice(&UNIDADES, &p.unidade),
         rastreio: indice(&RASTREIOS, &p.rastreio),
         ativo: p.ativo,

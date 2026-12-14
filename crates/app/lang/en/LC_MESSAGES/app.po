@@ -1553,3 +1553,329 @@ msgid "{n} produto carregado"
 msgid_plural "{n} produtos carregados"
 msgstr[0] "{n} product loaded"
 msgstr[1] "{n} products loaded"
+
+msgctxt "DialogoAjuste"
+msgid "A quantidade é o número de séries informadas."
+msgstr "The quantity is the number of serial numbers entered."
+
+msgctxt "DialogoAjuste"
+msgid "Ajustar estoque"
+msgstr "Adjust stock"
+
+msgctxt "DialogoAjuste"
+msgid "Custo unitário (R$)"
+msgstr "Unit cost (R$)"
+
+msgctxt "DialogoAjuste"
+msgid "Código do lote"
+msgstr "Batch code"
+
+msgctxt "DialogoAjuste"
+msgid "Entrada (+)"
+msgstr "In (+)"
+
+msgctxt "DialogoAjuste"
+msgid "Ex.: contagem de inventário, avaria, extravio"
+msgstr "E.g.: stock count, damage, loss"
+
+msgctxt "DialogoAjuste"
+msgid "Justificativa"
+msgstr "Reason"
+
+msgctxt "DialogoAjuste"
+msgid "Lote (vence primeiro no topo)"
+msgstr "Batch (earliest expiry first)"
+
+msgctxt "DialogoAjuste"
+msgid "Lote"
+msgstr "Batch"
+
+msgctxt "DialogoAjuste"
+msgid "Nenhum lote com saldo nesta filial."
+msgstr "No batch with stock at this branch."
+
+msgctxt "DialogoAjuste"
+msgid "Nenhuma série em estoque nesta filial."
+msgstr "No serial number in stock at this branch."
+
+msgctxt "DialogoAjuste"
+msgid "Números de série"
+msgstr "Serial numbers"
+
+msgctxt "DialogoAjuste"
+msgid "Quantidade ({})"
+msgstr "Quantity ({})"
+
+msgctxt "DialogoAjuste"
+msgid "Registrar entrada"
+msgstr "Record stock in"
+
+msgctxt "DialogoAjuste"
+msgid "Registrar saída"
+msgstr "Record stock out"
+
+msgctxt "DialogoAjuste"
+msgid "Saída (−)"
+msgstr "Out (−)"
+
+msgctxt "DialogoAjuste"
+msgid "Sem custo médio nesta filial: informe o custo para valorizar a entrada."
+msgstr "No average cost at this branch: enter the cost to value the stock in."
+
+msgctxt "DialogoAjuste"
+msgid "Sentido"
+msgstr "Direction"
+
+msgctxt "DialogoAjuste"
+msgid "Séries que saem"
+msgstr "Serial numbers going out"
+
+msgctxt "DialogoAjuste"
+msgid "Um por linha ou separados por vírgula"
+msgstr "One per line or separated by commas"
+
+msgctxt "DialogoAjuste"
+msgid "Validade (opcional)"
+msgstr "Expiry (optional)"
+
+msgctxt "DialogoAjuste"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Custo"
+msgstr "Cost"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Data e hora"
+msgstr "Date and time"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Fechar"
+msgstr "Close"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Filtra as movimentações da série"
+msgstr "Shows only this serial number"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Filtrar"
+msgstr "Filter"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Limpar"
+msgstr "Clear"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Linha do tempo · {}"
+msgstr "Timeline · {}"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Movimento"
+msgstr "Movement"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Nota #{}"
+msgstr "Invoice #{}"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Número de série"
+msgstr "Serial number"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Referência"
+msgstr "Reference"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Quantidade"
+msgstr "Quantity"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Transferência #{}"
+msgstr "Transfer #{}"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "Valor"
+msgstr "Value"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "lote {}"
+msgstr "batch {}"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "sistema"
+msgstr "system"
+
+msgctxt "DialogoLinhaDoTempo"
+msgid "{n} movimentação"
+msgid_plural "{n} movimentações"
+msgstr[0] "{n} movement"
+msgstr[1] "{n} movements"
+
+msgctxt "EmTransito"
+msgid "Chegando"
+msgstr "Incoming"
+
+msgctxt "EmTransito"
+msgid "Enviada em"
+msgstr "Sent at"
+
+msgctxt "EmTransito"
+msgid "Filial e produtos"
+msgstr "Branch and products"
+
+msgctxt "EmTransito"
+msgid "Saindo"
+msgstr "Outgoing"
+
+msgctxt "EmTransito"
+msgid "Sentido"
+msgstr "Direction"
+
+msgctxt "EmTransito"
+msgid "Transferência {}"
+msgstr "Transfer {}"
+
+msgctxt "EmTransito"
+msgid "Transferência"
+msgstr "Transfer"
+
+msgctxt "EmTransito"
+msgid "Valor"
+msgstr "Value"
+
+msgctxt "EmTransito"
+msgid "{n} transferência pendente"
+msgid_plural "{n} transferências pendentes"
+msgstr[0] "{n} pending transfer"
+msgstr[1] "{n} pending transfers"
+
+msgctxt "EstoqueUi"
+msgid "Ajuste"
+msgstr "Adjustment"
+
+msgctxt "EstoqueUi"
+msgid "Entrada"
+msgstr "Stock in"
+
+msgctxt "EstoqueUi"
+msgid "Estorno"
+msgstr "Reversal"
+
+msgctxt "EstoqueUi"
+msgid "Perda em trânsito"
+msgstr "Loss in transit"
+
+msgctxt "EstoqueUi"
+msgid "Saída"
+msgstr "Stock out"
+
+msgctxt "EstoqueUi"
+msgid "Transferência enviada"
+msgstr "Transfer sent"
+
+msgctxt "EstoqueUi"
+msgid "Transferência recebida"
+msgstr "Transfer received"
+
+msgctxt "EstoqueUi"
+msgid "sem validade"
+msgstr "no expiry"
+
+msgctxt "Mensagens"
+msgid "Ajuste de estoque registrado."
+msgstr "Stock adjustment recorded."
+
+msgctxt "Mensagens"
+msgid "Informe ou marque ao menos um número de série."
+msgstr "Enter or select at least one serial number."
+
+msgctxt "Mensagens"
+msgid "Número de série repetido."
+msgstr "Repeated serial number."
+
+msgctxt "Saldos"
+msgid "Abaixo do mínimo"
+msgstr "Below minimum"
+
+msgctxt "Saldos"
+msgid "Buscar"
+msgstr "Search"
+
+msgctxt "Saldos"
+msgid "Custo médio"
+msgstr "Average cost"
+
+msgctxt "Saldos"
+msgid "Código"
+msgstr "Code"
+
+msgctxt "Saldos"
+msgid "Código, EAN ou descrição"
+msgstr "Code, EAN or description"
+
+msgctxt "Saldos"
+msgid "Descrição"
+msgstr "Description"
+
+msgctxt "Saldos"
+msgid "Mínimo"
+msgstr "Minimum"
+
+msgctxt "Saldos"
+msgid "Quantidade"
+msgstr "Quantity"
+
+msgctxt "Saldos"
+msgid "Somente abaixo do mínimo"
+msgstr "Only below minimum"
+
+msgctxt "Saldos"
+msgid "Valor em estoque"
+msgstr "Stock value"
+
+msgctxt "Saldos"
+msgid "Valor"
+msgstr "Value"
+
+msgctxt "Saldos"
+msgid "{n} produto"
+msgid_plural "{n} produtos"
+msgstr[0] "{n} product"
+msgstr[1] "{n} products"
+
+msgctxt "TelaEstoque"
+msgid "Ajustar estoque"
+msgstr "Adjust stock"
+
+msgctxt "TelaEstoque"
+msgid "Em trânsito ({})"
+msgstr "In transit ({})"
+
+msgctxt "TelaEstoque"
+msgid "Em trânsito"
+msgstr "In transit"
+
+msgctxt "TelaEstoque"
+msgid "Estoque"
+msgstr "Inventory"
+
+msgctxt "TelaEstoque"
+msgid "Linha do tempo"
+msgstr "Timeline"
+
+msgctxt "TelaEstoque"
+msgid "Saldos, trânsito e ajustes da filial ativa"
+msgstr "Balances, transit and adjustments of the active branch"
+
+msgctxt "TelaEstoque"
+msgid "Saldos"
+msgstr "Balances"
+
+msgctxt "TelaEstoque"
+msgid "Selecione uma filial no cabeçalho"
+msgstr "Select a branch in the header"
+
+msgctxt "TelaEstoque"
+msgid "Saldos e ajustes são sempre de uma filial. Escolha uma no seletor do topo."
+msgstr "Balances and adjustments always belong to one branch. Choose one in the selector at the top."

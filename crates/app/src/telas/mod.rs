@@ -1,6 +1,7 @@
 //! Ligacao Rust <-> Slint: callbacks da UI disparam tarefas no runtime tokio.
 pub mod auditoria;
 pub mod empresa;
+pub mod estoque;
 pub mod filiais;
 pub mod parceiros;
 pub mod perfis;

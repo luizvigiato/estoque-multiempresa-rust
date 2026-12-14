@@ -214,6 +214,10 @@ impl Cliente {
     pub async fn produtos(&self, f: &FiltroProdutos) -> R<Vec<ProdutoSaida>> {
         self.json(self.req(Method::GET, "/produtos").query(f)).await
     }
+    pub async fn produto(&self, id: Uuid) -> R<ProdutoSaida> {
+        self.json(self.req(Method::GET, &format!("/produtos/{id}")))
+            .await
+    }
     pub async fn criar_produto(&self, e: &ProdutoEntrada) -> R<ProdutoSaida> {
         self.json(self.req(Method::POST, "/produtos").json(e)).await
     }

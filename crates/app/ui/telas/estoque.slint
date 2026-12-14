@@ -1,0 +1,855 @@
+import { CheckBox, ComboBox, ScrollView, TextEdit } from "std-widgets.slint";
+import { Tema, Mensagens } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Cartao } from "../componentes/cartao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, Selo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+import { BarraFiltros, CampoCombo } from "produtos.slint";
+
+// Saldo de um produto na filial ativa; numeros ja formatados (`telas::estoque::linha_do_saldo`).
+export struct LinhaSaldo {
+    produto-id: string,
+    codigo: string,
+    descricao: string,
+    sigla: string,
+    quantidade: string,
+    minimo: string, // vazio = sem minimo
+    custo-medio: string,
+    valor: string,
+    abaixo-minimo: bool,
+}
+
+// Transferencia pendente que sai ou chega na filial ativa.
+export struct LinhaTransito {
+    id: string, // curto
+    data: string,
+    origem: string,
+    destino: string,
+    chegando: bool, // destino = filial ativa
+    itens: string, // resumo dos produtos
+    valor: string,
+}
+
+// Movimentacao da linha do tempo; `tipo` e o codigo da API (rotulo em `EstoqueUi.rotulo-movimentacao`).
+export struct LinhaMovimento {
+    data: string,
+    tipo: string,
+    filial: string,
+    quantidade: string, // com sinal
+    positiva: bool,
+    custo: string,
+    valor: string,
+    nota: string, // id curto; vazio = sem nota
+    transferencia: string, // id curto
+    justificativa: string,
+    lote: string,
+    series: string,
+    usuario: string, // vazio = sistema
+}
+
+export struct ItemSerie {
+    numero: string,
+    marcada: bool,
+}
+
+// Dados da tela Estoque e dos dialogos de ajuste e linha do tempo (`telas::estoque`).
+export global EstoqueUi {
+    in property <bool> sem-filial;
+    in property <bool> pode-ajustar; // `estoque.ajustar` na filial ativa
+    in-out property <int> aba: 0; // 0 saldos, 1 em transito
+    in property <[LinhaSaldo]> linhas;
+    in-out property <int> selecionada: -1;
+    in-out property <string> busca;
+    in-out property <bool> so-abaixo;
+    in property <string> total;
+    in property <[LinhaTransito]> transito;
+    callback buscar();
+    callback busca-editada();
+
+    // Ajuste: rastreio 0 nenhum, 1 lote, 2 serie (ordem de `telas::produtos::RASTREIOS`).
+    in-out property <bool> ajuste-aberto;
+    in property <bool> ajuste-carregando;
+    in property <string> ajuste-produto;
+    in property <string> ajuste-sigla;
+    in property <int> ajuste-rastreio;
+    in-out property <bool> ajuste-entrada: true;
+    in-out property <string> ajuste-quantidade;
+    // Entrada sem custo medio na filial: o custo e obrigatorio.
+    in-out property <bool> ajuste-pede-custo;
+    in-out property <string> ajuste-custo;
+    in-out property <string> ajuste-lote-codigo;
+    in-out property <string> ajuste-validade;
+    in property <[string]> ajuste-opcoes-lote; // FEFO: vence primeiro no topo
+    in-out property <int> ajuste-lote;
+    in property <[ItemSerie]> ajuste-series;
+    in-out property <string> ajuste-series-texto;
+    in-out property <string> ajuste-justificativa;
+    out property <string> rotulo-sem-validade: @tr("sem validade");
+    callback abrir-ajuste();
+    callback marcar-serie(int, bool);
+    callback ajustar();
+
+    in-out property <bool> tempo-aberto;
+    in property <string> tempo-produto;
+    in property <[LinhaMovimento]> movimentos;
+    in-out property <string> tempo-serie;
+    callback abrir-tempo();
+    callback filtrar-tempo();
+
+    pure public function rotulo-movimentacao(codigo: string) -> string {
+        if codigo == "entrada" { return @tr("Entrada"); }
+        if codigo == "saida" { return @tr("Saída"); }
+        if codigo == "ajuste" { return @tr("Ajuste"); }
+        if codigo == "transferencia_saida" { return @tr("Transferência enviada"); }
+        if codigo == "transferencia_entrada" { return @tr("Transferência recebida"); }
+        if codigo == "perda_transito" { return @tr("Perda em trânsito"); }
+        if codigo == "estorno" { return @tr("Estorno"); }
+        codigo
+    }
+}
+
+// Aba de texto com sublinhado na selecionada.
+component Aba inherits Rectangle {
+    in property <string> texto;
+    in property <bool> ativa;
+    callback clicada();
+
+    width: i-texto.preferred-width + 24px;
+    height: 40px;
+    accessible-role: tab;
+    accessible-label: texto;
+    accessible-action-default => { clicada(); }
+
+    i-foco := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                root.clicada();
+                return accept;
+            }
+            reject
+        }
+    }
+    i-toque := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            i-foco.focus();
+            root.clicada();
+        }
+    }
+    i-texto := Text {
+        text: root.texto;
+        color: root.ativa ? Tema.primaria : i-toque.has-hover ? Tema.texto : Tema.texto-suave;
+        font-size: 14px;
+        font-weight: root.ativa ? 700 : 600;
+    }
+    Rectangle {
+        y: parent.height - 3px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: root.ativa ? Tema.primaria : transparent;
+    }
+    if i-foco.has-focus: Rectangle {
+        border-radius: 6px;
+        border-width: 2px;
+        border-color: Tema.primaria;
+    }
+}
+
+// Rotulo pequeno com o total, alinhado a direita no rodape.
+component Total inherits HorizontalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+
+    spacing: 8px;
+    Text {
+        text: root.rotulo;
+        color: Tema.texto-suave;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+    Text {
+        text: root.valor;
+        color: Tema.texto;
+        font-size: 15px;
+        font-weight: 700;
+        vertical-alignment: center;
+    }
+}
+
+component Saldos inherits VerticalLayout {
+    in property <bool> carregando;
+
+    spacing: 16px;
+
+    BarraFiltros {
+        CampoTexto {
+            horizontal-stretch: 1;
+            max-width: 420px;
+            rotulo: @tr("Buscar");
+            dica: @tr("Código, EAN ou descrição");
+            texto <=> EstoqueUi.busca;
+            editado => { EstoqueUi.busca-editada(); }
+            confirmado => { EstoqueUi.buscar(); }
+        }
+        VerticalLayout {
+            alignment: end;
+            padding-bottom: 6px;
+            CheckBox {
+                text: @tr("Somente abaixo do mínimo");
+                checked <=> EstoqueUi.so-abaixo;
+                toggled => { EstoqueUi.buscar(); }
+            }
+        }
+        Rectangle { }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Código"), peso: 2 },
+            { titulo: @tr("Descrição"), peso: 5 },
+            { titulo: @tr("Quantidade"), largura: 88px, direita: true },
+            { titulo: @tr("Mínimo"), largura: 56px, direita: true },
+            { titulo: @tr("Custo médio"), largura: 88px, direita: true },
+            { titulo: @tr("Valor"), largura: 100px, direita: true },
+        ];
+        vazia: EstoqueUi.linhas.length == 0;
+        carregando: root.carregando;
+
+        for l[i] in EstoqueUi.linhas: LinhaTabela {
+            selecionada: i == EstoqueUi.selecionada;
+            rotulo: l.codigo + " " + l.descricao;
+            clicada => { EstoqueUi.selecionada = i; }
+            ativada => {
+                EstoqueUi.selecionada = i;
+                EstoqueUi.abrir-tempo();
+            }
+            Celula {
+                peso: 2;
+                text: l.codigo;
+                font-weight: 600;
+            }
+            // Descricao e o selo "Abaixo do minimo" dividem a coluna.
+            HorizontalLayout {
+                horizontal-stretch: 5;
+                min-width: 0;
+                preferred-width: 0;
+                spacing: 8px;
+                Text {
+                    // Nunca some de todo ao lado do selo (janela minima).
+                    min-width: 56px;
+                    horizontal-stretch: 1;
+                    text: l.descricao;
+                    color: Tema.texto;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if l.abaixo-minimo: Selo {
+                    texto: @tr("Abaixo do mínimo");
+                    // Contorno: visivel tambem sobre a linha selecionada.
+                    fundo: Tema.perigo-suave;
+                    borda: Tema.perigo.transparentize(50%);
+                    cor: Tema.perigo;
+                }
+            }
+            Celula {
+                largura: 88px;
+                text: l.quantidade + " " + l.sigla;
+                horizontal-alignment: right;
+                font-weight: 600;
+                color: l.abaixo-minimo ? Tema.perigo : Tema.texto;
+            }
+            Celula {
+                largura: 56px;
+                text: l.minimo == "" ? "—" : l.minimo;
+                horizontal-alignment: right;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 88px;
+                text: l.custo-medio;
+                horizontal-alignment: right;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 100px;
+                text: l.valor;
+                horizontal-alignment: right;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("{n} produto" | "{n} produtos" % EstoqueUi.linhas.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Total {
+            rotulo: @tr("Valor em estoque");
+            valor: EstoqueUi.total;
+        }
+    }
+}
+
+// Duas linhas numa celula de tabela: destaque em cima, detalhe suave embaixo.
+component CelulaDupla inherits VerticalLayout {
+    in property <string> titulo;
+    in property <string> detalhe;
+    in property <int> peso-titulo: 600;
+
+    horizontal-stretch: 1;
+    min-width: 0;
+    preferred-width: 0;
+    alignment: center;
+    Text {
+        text: root.titulo;
+        color: Tema.texto;
+        font-size: 13px;
+        font-weight: root.peso-titulo;
+        overflow: elide;
+    }
+    Text {
+        text: root.detalhe;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        overflow: elide;
+    }
+}
+
+component EmTransito inherits VerticalLayout {
+    in property <bool> carregando;
+
+    spacing: 16px;
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Transferência"), largura: 100px },
+            { titulo: @tr("Enviada em"), largura: 116px },
+            { titulo: @tr("Sentido"), largura: 96px },
+            { titulo: @tr("Filial e produtos"), peso: 1 },
+            { titulo: @tr("Valor"), largura: 100px, direita: true },
+        ];
+        vazia: EstoqueUi.transito.length == 0;
+        carregando: root.carregando;
+
+        for t in EstoqueUi.transito: LinhaTabela {
+            rotulo: @tr("Transferência {}", t.id);
+            Celula {
+                largura: 100px;
+                text: "#" + t.id;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 116px;
+                text: t.data;
+            }
+            HorizontalLayout {
+                width: 96px;
+                alignment: start;
+                Selo {
+                    texto: t.chegando ? @tr("Chegando") : @tr("Saindo");
+                    fundo: t.chegando ? Tema.sucesso-suave : Tema.primaria-suave;
+                    cor: t.chegando ? Tema.sucesso : Tema.primaria;
+                }
+            }
+            // A outra ponta (o selo diz o sentido) e, embaixo, os produtos.
+            CelulaDupla {
+                titulo: t.chegando ? t.origem : t.destino;
+                detalhe: t.itens;
+            }
+            Celula {
+                largura: 100px;
+                text: t.valor;
+                horizontal-alignment: right;
+            }
+        }
+    }
+
+    Text {
+        text: @tr("{n} transferência pendente" | "{n} transferências pendentes" % EstoqueUi.transito.length);
+        color: Tema.texto-suave;
+        font-size: 13px;
+    }
+}
+
+export component TelaEstoque inherits VerticalLayout {
+    in property <bool> carregando;
+
+    property <bool> com-selecao: EstoqueUi.selecionada >= 0 && EstoqueUi.selecionada < EstoqueUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Estoque");
+        subtitulo: @tr("Saldos, trânsito e ajustes da filial ativa");
+
+        if !EstoqueUi.sem-filial && EstoqueUi.aba == 0: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Linha do tempo");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { EstoqueUi.abrir-tempo(); }
+                }
+                if EstoqueUi.pode-ajustar: Botao {
+                    texto: @tr("Ajustar estoque");
+                    habilitado: root.com-selecao;
+                    clicado => { EstoqueUi.abrir-ajuste(); }
+                }
+            }
+        }
+    }
+
+    if EstoqueUi.sem-filial: Cartao {
+        vertical-stretch: 1;
+        VerticalLayout {
+            alignment: center;
+            spacing: 12px;
+            HorizontalLayout {
+                alignment: center;
+                Path {
+                    width: 40px;
+                    height: 40px;
+                    commands: Icones.filiais;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: Tema.texto-suave;
+                    stroke-width: 1.5px;
+                }
+            }
+            Text {
+                text: @tr("Selecione uma filial no cabeçalho");
+                color: Tema.texto;
+                font-size: 16px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: @tr("Saldos e ajustes são sempre de uma filial. Escolha uma no seletor do topo.");
+                color: Tema.texto-suave;
+                font-size: 13px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    if !EstoqueUi.sem-filial: VerticalLayout {
+        vertical-stretch: 1;
+        spacing: 16px;
+
+        VerticalLayout {
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Aba {
+                    texto: @tr("Saldos");
+                    ativa: EstoqueUi.aba == 0;
+                    clicada => { EstoqueUi.aba = 0; }
+                }
+                Aba {
+                    texto: EstoqueUi.transito.length == 0 ? @tr("Em trânsito") : @tr("Em trânsito ({})", EstoqueUi.transito.length);
+                    ativa: EstoqueUi.aba == 1;
+                    clicada => { EstoqueUi.aba = 1; }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Tema.borda;
+            }
+        }
+
+        if EstoqueUi.aba == 0: Saldos {
+            vertical-stretch: 1;
+            carregando: root.carregando;
+        }
+        if EstoqueUi.aba == 1: EmTransito {
+            vertical-stretch: 1;
+            carregando: root.carregando;
+        }
+    }
+}
+
+// Botao de alternancia (Entrada / Saida) do dialogo de ajuste.
+component Opcao inherits Rectangle {
+    in property <string> texto;
+    in property <bool> ativa;
+    in property <bool> habilitado: true;
+    in property <color> cor: Tema.primaria;
+    callback clicada();
+
+    height: 36px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: ativa ? cor : Tema.borda;
+    background: ativa ? cor.transparentize(88%) : i-toque.has-hover && habilitado ? Tema.realce : Tema.superficie;
+    accessible-role: radio-button;
+    accessible-checked: ativa;
+    accessible-label: texto;
+    accessible-action-default => { clicada(); }
+
+    i-toque := TouchArea {
+        enabled: root.habilitado;
+        mouse-cursor: pointer;
+        clicked => { root.clicada(); }
+    }
+    Text {
+        text: root.texto;
+        color: root.ativa ? root.cor : Tema.texto;
+        font-size: 14px;
+        font-weight: root.ativa ? 700 : 500;
+    }
+}
+
+// Mensagem de erro sob um bloco que nao e `CampoTexto`.
+component ErroBloco inherits Text {
+    color: Tema.perigo;
+    font-size: 12px;
+    wrap: word-wrap;
+    text: Mensagens.campo(ErroCampo.chave);
+}
+
+component Rotulo inherits Text {
+    in property <bool> com-erro;
+    color: com-erro ? Tema.perigo : Tema.texto;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+// Ajuste de inventario do produto selecionado; quantidade sem sinal (o sentido vem da opcao).
+export component DialogoAjuste inherits Modal {
+    property <bool> entrada: EstoqueUi.ajuste-entrada;
+    property <bool> com-lote: EstoqueUi.ajuste-rastreio == 1;
+    property <bool> com-serie: EstoqueUi.ajuste-rastreio == 2;
+    property <bool> livre: !root.ocupado;
+    property <length> espaco: 16px;
+    // A API pediu o custo (sem custo medio): o campo fica visivel dali em diante.
+    property <bool> erro-custo: ErroCampo.campo == "custo_unitario";
+    changed erro-custo => {
+        if erro-custo {
+            EstoqueUi.ajuste-pede-custo = true;
+        }
+    }
+    property <bool> erro-series: ErroCampo.campo == "series" || (com-serie && ErroCampo.campo == "quantidade");
+
+    titulo: @tr("Ajustar estoque");
+    texto-confirmar: root.entrada ? @tr("Registrar entrada") : @tr("Registrar saída");
+    perigoso: !root.entrada;
+    largura: 560px;
+    confirmar => { EstoqueUi.ajustar(); }
+    cancelar => {
+        EstoqueUi.ajuste-aberto = false;
+        root.aviso = "";
+    }
+
+    Text {
+        text: EstoqueUi.ajuste-produto;
+        color: Tema.texto-suave;
+        font-size: 14px;
+        overflow: elide;
+    }
+
+    VerticalLayout {
+        spacing: 6px;
+        Rotulo {
+            text: @tr("Sentido");
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Opcao {
+                width: (parent.width - 8px) / 2;
+                texto: @tr("Entrada (+)");
+                ativa: root.entrada;
+                habilitado: root.livre;
+                cor: Tema.sucesso;
+                clicada => {
+                    EstoqueUi.ajuste-entrada = true;
+                    ErroCampo.campo = "";
+                }
+            }
+            Opcao {
+                width: (parent.width - 8px) / 2;
+                texto: @tr("Saída (−)");
+                ativa: !root.entrada;
+                habilitado: root.livre;
+                cor: Tema.perigo;
+                clicada => {
+                    EstoqueUi.ajuste-entrada = false;
+                    ErroCampo.campo = "";
+                }
+            }
+        }
+    }
+
+    // Com serie a quantidade e o numero de series: a linha so aparece se houver custo.
+    if !root.com-serie || (root.entrada && EstoqueUi.ajuste-pede-custo): HorizontalLayout {
+        spacing: root.espaco;
+        if !root.com-serie: CampoTexto {
+            width: (parent.width - root.espaco) / 2;
+            rotulo: @tr("Quantidade ({})", EstoqueUi.ajuste-sigla);
+            dica: "0";
+            campo: "quantidade";
+            texto <=> EstoqueUi.ajuste-quantidade;
+            habilitado: root.livre;
+            confirmado => { EstoqueUi.ajustar(); }
+            init => { self.focar(); }
+        }
+        if root.entrada && EstoqueUi.ajuste-pede-custo: CampoTexto {
+            width: (parent.width - root.espaco) / 2;
+            rotulo: @tr("Custo unitário (R$)");
+            dica: "0,00";
+            campo: "custo_unitario";
+            texto <=> EstoqueUi.ajuste-custo;
+            habilitado: root.livre;
+            confirmado => { EstoqueUi.ajustar(); }
+        }
+    }
+    if root.entrada && EstoqueUi.ajuste-pede-custo: Text {
+        text: @tr("Sem custo médio nesta filial: informe o custo para valorizar a entrada.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    // Lote: a entrada informa codigo e validade; a saida escolhe um lote com saldo.
+    if root.com-lote && root.entrada: HorizontalLayout {
+        spacing: root.espaco;
+        CampoTexto {
+            width: (parent.width - root.espaco) / 2;
+            rotulo: @tr("Lote");
+            dica: @tr("Código do lote");
+            campo: "lote";
+            texto <=> EstoqueUi.ajuste-lote-codigo;
+            habilitado: root.livre;
+            confirmado => { EstoqueUi.ajustar(); }
+        }
+        CampoTexto {
+            width: (parent.width - root.espaco) / 2;
+            rotulo: @tr("Validade (opcional)");
+            dica: @tr("dd/mm/aaaa");
+            campo: "validade";
+            texto <=> EstoqueUi.ajuste-validade;
+            habilitado: root.livre;
+            confirmado => { EstoqueUi.ajustar(); }
+        }
+    }
+    if root.com-lote && !root.entrada: VerticalLayout {
+        spacing: 4px;
+        if EstoqueUi.ajuste-opcoes-lote.length > 0: CampoCombo {
+            rotulo: @tr("Lote (vence primeiro no topo)");
+            campo: "lote_id";
+            opcoes: EstoqueUi.ajuste-opcoes-lote;
+            indice <=> EstoqueUi.ajuste-lote;
+            habilitado: root.livre;
+        }
+        if EstoqueUi.ajuste-opcoes-lote.length == 0 && !EstoqueUi.ajuste-carregando: Text {
+            text: @tr("Nenhum lote com saldo nesta filial.");
+            color: Tema.texto-suave;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+    }
+
+    // Series: a entrada digita os numeros; a saida marca os que estao em estoque.
+    if root.com-serie && root.entrada: VerticalLayout {
+        spacing: 6px;
+        Rotulo {
+            text: @tr("Números de série");
+            com-erro: root.erro-series;
+        }
+        Rectangle {
+            height: 88px;
+            TextEdit {
+                width: parent.width;
+                height: parent.height;
+                text <=> EstoqueUi.ajuste-series-texto;
+                placeholder-text: @tr("Um por linha ou separados por vírgula");
+                enabled: root.livre;
+                wrap: word-wrap;
+                accessible-label: @tr("Números de série");
+                edited => {
+                    if root.erro-series {
+                        ErroCampo.campo = "";
+                    }
+                }
+            }
+            if root.erro-series: Rectangle {
+                border-radius: 4px;
+                border-width: 2px;
+                border-color: Tema.perigo;
+            }
+        }
+        if root.erro-series: ErroBloco { }
+        if !root.erro-series: Text {
+            text: @tr("A quantidade é o número de séries informadas.");
+            color: Tema.texto-suave;
+            font-size: 12px;
+        }
+    }
+    if root.com-serie && !root.entrada: VerticalLayout {
+        spacing: 6px;
+        Rotulo {
+            text: @tr("Séries que saem");
+            com-erro: root.erro-series;
+        }
+        if EstoqueUi.ajuste-series.length == 0 && !EstoqueUi.ajuste-carregando: Text {
+            text: @tr("Nenhuma série em estoque nesta filial.");
+            color: Tema.texto-suave;
+            font-size: 13px;
+        }
+        if EstoqueUi.ajuste-series.length > 0: Rectangle {
+            height: min(i-lista.preferred-height + 18px, 140px);
+            border-radius: 8px;
+            border-width: root.erro-series ? 2px : 1px;
+            border-color: root.erro-series ? Tema.perigo : Tema.borda;
+            clip: true;
+            ScrollView {
+                VerticalLayout {
+                    padding: 8px;
+                    padding-left: 12px;
+                    i-lista := VerticalLayout {
+                        alignment: start;
+                        spacing: 2px;
+                        for s[i] in EstoqueUi.ajuste-series: CheckBox {
+                            text: s.numero;
+                            checked: s.marcada;
+                            enabled: root.livre;
+                            toggled => {
+                                ErroCampo.campo = "";
+                                EstoqueUi.marcar-serie(i, self.checked);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if root.erro-series: ErroBloco { }
+    }
+
+    CampoTexto {
+        rotulo: @tr("Justificativa");
+        dica: @tr("Ex.: contagem de inventário, avaria, extravio");
+        campo: "justificativa";
+        texto <=> EstoqueUi.ajuste-justificativa;
+        habilitado: root.livre;
+        confirmado => { EstoqueUi.ajustar(); }
+        init => {
+            if root.com-serie {
+                self.focar();
+            }
+        }
+    }
+}
+
+// Movimentacoes do produto selecionado em todas as filiais, com filtro por numero de serie.
+export component DialogoLinhaDoTempo inherits Modal {
+    in property <bool> carregando;
+
+    titulo: @tr("Linha do tempo · {}", EstoqueUi.tempo-produto);
+    texto-confirmar: @tr("Fechar");
+    com-cancelar: false;
+    largura: 1040px;
+    confirmar => { EstoqueUi.tempo-aberto = false; }
+    cancelar => { EstoqueUi.tempo-aberto = false; }
+
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        CampoTexto {
+            min-width: 200px;
+            preferred-width: 280px;
+            rotulo: @tr("Número de série");
+            dica: @tr("Filtra as movimentações da série");
+            texto <=> EstoqueUi.tempo-serie;
+            confirmado => { EstoqueUi.filtrar-tempo(); }
+        }
+        VerticalLayout {
+            alignment: end;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Filtrar");
+                    clicado => { EstoqueUi.filtrar-tempo(); }
+                }
+                if EstoqueUi.tempo-serie != "": Botao {
+                    texto: @tr("Limpar");
+                    estilo: EstiloBotao.fantasma;
+                    clicado => {
+                        EstoqueUi.tempo-serie = "";
+                        EstoqueUi.filtrar-tempo();
+                    }
+                }
+            }
+        }
+    }
+
+    Tabela {
+        height: 380px;
+        colunas: [
+            { titulo: @tr("Data e hora"), largura: 116px },
+            { titulo: @tr("Movimento"), peso: 1 },
+            { titulo: @tr("Quantidade"), largura: 84px, direita: true },
+            { titulo: @tr("Custo"), largura: 84px, direita: true },
+            { titulo: @tr("Valor"), largura: 100px, direita: true },
+            { titulo: @tr("Referência"), peso: 1 },
+        ];
+        vazia: EstoqueUi.movimentos.length == 0;
+        carregando: root.carregando;
+
+        for m in EstoqueUi.movimentos: LinhaTabela {
+            rotulo: EstoqueUi.rotulo-movimentacao(m.tipo) + " " + m.quantidade;
+            Celula {
+                largura: 116px;
+                text: m.data;
+                color: Tema.texto-suave;
+            }
+            CelulaDupla {
+                titulo: EstoqueUi.rotulo-movimentacao(m.tipo);
+                detalhe: m.filial;
+            }
+            Celula {
+                largura: 84px;
+                text: m.quantidade;
+                horizontal-alignment: right;
+                font-weight: 700;
+                color: m.positiva ? Tema.sucesso : Tema.perigo;
+            }
+            Celula {
+                largura: 84px;
+                text: m.custo;
+                horizontal-alignment: right;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 100px;
+                text: m.valor;
+                horizontal-alignment: right;
+            }
+            // Nota, transferencia ou justificativa (com lote e series); embaixo, o usuario.
+            CelulaDupla {
+                titulo: (m.nota != "" ? @tr("Nota #{}", m.nota) : m.transferencia != "" ? @tr("Transferência #{}", m.transferencia) : m.justificativa)
+                    + (m.lote != "" ? " · " + @tr("lote {}", m.lote) : "")
+                    + (m.series != "" ? " · " + m.series : "");
+                peso-titulo: 400;
+                detalhe: m.usuario == "" ? @tr("sistema") : m.usuario;
+            }
+        }
+    }
+
+    Text {
+        text: @tr("{n} movimentação" | "{n} movimentações" % EstoqueUi.movimentos.length);
+        color: Tema.texto-suave;
+        font-size: 13px;
+    }
+}

@@ -10,6 +10,8 @@ export component Modal inherits Rectangle {
     in property <bool> perigoso: false;
     in property <bool> ocupado: false;
     in property <length> largura: 420px;
+    // False: so o botao de confirmar (ex.: "Fechar").
+    in property <bool> com-cancelar: true;
     // Erro sem campo: aparece dentro do modal (o aviso da tela fica atras do veu).
     in-out property <string> aviso;
     callback confirmar();
@@ -59,7 +61,7 @@ export component Modal inherits Rectangle {
                     width: 30px;
                     height: 30px;
                 }
-                Botao {
+                if root.com-cancelar: Botao {
                     texto: @tr("Cancelar");
                     estilo: EstiloBotao.secundario;
                     habilitado: !root.ocupado;

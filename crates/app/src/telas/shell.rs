@@ -3,7 +3,7 @@
 //! O estado vive na thread da UI (`Rc<RefCell<_>>`); so dados `Send` (cliente, DTOs) vao
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
-use super::{auditoria, empresa, filiais, parceiros, perfis, produtos, usuarios};
+use super::{auditoria, empresa, estoque, filiais, parceiros, perfis, produtos, usuarios};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
 use crate::estado::{
@@ -42,6 +42,7 @@ pub(crate) struct Estado {
     pub(crate) auditoria: auditoria::Consulta,
     pub(crate) produtos: produtos::Consulta,
     pub(crate) parceiros: parceiros::Consulta,
+    pub(crate) estoque: estoque::Consulta,
 }
 
 impl Estado {
@@ -107,6 +108,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             auditoria: auditoria::Consulta::default(),
             produtos: produtos::Consulta::default(),
             parceiros: parceiros::Consulta::default(),
+            estoque: estoque::Consulta::default(),
         })),
     };
 
@@ -178,6 +180,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
     auditoria::conectar(&s, janela);
     produtos::conectar(&s, janela);
     parceiros::conectar(&s, janela);
+    estoque::conectar(&s, janela);
 }
 
 impl Shell {
@@ -334,6 +337,11 @@ impl Shell {
         }
     }
 
+    /// Erro tratado pela propria tela (ex.: devolvido como valor): aviso ou fim de sessao.
+    pub(crate) fn aviso_de_erro(&self, j: &AppWindow, e: &ErroCliente) {
+        self.erro(j, e, Modo::Carga);
+    }
+
     fn erro(&self, j: &AppWindow, e: &ErroCliente, modo: Modo) {
         let (chave, campo, efeito) = tratar_erro(e);
         if efeito == Efeito::EncerrarSessao && self.estado.borrow_mut().sessao.take().is_some() {
@@ -357,6 +365,7 @@ impl Shell {
             crate::Tela::Auditoria => auditoria::carregar(self, j),
             crate::Tela::Produtos => produtos::carregar(self, j),
             crate::Tela::Parceiros => parceiros::carregar(self, j),
+            crate::Tela::Estoque => estoque::carregar(self, j),
             _ => {}
         }
     }
@@ -426,6 +435,7 @@ impl Shell {
         e.auditoria = auditoria::Consulta::default();
         e.produtos = produtos::Consulta::default();
         e.parceiros = parceiros::Consulta::default();
+        e.estoque = estoque::Consulta::default();
         drop(e);
         j.set_ocupado(false);
         j.set_carregando(false);
@@ -437,6 +447,7 @@ impl Shell {
         auditoria::limpar(j);
         produtos::limpar(j);
         parceiros::limpar(j);
+        estoque::limpar(j);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));

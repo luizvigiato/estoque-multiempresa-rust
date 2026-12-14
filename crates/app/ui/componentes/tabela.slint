@@ -3,10 +3,12 @@ import { Tema } from "../tema.slint";
 
 // `peso` da coluna = fatia da largura; as celulas da linha usam o mesmo peso.
 // `largura` > 0 fixa a coluna (nunca encolhe nem corta), ignorando o peso.
+// `direita`: titulo alinhado a direita (colunas numericas).
 export struct ColunaTabela {
     titulo: string,
     peso: float,
     largura: length,
+    direita: bool,
 }
 
 // Largura so pelo peso (preferida 0) para cabecalho e linhas alinharem.
@@ -146,6 +148,7 @@ export component Tabela inherits Rectangle {
                     peso: c.peso;
                     largura: c.largura;
                     text: c.titulo;
+                    horizontal-alignment: c.direita ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
                     color: Tema.texto-suave;
                     font-size: 12px;
                     font-weight: 700;
