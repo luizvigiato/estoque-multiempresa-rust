@@ -325,6 +325,16 @@ async fn estorno_tira_da_nota(pool: PgPool) {
     let q = a.qualidade(f).await;
     assert_eq!(q["nota_automatica"], "100.00");
     assert_eq!(q["conferencias"], 1);
+    // Historico e ranking tambem ignoram a nota estornada.
+    let h = historico(&a, f).await;
+    assert_eq!(h[11]["nota"], q["nota"], "{h:?}");
+    let (s, r) = a
+        .req_com(&a.leitor, Method::GET, "/fornecedores/qualidade", None)
+        .await;
+    assert_eq!(s, StatusCode::OK, "{r}");
+    assert_eq!(r[0]["parceiro_id"], json!(f));
+    assert_eq!(r[0]["nota_automatica"], "100.00");
+    assert_eq!(r[0]["conferencias"], 1);
     // Estornar nao apaga a conferencia.
     let (_, v) = a.req(Method::GET, &format!("/notas/{id}"), None).await;
     assert_eq!(v["conferencia"]["nota"], "66.67");
@@ -383,6 +393,26 @@ async fn janela_exclui_antigos(pool: PgPool) {
     assert_eq!(q["nota_automatica"], "100.00");
     assert_eq!(q["conferencias"], 1);
     assert_eq!(q["nota"], "100.00");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn so_dados_fora_da_janela_sem_classe(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let f = a.fornecedor("45723174000110", "F", None).await;
+    let (s, v) = a.avaliar(f, 1, 1, 1).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    sqlx::query("UPDATE avaliacao_fornecedor SET criado_em = now() - interval '13 months'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let inicio = (a.hoje + Days::new(1)) - Months::new(12);
+    a.entrada(f, inicio - Days::new(1), false, false).await;
+    let q = a.qualidade(f).await;
+    assert_eq!(q["nota"], Value::Null);
+    assert_eq!(q["classe"], Value::Null);
+    assert_eq!(q["conferencias"], 0);
+    assert_eq!(q["avaliacoes"], 0);
+    assert_eq!(q["sugerir_bloqueio"], false);
 }
 
 async fn historico(a: &Amb, f: Uuid) -> Vec<Value> {
