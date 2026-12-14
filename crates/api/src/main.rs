@@ -1,6 +1,6 @@
-use api::{app, config::Config, estado::Estado};
+use api::{app, auth::limite::LimiteLogin, config::Config, estado::Estado};
 use sqlx::postgres::PgPoolOptions;
-use std::{net::SocketAddr, time::Duration};
+use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -20,6 +20,10 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(endereco = %cfg.endereco, "api no ar");
     let servico = app(Estado {
         docs: cfg.docs,
+        limite_login: Arc::new(LimiteLogin::novo(
+            cfg.login_por_minuto,
+            Duration::from_secs(60),
+        )),
         ..Estado::novo(pool)
     })
     .into_make_service_with_connect_info::<SocketAddr>();

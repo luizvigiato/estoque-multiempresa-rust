@@ -35,6 +35,10 @@ impl LimiteLogin {
 
     /// Conta o pedido; `false` se o IP passou do maximo na janela atual.
     pub fn permitir(&self, ip: Option<IpAddr>) -> bool {
+        // 0 desliga: atras de proxy todos chegam com o mesmo IP e o limite fica no proxy.
+        if self.maximo == 0 {
+            return true;
+        }
         let agora = Instant::now();
         let mut e = self.estado.lock().unwrap_or_else(PoisonError::into_inner);
         // Uma poda por janela: o mapa guarda so os IPs vistos na ultima janela.
@@ -69,6 +73,8 @@ mod testes {
 
     #[test]
     fn nova_janela_zera_e_poda() {
+        let desligado = LimiteLogin::novo(0, Duration::from_secs(60));
+        assert!((0..100).all(|_| desligado.permitir(None)));
         let l = LimiteLogin::novo(1, Duration::from_millis(20));
         let a = Some("10.0.0.1".parse().unwrap());
         assert!(l.permitir(a));

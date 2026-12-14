@@ -60,7 +60,7 @@ Para scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do pro
 - O compose publica Postgres e API só em `127.0.0.1`. Exponha a API por um proxy reverso (nginx, Caddy, Traefik) que termine o TLS; a API fala HTTP puro.
 - Deixe `API_DOCS` desligado: sem ele a API não serve `/docs` nem `/openapi.json`.
 - As senhas do `docker-compose.yml` e de `docker/postgres/init.sql` são para uso local; troque-as antes de qualquer implantação.
-- Atrás do proxy, o IP gravado na auditoria (e usado no limite de tentativas de login) é o do proxy: a API ainda não lê `X-Forwarded-For`.
+- Atrás do proxy, o IP gravado na auditoria (e usado no limite de tentativas de login) é o do proxy: a API ainda não lê `X-Forwarded-For`. Como todos os clientes passam a dividir um IP, limite o login no proxy e desligue o da API com `API_LOGIN_POR_MINUTO=0` (padrão: 10 por IP por minuto).
 
 ## Testes
 
