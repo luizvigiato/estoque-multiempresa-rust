@@ -237,6 +237,60 @@ async fn saida_sem_saldo_422(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
+async fn saida_parcial_sem_saldo_nao_grava_nada(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "UN", "nenhum").await;
+    let q = a.produto("P2", "UN", "nenhum").await;
+    a.entrada("1", vec![item(p, "10", "5")]).await;
+    let itens = vec![item(p, "2", "9"), item(q, "1", "9")];
+    let (s, v) = a.post(nota("saida", "1", a.cliente, itens)).await;
+    assert_eq!(
+        erro(s, &v),
+        (
+            INVALIDO,
+            "ESTOQUE_SALDO_INSUFICIENTE",
+            Some("itens[1].quantidade")
+        )
+    );
+    for sql in [
+        "SELECT count(*) FROM nota WHERE tipo = 'saida'",
+        "SELECT count(*) FROM movimentacao WHERE tipo = 'saida'",
+        "SELECT count(*) FROM nota_item i JOIN nota n ON n.id = i.nota_id WHERE n.tipo = 'saida'",
+    ] {
+        assert_eq!(a.contar(sql).await, 0, "{sql}");
+    }
+    assert_eq!(a.saldo(a.filial, p).await.0, dec!(10));
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn total_que_estoura_aponta_item(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "KG", "nenhum").await;
+    let grande = item(p, "99999999999999", "999999999999");
+    let itens = vec![grande.clone(); 1000];
+    let (s, v) = a.post(nota("entrada", "1", a.fornecedor, itens)).await;
+    let (s, codigo, campo) = erro(s, &v);
+    assert_eq!((s, codigo), (INVALIDO, "DADOS_INVALIDOS"));
+    assert!(
+        campo.is_some_and(|c| c.starts_with("itens[") && c.ends_with("].quantidade")),
+        "{v}"
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn nota_item_aponta_movimentacao(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let existe: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'nota_item'::regclass \
+         AND confrelid = 'movimentacao'::regclass AND contype = 'f')",
+    )
+    .fetch_one(&a.pool)
+    .await
+    .unwrap();
+    assert!(existe);
+}
+
+#[sqlx::test(migrations = "./migrations")]
 async fn saida_usa_custo_medio(pool: PgPool) {
     let a = ambiente(&pool).await;
     let p = a.produto("P1", "UN", "nenhum").await;
@@ -414,6 +468,34 @@ async fn lote_criado_e_reusado(pool: PgPool) {
     i["quantidade"] = json!("7");
     let v = a.criar(nota("saida", "1", a.cliente, vec![i])).await;
     assert_eq!(v["itens"][0]["lote_codigo"], "L1");
+
+    // Lote reusado com validade diferente da gravada e recusado.
+    let mut outra = com_lote("1");
+    outra["lote"]["validade"] = json!("2027-02-28");
+    let (s, v) = a
+        .post(nota("entrada", "4", a.fornecedor, vec![outra.clone()]))
+        .await;
+    assert_eq!(
+        erro(s, &v),
+        (INVALIDO, "DADOS_INVALIDOS", Some("itens[0].lote"))
+    );
+    // Mesmo codigo novo com validades diferentes na mesma nota.
+    let mut novo = com_lote("1");
+    novo["lote"] = json!({"codigo": "L2", "validade": "2027-01-31"});
+    let mut novo2 = novo.clone();
+    novo2["lote"]["validade"] = json!("2027-03-31");
+    let (s, v) = a
+        .post(nota("entrada", "4", a.fornecedor, vec![novo, novo2]))
+        .await;
+    assert_eq!(
+        erro(s, &v),
+        (INVALIDO, "DADOS_INVALIDOS", Some("itens[1].lote"))
+    );
+    // Sem validade, reusa o lote como esta.
+    outra["lote"]["validade"] = json!(null);
+    let v = a.entrada("4", vec![outra]).await;
+    assert_eq!(v["itens"][0]["validade"], "2027-01-31");
+    assert_eq!(a.contar("SELECT count(*) FROM lote").await, 1);
 
     // Produto sem rastreio recusa lote.
     let n = a.produto("P2", "UN", "nenhum").await;

@@ -65,6 +65,8 @@ pub const CAMPOS_UNICOS: &[(&str, &str)] = &[
         "numero",
     ),
     ("nota_empresa_id_chave_key", "chave"),
+    // Corrida de entradas criando a mesma serie; `no_item` faz virar `itens[i].series`.
+    ("serie_empresa_id_produto_id_numero_key", "series"),
 ];
 
 impl From<sqlx::Error> for ErroApi {

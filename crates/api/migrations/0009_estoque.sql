@@ -143,6 +143,8 @@ CREATE INDEX movimentacao_nota_idx ON movimentacao (nota_id) WHERE nota_id IS NO
 CREATE INDEX movimentacao_transferencia_idx ON movimentacao (transferencia_id)
     WHERE transferencia_id IS NOT NULL;
 CREATE INDEX nota_item_nota_idx ON nota_item (nota_id);
+-- nota_item.id e o id da movimentacao que realizou o item (gravada antes do item).
+ALTER TABLE nota_item ADD FOREIGN KEY (empresa_id, id) REFERENCES movimentacao (empresa_id, id);
 CREATE INDEX transferencia_item_transferencia_idx ON transferencia_item (transferencia_id);
 
 -- produto_id nas FKs: a serie e do mesmo produto da movimentacao.

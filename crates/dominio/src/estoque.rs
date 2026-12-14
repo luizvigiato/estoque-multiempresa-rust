@@ -71,6 +71,7 @@ pub struct NotaEntrada {
     pub itens: Vec<ItemNotaEntrada>,
 }
 
+/// Item de nota; em `NotaSaida.itens` vem ordenado por produto e lote.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ItemNotaSaida {

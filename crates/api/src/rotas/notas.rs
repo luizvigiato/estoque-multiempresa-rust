@@ -76,7 +76,8 @@ fn resumo(l: LinhaNota) -> NotaResumo {
     }
 }
 
-/// Nota da filial com itens; o custo do item e o da movimentacao que o realizou.
+/// Nota da filial com itens (por produto e lote); o custo do item e o da movimentacao
+/// que o realizou.
 async fn carregar(tx: &mut PgConnection, id: Uuid, filial: Uuid) -> Result<NotaSaida, ErroApi> {
     let n: LinhaNota = sqlx::query_as(&format!(
         "{SELECT_NOTA} WHERE n.id = $1 AND n.filial_id = $2"
@@ -260,13 +261,21 @@ async fn resolver_lotes(
             .bind(l.validade)
             .execute(&mut *tx)
             .await?;
-            it.lote_id = Some(
-                sqlx::query_scalar("SELECT id FROM lote WHERE produto_id = $1 AND codigo = $2")
-                    .bind(it.e.produto_id)
-                    .bind(l.codigo.trim())
-                    .fetch_one(&mut *tx)
-                    .await?,
-            );
+            let (id, validade): (Uuid, Option<NaiveDate>) = sqlx::query_as(
+                "SELECT id, validade FROM lote WHERE produto_id = $1 AND codigo = $2",
+            )
+            .bind(it.e.produto_id)
+            .bind(l.codigo.trim())
+            .fetch_one(&mut *tx)
+            .await?;
+            // Validade informada precisa bater com a do lote ja gravado.
+            if l.validade.is_some() && l.validade != validade {
+                return Err(ErroApi::com_campo(
+                    CodigoErro::DadosInvalidos,
+                    format!("itens[{}].lote", it.indice),
+                ));
+            }
+            it.lote_id = Some(id);
         } else if let Some(lote) = it.lote_id {
             let existe: bool = sqlx::query_scalar(
                 "SELECT EXISTS (SELECT 1 FROM lote WHERE id = $1 AND produto_id = $2)",
@@ -350,6 +359,7 @@ async fn movimentar_itens(
 }
 
 /// Registra nota de entrada ou de saida na filial ativa e movimenta o estoque.
+/// Os itens da resposta vem ordenados por produto e lote (ordem de processamento).
 #[utoipa::path(post, path = "/notas", security(("bearer" = [])), request_body = NotaEntrada, responses(
     (status = 201, body = NotaSaida),
     (status = 403, description = "PERMISSAO_NEGADA (estoque.entrada ou estoque.saida, conforme o tipo)"),
@@ -381,19 +391,6 @@ pub async fn criar(
     if e.itens.is_empty() {
         return Err(invalido("itens"));
     }
-    let mut total = Decimal::ZERO;
-    for it in &e.itens {
-        total = it
-            .quantidade
-            .checked_mul(it.valor_unitario)
-            .and_then(|v| {
-                total.checked_add(
-                    v.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero),
-                )
-            })
-            .ok_or_else(|| invalido("itens"))?;
-    }
-
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let parceiro_ok: Option<bool> = sqlx::query_scalar(
         "SELECT ativo AND CASE WHEN $2 THEN fornecedor ELSE cliente END FROM parceiro WHERE id = $1",
@@ -406,6 +403,23 @@ pub async fn criar(
         return Err(invalido("parceiro_id"));
     }
     let mut itens = validar_itens(&mut tx, &e.itens, entrada).await?;
+    let mut total = Decimal::ZERO;
+    for it in &itens {
+        total =
+            it.e.quantidade
+                .checked_mul(it.e.valor_unitario)
+                .and_then(|v| {
+                    total.checked_add(
+                        v.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero),
+                    )
+                })
+                .ok_or_else(|| {
+                    ErroApi::com_campo(
+                        CodigoErro::DadosInvalidos,
+                        format!("itens[{}].quantidade", it.indice),
+                    )
+                })?;
+    }
     let nota_id: Uuid = sqlx::query_scalar(
         "INSERT INTO nota (empresa_id, filial_id, tipo, numero, serie, chave, emissao, parceiro_id, \
                            observacao, total, criado_por) \
