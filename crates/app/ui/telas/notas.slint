@@ -6,7 +6,8 @@ import { Modal } from "../componentes/dialogo.slint";
 import { Tabela, LinhaTabela, Celula, Selo } from "../componentes/tabela.slint";
 import { CabecalhoTela } from "empresa.slint";
 import { BarraFiltros, CampoCombo } from "produtos.slint";
-import { Total, SemFilial } from "estoque.slint";
+import { Total, SemFilial, Aba } from "estoque.slint";
+import { DocumentosUi, PainelDocumentos } from "documentos.slint";
 import { ItensUi, Secao, SecaoItens } from "itens.slint";
 
 // Nota da lista; numeros ja formatados (`telas::notas`).
@@ -93,6 +94,7 @@ export global NotasUi {
     in property <bool> detalhe-carregando;
     in property <DetalheNota> detalhe;
     in property <[LinhaItemNota]> detalhe-itens;
+    in-out property <int> detalhe-aba; // 0 itens, 1 anexos
     in-out property <bool> estorno-aberto;
     in-out property <string> justificativa;
     callback estornar();
@@ -512,6 +514,7 @@ component Metadado inherits VerticalLayout {
 // Nota com itens; "Estornar" com `estoque.ajustar` enquanto nao estornada.
 export component DialogoNota inherits Modal {
     in property <bool> carregando;
+    in property <bool> carregando-anexos;
     property <DetalheNota> d: NotasUi.detalhe;
 
     titulo: d.entrada ? @tr("Nota de entrada {}", d.numero) : @tr("Nota de saída {}", d.numero);
@@ -613,7 +616,38 @@ export component DialogoNota inherits Modal {
         }
     }
 
-    Tabela {
+    // Anexos so com `produto.ver`.
+    property <int> aba: DocumentosUi.pode-ver ? NotasUi.detalhe-aba : 0;
+    if DocumentosUi.pode-ver: VerticalLayout {
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Aba {
+                texto: NotasUi.detalhe-itens.length == 0 ? @tr("Itens") : @tr("Itens ({})", NotasUi.detalhe-itens.length);
+                ativa: root.aba == 0;
+                clicada => { NotasUi.detalhe-aba = 0; }
+            }
+            Aba {
+                texto: DocumentosUi.linhas.length == 0 ? @tr("Anexos") : @tr("Anexos ({})", DocumentosUi.linhas.length);
+                ativa: root.aba == 1;
+                clicada => { NotasUi.detalhe-aba = 1; }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Tema.borda;
+        }
+    }
+
+    if root.aba == 1: PainelDocumentos {
+        height: 240px;
+        carregando: root.carregando-anexos;
+        ocupado: root.ocupado;
+        texto-vazio: DocumentosUi.pode-enviar ? @tr("Nenhum anexo. Envie o XML ou o DANFE da nota.") : @tr("Nenhum anexo.");
+        estilo-enviar: EstiloBotao.secundario;
+    }
+
+    if root.aba == 0: Tabela {
         height: 240px;
         colunas: [
             { titulo: @tr("Produto"), peso: 3 },

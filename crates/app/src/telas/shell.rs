@@ -4,7 +4,9 @@
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
 use super::{
-    auditoria, empresa, estoque, filiais,
+    auditoria,
+    documentos::{self, Arquivos, ArquivosNativos},
+    empresa, estoque, filiais,
     itens::{self, Pendente},
     notas, parceiros, perfis, produtos, transferencias, usuarios,
 };
@@ -23,7 +25,7 @@ use dominio::{
     cadastros::{EmpresaSaida, FilialSaida, PerfilSaida, UsuarioSaida},
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use std::{cell::RefCell, future::Future, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, future::Future, path::PathBuf, rc::Rc, sync::Arc};
 use tokio::runtime::Handle;
 
 pub(crate) struct Estado {
@@ -50,6 +52,9 @@ pub(crate) struct Estado {
     pub(crate) notas: notas::Consulta,
     pub(crate) transferencias: transferencias::Consulta,
     pub(crate) itens: itens::Editor,
+    pub(crate) documentos: documentos::Painel,
+    /// Dialogos de arquivo (nativos no app; falsos nos testes).
+    pub(crate) arquivos: Arc<dyn Arquivos>,
 }
 
 impl Estado {
@@ -81,6 +86,17 @@ enum Modo {
 
 /// Liga os callbacks do shell. `config` None = primeira execucao (nada salvo).
 pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho: PathBuf) {
+    conectar_com_arquivos(janela, rt, config, caminho, Arc::new(ArquivosNativos));
+}
+
+/// Como `conectar`, com outra fonte de arquivos (testes).
+pub fn conectar_com_arquivos(
+    janela: &AppWindow,
+    rt: Handle,
+    config: Option<Config>,
+    caminho: PathBuf,
+    arquivos: Arc<dyn Arquivos>,
+) {
     let persistir = config.is_some();
     let pronta = config.as_ref().is_some_and(Config::url_valida);
     let config = config.unwrap_or_default();
@@ -119,6 +135,8 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             notas: notas::Consulta::default(),
             transferencias: transferencias::Consulta::default(),
             itens: itens::Editor::default(),
+            documentos: documentos::Painel::default(),
+            arquivos,
         })),
     };
 
@@ -210,6 +228,7 @@ fn conectar_telas(s: &Shell, janela: &AppWindow) {
     notas::conectar(s, janela);
     transferencias::conectar(s, janela);
     itens::conectar(s, janela);
+    documentos::conectar(s, janela);
 }
 
 impl Shell {
@@ -501,6 +520,7 @@ impl Shell {
         e.notas = notas::Consulta::default();
         e.transferencias = transferencias::Consulta::default();
         e.itens = itens::Editor::default();
+        e.documentos = documentos::Painel::default();
         drop(e);
         j.set_ocupado(false);
         j.set_carregando(false);
@@ -516,6 +536,7 @@ impl Shell {
         notas::limpar(j);
         transferencias::limpar(j);
         itens::limpar(j);
+        documentos::limpar(j);
         j.set_confirmar_descarte(false);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));

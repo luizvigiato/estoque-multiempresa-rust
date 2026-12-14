@@ -19,6 +19,7 @@ import { TelaParceiros, DialogoParceiro, DialogoSituacao, DialogoAvaliacao, Parc
 import { TelaEstoque, DialogoAjuste, DialogoLinhaDoTempo, EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie } from "telas/estoque.slint";
 import { TelaNotas, DialogoNota, DialogoEstorno, NotasUi, LinhaNota, DetalheNota, LinhaItemNota } from "telas/notas.slint";
 import { ItensUi, ItemNotaUi } from "telas/itens.slint";
+import { DocumentosUi, LinhaDocumento, DialogoEnvioDocumento, DialogoRemocaoDocumento } from "telas/documentos.slint";
 import { TelaTransferencias, DialogoTransferencia, DialogoRecebimento, DialogoCancelamento, TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi } from "telas/transferencias.slint";
 import { ErroCampo } from "componentes/campo_texto.slint";
 
@@ -28,6 +29,7 @@ export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
 export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido, ResumoQualidade, BarraMes, LinhaAvaliacao }
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
 export { NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota, ItensUi }
+export { DocumentosUi, LinhaDocumento }
 export { TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi }
 
 export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, usuarios, perfis, auditoria, sobre }
@@ -507,10 +509,26 @@ export component AppWindow inherits Window {
         height: 100%;
         ocupado: root.ocupado;
         carregando: NotasUi.detalhe-carregando;
+        carregando-anexos: root.carregando;
         aviso <=> root.aviso;
     }
 
     if NotasUi.estorno-aberto && !autenticacao: DialogoEstorno {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    // Sobre o detalhe da nota ou do fornecedor.
+    if DocumentosUi.envio-aberto && !autenticacao: DialogoEnvioDocumento {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if DocumentosUi.remocao-aberta && !autenticacao: DialogoRemocaoDocumento {
         width: 100%;
         height: 100%;
         ocupado: root.ocupado;

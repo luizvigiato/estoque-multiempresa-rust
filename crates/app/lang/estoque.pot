@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 21:16+0000\n"
+"POT-Creation-Date: 2026-12-14 21:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,180 +12,180 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: crates/app/ui/app.slint:37
+#: crates/app/ui/app.slint:39
 msgctxt "Navegacao"
 msgid "Início"
 msgstr ""
 
-#: crates/app/ui/app.slint:38
+#: crates/app/ui/app.slint:40
 msgctxt "Navegacao"
 msgid "Empresa"
 msgstr ""
 
-#: crates/app/ui/app.slint:39
+#: crates/app/ui/app.slint:41
 msgctxt "Navegacao"
 msgid "Filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:40
+#: crates/app/ui/app.slint:42
 msgctxt "Navegacao"
 msgid "Produtos"
 msgstr ""
 
-#: crates/app/ui/app.slint:41
+#: crates/app/ui/app.slint:43
 msgctxt "Navegacao"
 msgid "Parceiros"
 msgstr ""
 
-#: crates/app/ui/app.slint:42
-msgctxt "Navegacao"
-msgid "Estoque"
-msgstr ""
-
-#: crates/app/ui/app.slint:43
-msgctxt "Navegacao"
-msgid "Notas"
-msgstr ""
-
 #: crates/app/ui/app.slint:44
 msgctxt "Navegacao"
-msgid "Transferências"
+msgid "Estoque"
 msgstr ""
 
 #: crates/app/ui/app.slint:45
 msgctxt "Navegacao"
-msgid "Usuários"
+msgid "Notas"
 msgstr ""
 
 #: crates/app/ui/app.slint:46
 msgctxt "Navegacao"
-msgid "Perfis"
+msgid "Transferências"
 msgstr ""
 
 #: crates/app/ui/app.slint:47
 msgctxt "Navegacao"
-msgid "Auditoria"
+msgid "Usuários"
 msgstr ""
 
 #: crates/app/ui/app.slint:48
 msgctxt "Navegacao"
+msgid "Perfis"
+msgstr ""
+
+#: crates/app/ui/app.slint:49
+msgctxt "Navegacao"
+msgid "Auditoria"
+msgstr ""
+
+#: crates/app/ui/app.slint:50
+msgctxt "Navegacao"
 msgid "Sobre"
 msgstr ""
 
-#: crates/app/ui/app.slint:147
+#: crates/app/ui/app.slint:149
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:168 crates/app/ui/app.slint:249
+#: crates/app/ui/app.slint:170 crates/app/ui/app.slint:251
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/app.slint:221 crates/app/ui/app.slint:352
+#: crates/app/ui/app.slint:223 crates/app/ui/app.slint:354
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr ""
 
-#: crates/app/ui/app.slint:221 crates/app/ui/app.slint:352
+#: crates/app/ui/app.slint:223 crates/app/ui/app.slint:354
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr ""
 
-#: crates/app/ui/app.slint:266
+#: crates/app/ui/app.slint:268
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr ""
 
-#: crates/app/ui/app.slint:309
+#: crates/app/ui/app.slint:311
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:360 crates/app/ui/app.slint:608
-#: crates/app/ui/app.slint:360 crates/app/ui/app.slint:608
+#: crates/app/ui/app.slint:362 crates/app/ui/app.slint:626
+#: crates/app/ui/app.slint:362 crates/app/ui/app.slint:626
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:562
+#: crates/app/ui/app.slint:580
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:562
+#: crates/app/ui/app.slint:580
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:564
+#: crates/app/ui/app.slint:582
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr ""
 
-#: crates/app/ui/app.slint:565
+#: crates/app/ui/app.slint:583
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:566
+#: crates/app/ui/app.slint:584
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:566
+#: crates/app/ui/app.slint:584
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:580
+#: crates/app/ui/app.slint:598
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:581
+#: crates/app/ui/app.slint:599
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:582
+#: crates/app/ui/app.slint:600
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
 #. Parceiros: alteracoes do detalhe; notas e transferencias: itens do editor.
-#: crates/app/ui/app.slint:595
+#: crates/app/ui/app.slint:613
 msgctxt "AppWindow"
 msgid "Descartar alterações?"
 msgstr ""
 
 #. Parceiros: alteracoes do detalhe; notas e transferencias: itens do editor.
-#: crates/app/ui/app.slint:595
+#: crates/app/ui/app.slint:613
 msgctxt "AppWindow"
 msgid "Descartar itens?"
 msgstr ""
 
-#: crates/app/ui/app.slint:597
+#: crates/app/ui/app.slint:615
 msgctxt "AppWindow"
 msgid "As alterações deste parceiro ainda não foram salvas e serão perdidas."
 msgstr ""
 
-#: crates/app/ui/app.slint:598
+#: crates/app/ui/app.slint:616
 msgctxt "AppWindow"
 msgid "Os itens adicionados ainda não foram registrados e serão perdidos."
 msgstr ""
 
-#: crates/app/ui/app.slint:599
+#: crates/app/ui/app.slint:617
 msgctxt "AppWindow"
 msgid "Descartar"
 msgstr ""
 
-#: crates/app/ui/app.slint:600
+#: crates/app/ui/app.slint:618
 msgctxt "AppWindow"
 msgid "Continuar editando"
 msgstr ""
 
-#: crates/app/ui/app.slint:609
+#: crates/app/ui/app.slint:627
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""
@@ -574,6 +574,189 @@ msgstr ""
 #: crates/app/ui/telas/configuracao.slint:64
 msgctxt "TelaConfiguracao"
 msgid "Salvar"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:51
+msgctxt "DocumentosUi"
+msgid "Certidão"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:52
+msgctxt "DocumentosUi"
+msgid "Contrato"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:53
+msgctxt "DocumentosUi"
+msgid "XML da NF-e"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:54
+msgctxt "DocumentosUi"
+msgid "DANFE"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:55
+msgctxt "DocumentosUi"
+msgid "Outro"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:79
+msgctxt "CelulaValidade"
+msgid "Vencido"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:80
+msgctxt "CelulaValidade"
+msgid "Vence hoje"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:81
+msgctxt "CelulaValidade"
+msgid "Vence em {n} dia"
+msgid_plural "Vence em {n} dias"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/ui/telas/documentos.slint:98
+msgctxt "PainelDocumentos"
+msgid "Nenhum documento enviado."
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:109
+msgctxt "PainelDocumentos"
+msgid "Documento"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:110
+msgctxt "PainelDocumentos"
+msgid "Tamanho"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:111
+msgctxt "PainelDocumentos"
+msgid "Validade"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:112
+msgctxt "PainelDocumentos"
+msgid "Enviado por"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:117
+msgctxt "PainelDocumentos"
+msgid "Carregando…"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:121
+msgctxt "PainelDocumentos"
+msgid "{}: {}, vencido em {}"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:122
+msgctxt "PainelDocumentos"
+msgid "{}: {}"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:152
+msgctxt "PainelDocumentos"
+msgid "Baixar {}"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:161
+msgctxt "PainelDocumentos"
+msgid "Remover {}"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:173
+msgctxt "PainelDocumentos"
+msgid "{n} documento"
+msgid_plural "{n} documentos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/ui/telas/documentos.slint:179
+msgctxt "PainelDocumentos"
+msgid "Enviar documento"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:191
+msgctxt "DialogoEnvioDocumento"
+msgid "Enviar documento"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:192
+msgctxt "DialogoEnvioDocumento"
+msgid "Enviar"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:205
+msgctxt "DialogoEnvioDocumento"
+msgid "Tipo"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:213
+msgctxt "DialogoEnvioDocumento"
+msgid "Validade (opcional)"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:214
+msgctxt "DialogoEnvioDocumento"
+msgid "dd/mm/aaaa"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:225
+msgctxt "DialogoEnvioDocumento"
+msgid "Arquivo"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:231
+msgctxt "DialogoEnvioDocumento"
+msgid "Escolher arquivo…"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:231
+msgctxt "DialogoEnvioDocumento"
+msgid "Trocar arquivo…"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:241
+msgctxt "DialogoEnvioDocumento"
+msgid "Nenhum arquivo escolhido"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:241
+msgctxt "DialogoEnvioDocumento"
+msgid "{} ({})"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:249
+msgctxt "DialogoEnvioDocumento"
+msgid "Escolha um arquivo."
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:254
+msgctxt "DialogoEnvioDocumento"
+msgid ""
+"PDF, XML, PNG ou JPEG, até 10 MB. O formato é conferido pelo conteúdo do "
+"arquivo."
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:263
+msgctxt "DialogoRemocaoDocumento"
+msgid "Remover documento"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:264
+msgctxt "DialogoRemocaoDocumento"
+msgid ""
+"Remover “{}”? O documento sai da lista; a remoção fica registrada na "
+"auditoria."
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:265
+msgctxt "DialogoRemocaoDocumento"
+msgid "Remover"
 msgstr ""
 
 #: crates/app/ui/telas/empresa.slint:81
@@ -1390,417 +1573,447 @@ msgctxt "TelaLogin"
 msgid "Configurar servidor"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:65
+#: crates/app/ui/telas/notas.slint:66
 msgctxt "NotasUi"
 msgid "Todas"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:65
+#: crates/app/ui/telas/notas.slint:66
 msgctxt "NotasUi"
 msgid "Entrada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:65
+#: crates/app/ui/telas/notas.slint:66
 msgctxt "NotasUi"
 msgid "Saída"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:104
+#: crates/app/ui/telas/notas.slint:106
 msgctxt "SeloTipo"
 msgid "Entrada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:104
+#: crates/app/ui/telas/notas.slint:106
 msgctxt "SeloTipo"
 msgid "Saída"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:117
+#: crates/app/ui/telas/notas.slint:119
 msgctxt "SeloEstornada"
 msgid "Estornada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:132 crates/app/ui/telas/notas.slint:189
+#: crates/app/ui/telas/notas.slint:134 crates/app/ui/telas/notas.slint:191
 msgctxt "Lista"
 msgid "Tipo"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:140
+#: crates/app/ui/telas/notas.slint:142
 msgctxt "Lista"
 msgid "Emissão de"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:141 crates/app/ui/telas/notas.slint:150
+#: crates/app/ui/telas/notas.slint:143 crates/app/ui/telas/notas.slint:152
 msgctxt "Lista"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:149
+#: crates/app/ui/telas/notas.slint:151
 msgctxt "Lista"
 msgid "Até"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:167
+#: crates/app/ui/telas/notas.slint:169
 msgctxt "Lista"
 msgid "Filtrar"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:171
+#: crates/app/ui/telas/notas.slint:173
 msgctxt "Lista"
 msgid "Limpar"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:190
+#: crates/app/ui/telas/notas.slint:192
 msgctxt "Lista"
 msgid "Número"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:191
+#: crates/app/ui/telas/notas.slint:193
 msgctxt "Lista"
 msgid "Emissão"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:192
+#: crates/app/ui/telas/notas.slint:194
 msgctxt "Lista"
 msgid "Parceiro"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:193
+#: crates/app/ui/telas/notas.slint:195
 msgctxt "Lista"
 msgid "Total"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:197
+#: crates/app/ui/telas/notas.slint:199
 msgctxt "Lista"
 msgid "Nenhuma nota encontrada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:201
+#: crates/app/ui/telas/notas.slint:203
 msgctxt "Lista"
 msgid "Nota {}"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:253
+#: crates/app/ui/telas/notas.slint:255
 msgctxt "Lista"
 msgid "{n} nota carregada"
 msgid_plural "{n} notas carregadas"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/notas.slint:260
+#: crates/app/ui/telas/notas.slint:262
 msgctxt "Lista"
 msgid "Carregar mais"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:272
+#: crates/app/ui/telas/notas.slint:274
 msgctxt "SecaoConferencia"
 msgid "Conferência do recebimento"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:278
+#: crates/app/ui/telas/notas.slint:280
 msgctxt "SecaoConferencia"
 msgid "Entrega prevista"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:279 crates/app/ui/telas/notas.slint:288
+#: crates/app/ui/telas/notas.slint:281 crates/app/ui/telas/notas.slint:290
 msgctxt "SecaoConferencia"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:287
+#: crates/app/ui/telas/notas.slint:289
 msgctxt "SecaoConferencia"
 msgid "Recebida em"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:296
+#: crates/app/ui/telas/notas.slint:298
 msgctxt "SecaoConferencia"
 msgid "Observação (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:297
+#: crates/app/ui/telas/notas.slint:299
 msgctxt "SecaoConferencia"
 msgid "Ex.: duas caixas amassadas"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:307
+#: crates/app/ui/telas/notas.slint:309
 msgctxt "SecaoConferencia"
 msgid "Quantidade conforme"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:312
+#: crates/app/ui/telas/notas.slint:314
 msgctxt "SecaoConferencia"
 msgid "Sem avaria"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:324
+#: crates/app/ui/telas/notas.slint:326
 msgctxt "SecaoConferencia"
 msgid ""
 "A data prevista vem do prazo de entrega do fornecedor. Entregue até ela, a "
 "nota conta como no prazo."
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:350
+#: crates/app/ui/telas/notas.slint:352
 msgctxt "Editor"
 msgid "Dados da nota"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:356
+#: crates/app/ui/telas/notas.slint:358
 msgctxt "Editor"
 msgid "Fornecedor"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:356
+#: crates/app/ui/telas/notas.slint:358
 msgctxt "Editor"
 msgid "Cliente"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:365
+#: crates/app/ui/telas/notas.slint:367
 msgctxt "Editor"
 msgid "Número"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:372
+#: crates/app/ui/telas/notas.slint:374
 msgctxt "Editor"
 msgid "Série"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:379
+#: crates/app/ui/telas/notas.slint:381
 msgctxt "Editor"
 msgid "Emissão"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:380
+#: crates/app/ui/telas/notas.slint:382
 msgctxt "Editor"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:388
+#: crates/app/ui/telas/notas.slint:390
 msgctxt "Editor"
 msgid "Chave de acesso (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:389
+#: crates/app/ui/telas/notas.slint:391
 msgctxt "Editor"
 msgid "44 dígitos"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:411
-#: crates/app/ui/telas/notas.slint:411
+#: crates/app/ui/telas/notas.slint:413
+#: crates/app/ui/telas/notas.slint:413
 msgctxt "Editor"
 msgid "{n} item"
 msgid_plural "{n} itens"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/notas.slint:418
+#: crates/app/ui/telas/notas.slint:420
 msgctxt "Editor"
 msgid "Total da nota"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:425
-#: crates/app/ui/telas/notas.slint:425
+#: crates/app/ui/telas/notas.slint:427
+#: crates/app/ui/telas/notas.slint:427
 msgctxt "Editor"
 msgid "Cancelar"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:431
+#: crates/app/ui/telas/notas.slint:433
 msgctxt "Editor"
 msgid "Registrar entrada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:431
+#: crates/app/ui/telas/notas.slint:433
 msgctxt "Editor"
 msgid "Registrar saída"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:447
+#: crates/app/ui/telas/notas.slint:449
 msgctxt "TelaNotas"
 msgid "Notas"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:447
+#: crates/app/ui/telas/notas.slint:449
 msgctxt "TelaNotas"
 msgid "Nova nota de entrada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:447
+#: crates/app/ui/telas/notas.slint:449
 msgctxt "TelaNotas"
 msgid "Nova nota de saída"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:448
+#: crates/app/ui/telas/notas.slint:450
 msgctxt "TelaNotas"
 msgid "Notas de entrada e saída da filial ativa"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:449
+#: crates/app/ui/telas/notas.slint:451
 msgctxt "TelaNotas"
 msgid "Mercadoria recebida de um fornecedor"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:449
+#: crates/app/ui/telas/notas.slint:451
 msgctxt "TelaNotas"
 msgid "Mercadoria entregue a um cliente"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:456
+#: crates/app/ui/telas/notas.slint:458
 msgctxt "TelaNotas"
 msgid "Ver nota"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:462
+#: crates/app/ui/telas/notas.slint:464
 msgctxt "TelaNotas"
 msgid "Nova saída"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:467
+#: crates/app/ui/telas/notas.slint:469
 msgctxt "TelaNotas"
 msgid "Nova entrada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:476
+#: crates/app/ui/telas/notas.slint:478
 msgctxt "TelaNotas"
 msgid ""
 "Notas de entrada e saída são sempre de uma filial. Escolha uma no seletor "
 "do topo."
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:517
+#: crates/app/ui/telas/notas.slint:520
 msgctxt "DialogoNota"
 msgid "Nota de entrada {}"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:517
+#: crates/app/ui/telas/notas.slint:520
 msgctxt "DialogoNota"
 msgid "Nota de saída {}"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:518
+#: crates/app/ui/telas/notas.slint:521
 msgctxt "DialogoNota"
 msgid "Fechar"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:529
+#: crates/app/ui/telas/notas.slint:532
 msgctxt "DialogoNota"
 msgid "Fornecedor"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:529
+#: crates/app/ui/telas/notas.slint:532
 msgctxt "DialogoNota"
 msgid "Cliente"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:533
+#: crates/app/ui/telas/notas.slint:536
 msgctxt "DialogoNota"
 msgid "Emissão"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:537
+#: crates/app/ui/telas/notas.slint:540
 msgctxt "DialogoNota"
 msgid "Registrada em"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:547
+#: crates/app/ui/telas/notas.slint:550
 msgctxt "DialogoNota"
 msgid "Estornar"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:561
+#: crates/app/ui/telas/notas.slint:564
 msgctxt "DialogoNota"
 msgid "Chave de acesso"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:576
+#: crates/app/ui/telas/notas.slint:579
 msgctxt "DialogoNota"
 msgid "Entrega prevista"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:580
+#: crates/app/ui/telas/notas.slint:583
 msgctxt "DialogoNota"
 msgid "Recebida em"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:589
+#: crates/app/ui/telas/notas.slint:592
 msgctxt "DialogoNota"
 msgid "No prazo"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:589
+#: crates/app/ui/telas/notas.slint:592
 msgctxt "DialogoNota"
 msgid "Atrasada"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:593
+#: crates/app/ui/telas/notas.slint:596
 msgctxt "DialogoNota"
 msgid "Quantidade conforme"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:593
+#: crates/app/ui/telas/notas.slint:596
 msgctxt "DialogoNota"
 msgid "Quantidade divergente"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:597
+#: crates/app/ui/telas/notas.slint:600
 msgctxt "DialogoNota"
 msgid "Sem avaria"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:597
+#: crates/app/ui/telas/notas.slint:600
 msgctxt "DialogoNota"
 msgid "Com avaria"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:603
+#: crates/app/ui/telas/notas.slint:606
 msgctxt "DialogoNota"
 msgid "Nota da conferência"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:619
+#: crates/app/ui/telas/notas.slint:626
+msgctxt "DialogoNota"
+msgid "Itens"
+msgstr ""
+
+#: crates/app/ui/telas/notas.slint:626
+msgctxt "DialogoNota"
+msgid "Itens ({})"
+msgstr ""
+
+#: crates/app/ui/telas/notas.slint:631
+msgctxt "DialogoNota"
+msgid "Anexos"
+msgstr ""
+
+#: crates/app/ui/telas/notas.slint:631
+msgctxt "DialogoNota"
+msgid "Anexos ({})"
+msgstr ""
+
+#: crates/app/ui/telas/notas.slint:646
+msgctxt "DialogoNota"
+msgid "Nenhum anexo. Envie o XML ou o DANFE da nota."
+msgstr ""
+
+#: crates/app/ui/telas/notas.slint:646
+msgctxt "DialogoNota"
+msgid "Nenhum anexo."
+msgstr ""
+
+#: crates/app/ui/telas/notas.slint:653
 msgctxt "DialogoNota"
 msgid "Produto"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:620
+#: crates/app/ui/telas/notas.slint:654
 msgctxt "DialogoNota"
 msgid "Lote / séries"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:621
+#: crates/app/ui/telas/notas.slint:655
 msgctxt "DialogoNota"
 msgid "Quantidade"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:622
+#: crates/app/ui/telas/notas.slint:656
 msgctxt "DialogoNota"
 msgid "Valor unit."
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:623
+#: crates/app/ui/telas/notas.slint:657
 msgctxt "DialogoNota"
 msgid "Subtotal"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:662
+#: crates/app/ui/telas/notas.slint:696
 msgctxt "DialogoNota"
 msgid "Nota #{}"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:668
+#: crates/app/ui/telas/notas.slint:702
 msgctxt "DialogoNota"
 msgid "Total da nota"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:676
+#: crates/app/ui/telas/notas.slint:710
 msgctxt "DialogoEstorno"
 msgid "Estornar nota {}"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:677
+#: crates/app/ui/telas/notas.slint:711
 msgctxt "DialogoEstorno"
 msgid "Estornar nota"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:688
+#: crates/app/ui/telas/notas.slint:722
 msgctxt "DialogoEstorno"
 msgid ""
 "Todas as movimentações de estoque desta nota serão revertidas. A nota "
@@ -1808,626 +2021,636 @@ msgid ""
 "desfeita."
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:694
+#: crates/app/ui/telas/notas.slint:728
 msgctxt "DialogoEstorno"
 msgid "Justificativa"
 msgstr ""
 
-#: crates/app/ui/telas/notas.slint:695
+#: crates/app/ui/telas/notas.slint:729
 msgctxt "DialogoEstorno"
 msgid "Ex.: nota lançada em duplicidade"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:76
+#: crates/app/ui/telas/parceiros.slint:77
 msgctxt "ParceirosUi"
 msgid "Todos"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:76
+#: crates/app/ui/telas/parceiros.slint:77
 msgctxt "ParceirosUi"
 msgid "Fornecedores"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:76
+#: crates/app/ui/telas/parceiros.slint:77
 msgctxt "ParceirosUi"
 msgid "Clientes"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:78
+#: crates/app/ui/telas/parceiros.slint:79
 msgctxt "ParceirosUi"
 msgid "Todas"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:144
+#: crates/app/ui/telas/parceiros.slint:145
 msgctxt "ParceirosUi"
 msgid "jan"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:145
+#: crates/app/ui/telas/parceiros.slint:146
 msgctxt "ParceirosUi"
 msgid "fev"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:146
+#: crates/app/ui/telas/parceiros.slint:147
 msgctxt "ParceirosUi"
 msgid "mar"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:147
+#: crates/app/ui/telas/parceiros.slint:148
 msgctxt "ParceirosUi"
 msgid "abr"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:148
+#: crates/app/ui/telas/parceiros.slint:149
 msgctxt "ParceirosUi"
 msgid "mai"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:149
+#: crates/app/ui/telas/parceiros.slint:150
 msgctxt "ParceirosUi"
 msgid "jun"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:150
+#: crates/app/ui/telas/parceiros.slint:151
 msgctxt "ParceirosUi"
 msgid "jul"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:151
+#: crates/app/ui/telas/parceiros.slint:152
 msgctxt "ParceirosUi"
 msgid "ago"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:152
+#: crates/app/ui/telas/parceiros.slint:153
 msgctxt "ParceirosUi"
 msgid "set"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:153
+#: crates/app/ui/telas/parceiros.slint:154
 msgctxt "ParceirosUi"
 msgid "out"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:154
+#: crates/app/ui/telas/parceiros.slint:155
 msgctxt "ParceirosUi"
 msgid "nov"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:155
+#: crates/app/ui/telas/parceiros.slint:156
 msgctxt "ParceirosUi"
 msgid "dez"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:171
+#: crates/app/ui/telas/parceiros.slint:172
 msgctxt "ParceirosUi"
 msgid "Em homologação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:172
-msgctxt "ParceirosUi"
-msgid "Ativo"
-msgstr ""
-
 #: crates/app/ui/telas/parceiros.slint:173
 msgctxt "ParceirosUi"
-msgid "Bloqueado"
+msgid "Ativo"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:174
 msgctxt "ParceirosUi"
-msgid "Inativo"
+msgid "Bloqueado"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:180
+#: crates/app/ui/telas/parceiros.slint:175
 msgctxt "ParceirosUi"
-msgid "Homologar"
+msgid "Inativo"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:181
 msgctxt "ParceirosUi"
-msgid "Desbloquear"
+msgid "Homologar"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:182
 msgctxt "ParceirosUi"
-msgid "Reativar"
+msgid "Desbloquear"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:183
 msgctxt "ParceirosUi"
-msgid "Bloquear"
+msgid "Reativar"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:184
 msgctxt "ParceirosUi"
-msgid "Inativar"
+msgid "Bloquear"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:189
+#: crates/app/ui/telas/parceiros.slint:185
 msgctxt "ParceirosUi"
-msgid "Homologar fornecedor"
+msgid "Inativar"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:190
 msgctxt "ParceirosUi"
-msgid "Desbloquear fornecedor"
+msgid "Homologar fornecedor"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:191
 msgctxt "ParceirosUi"
-msgid "Reativar fornecedor"
+msgid "Desbloquear fornecedor"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:192
 msgctxt "ParceirosUi"
-msgid "Bloquear fornecedor"
+msgid "Reativar fornecedor"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:193
 msgctxt "ParceirosUi"
-msgid "Inativar fornecedor"
+msgid "Bloquear fornecedor"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:198
+#: crates/app/ui/telas/parceiros.slint:194
 msgctxt "ParceirosUi"
-msgid "Cadastro em análise. Notas de entrada são recusadas até a homologação."
+msgid "Inativar fornecedor"
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:199
 msgctxt "ParceirosUi"
-msgid "Liberado para notas de entrada."
+msgid "Cadastro em análise. Notas de entrada são recusadas até a homologação."
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:200
 msgctxt "ParceirosUi"
-msgid "Notas de entrada são recusadas até o desbloqueio."
+msgid "Liberado para notas de entrada."
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:201
 msgctxt "ParceirosUi"
-msgid "Fora de uso. Notas de entrada são recusadas."
+msgid "Notas de entrada são recusadas até o desbloqueio."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:236
-msgctxt "ListaParceiros"
-msgid "Buscar"
+#: crates/app/ui/telas/parceiros.slint:202
+msgctxt "ParceirosUi"
+msgid "Fora de uso. Notas de entrada são recusadas."
 msgstr ""
 
 #: crates/app/ui/telas/parceiros.slint:237
 msgctxt "ListaParceiros"
+msgid "Buscar"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:238
+msgctxt "ListaParceiros"
 msgid "Nome ou documento"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:245
+#: crates/app/ui/telas/parceiros.slint:246
 msgctxt "ListaParceiros"
 msgid "Papel"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:253
-#: crates/app/ui/telas/parceiros.slint:253
+#: crates/app/ui/telas/parceiros.slint:254
+#: crates/app/ui/telas/parceiros.slint:254
 msgctxt "ListaParceiros"
 msgid "Situação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:264
+#: crates/app/ui/telas/parceiros.slint:265
 msgctxt "ListaParceiros"
 msgid "Nome e CPF/CNPJ"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:265
+#: crates/app/ui/telas/parceiros.slint:266
 msgctxt "ListaParceiros"
 msgid "Papéis"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:267
+#: crates/app/ui/telas/parceiros.slint:268
 msgctxt "ListaParceiros"
 msgid "Classe"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:268
+#: crates/app/ui/telas/parceiros.slint:269
 msgctxt "ListaParceiros"
 msgid "Ativo"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:291
+#: crates/app/ui/telas/parceiros.slint:292
 msgctxt "ListaParceiros"
 msgid "Fornecedor"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:298
+#: crates/app/ui/telas/parceiros.slint:299
 msgctxt "ListaParceiros"
 msgid "Cliente"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:334
+#: crates/app/ui/telas/parceiros.slint:335
 msgctxt "ListaParceiros"
 msgid "Sim"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:334
+#: crates/app/ui/telas/parceiros.slint:335
 msgctxt "ListaParceiros"
 msgid "Não"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:341
+#: crates/app/ui/telas/parceiros.slint:342
 msgctxt "ListaParceiros"
 msgid "{n} parceiro"
 msgid_plural "{n} parceiros"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/parceiros.slint:359
+#: crates/app/ui/telas/parceiros.slint:360
 msgctxt "CamposParceiro"
 msgid "Nome ou razão social"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:367
+#: crates/app/ui/telas/parceiros.slint:368
 msgctxt "CamposParceiro"
 msgid "CPF ou CNPJ"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:379
+#: crates/app/ui/telas/parceiros.slint:380
 msgctxt "CamposParceiro"
 msgid "Papéis"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:388
+#: crates/app/ui/telas/parceiros.slint:389
 msgctxt "CamposParceiro"
 msgid "Fornecedor"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:394
+#: crates/app/ui/telas/parceiros.slint:395
 msgctxt "CamposParceiro"
 msgid "Cliente"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:401
+#: crates/app/ui/telas/parceiros.slint:402
 msgctxt "CamposParceiro"
 msgid "Fornecedor bloqueado não perde o papel de fornecedor."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:401
+#: crates/app/ui/telas/parceiros.slint:402
 msgctxt "CamposParceiro"
 msgid "Marque ao menos um papel."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:409
+#: crates/app/ui/telas/parceiros.slint:410
 msgctxt "CamposParceiro"
 msgid "Parceiro ativo"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:460
+#: crates/app/ui/telas/parceiros.slint:461
 msgctxt "ItemProdutoFornecido"
 msgid "Remover produto"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:498
+#: crates/app/ui/telas/parceiros.slint:499
 msgctxt "SecaoNota"
 msgid "Nota de qualidade"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:507
+#: crates/app/ui/telas/parceiros.slint:508
 msgctxt "SecaoNota"
 msgid "Nota final"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:515
+#: crates/app/ui/telas/parceiros.slint:516
 msgctxt "SecaoNota"
 msgid "Sem dados"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:534
+#: crates/app/ui/telas/parceiros.slint:535
 msgctxt "SecaoNota"
 msgid "Nota automática"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:536
+#: crates/app/ui/telas/parceiros.slint:537
 msgctxt "SecaoNota"
 msgid "{n} conferência"
 msgid_plural "{n} conferências"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/parceiros.slint:539
+#: crates/app/ui/telas/parceiros.slint:540
 msgctxt "SecaoNota"
 msgid "Nota manual"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:541
+#: crates/app/ui/telas/parceiros.slint:542
 msgctxt "SecaoNota"
 msgid "{n} avaliação"
 msgid_plural "{n} avaliações"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/parceiros.slint:546
+#: crates/app/ui/telas/parceiros.slint:547
 msgctxt "SecaoNota"
 msgid ""
 "Sem conferências nem avaliações na janela: o fornecedor ainda não tem "
 "nota nem classe."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:562
+#: crates/app/ui/telas/parceiros.slint:563
 msgctxt "SecaoNota"
 msgid "Sugerimos avaliar o bloqueio"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:568
+#: crates/app/ui/telas/parceiros.slint:569
 msgctxt "SecaoNota"
 msgid ""
 "A nota está abaixo do limite de alerta da empresa. Bloquear fica na aba "
 "Situação."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:591
+#: crates/app/ui/telas/parceiros.slint:592
 msgctxt "GraficoHistorico"
 msgid "{} {}: sem nota"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:592
+#: crates/app/ui/telas/parceiros.slint:593
 msgctxt "GraficoHistorico"
 msgid "{} {}: {}"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:663
+#: crates/app/ui/telas/parceiros.slint:664
 msgctxt "ItemAvaliacao"
 msgid "Preço {} · Atendimento {} · Documentação {}"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:670
+#: crates/app/ui/telas/parceiros.slint:671
 msgctxt "ItemAvaliacao"
 msgid "{} · {}"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:701
+#: crates/app/ui/telas/parceiros.slint:702
 msgctxt "DetalheParceiro"
 msgid "Dados"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:706
+#: crates/app/ui/telas/parceiros.slint:707
 msgctxt "DetalheParceiro"
 msgid "Situação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:711
+#: crates/app/ui/telas/parceiros.slint:712
 msgctxt "DetalheParceiro"
 msgid "Produtos"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:711
+#: crates/app/ui/telas/parceiros.slint:712
 msgctxt "DetalheParceiro"
 msgid "Produtos ({})"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:716
+#: crates/app/ui/telas/parceiros.slint:717
 msgctxt "DetalheParceiro"
 msgid "Qualidade"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:736
+#: crates/app/ui/telas/parceiros.slint:722
+msgctxt "DetalheParceiro"
+msgid "Documentos"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:722
+msgctxt "DetalheParceiro"
+msgid "Documentos ({})"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:749
 msgctxt "DetalheParceiro"
 msgid "Cadastro"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:745
+#: crates/app/ui/telas/parceiros.slint:758
 msgctxt "DetalheParceiro"
 msgid "Condições comerciais"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:751
+#: crates/app/ui/telas/parceiros.slint:764
 msgctxt "DetalheParceiro"
 msgid "Prazo de entrega (dias)"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:752
-#: crates/app/ui/telas/parceiros.slint:752
+#: crates/app/ui/telas/parceiros.slint:765
+#: crates/app/ui/telas/parceiros.slint:765
 msgctxt "DetalheParceiro"
 msgid "0 a 365"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:760
+#: crates/app/ui/telas/parceiros.slint:773
 msgctxt "DetalheParceiro"
 msgid "Prazo de pagamento (dias)"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:769
+#: crates/app/ui/telas/parceiros.slint:782
 msgctxt "DetalheParceiro"
 msgid ""
 "O prazo de entrega sugere a data prevista na conferência das notas de "
 "entrada."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:777
+#: crates/app/ui/telas/parceiros.slint:790
 msgctxt "DetalheParceiro"
 msgid "Situação atual"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:798
+#: crates/app/ui/telas/parceiros.slint:811
 msgctxt "DetalheParceiro"
 msgid "Motivo do bloqueio"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:814
+#: crates/app/ui/telas/parceiros.slint:827
 msgctxt "DetalheParceiro"
 msgid "Mudar situação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:816
+#: crates/app/ui/telas/parceiros.slint:829
 msgctxt "DetalheParceiro"
 msgid "Nenhuma mudança de situação disponível para o seu perfil."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:834
+#: crates/app/ui/telas/parceiros.slint:847
 msgctxt "DetalheParceiro"
 msgid "Produtos fornecidos"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:846
+#: crates/app/ui/telas/parceiros.slint:859
 msgctxt "DetalheParceiro"
 msgid "Nenhum produto vinculado. Busque um produto e clique em Adicionar."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:846
+#: crates/app/ui/telas/parceiros.slint:859
 msgctxt "DetalheParceiro"
 msgid "Nenhum produto vinculado."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:862
+#: crates/app/ui/telas/parceiros.slint:875
 msgctxt "DetalheParceiro"
 msgid "Últimos 12 meses"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:865
+#: crates/app/ui/telas/parceiros.slint:878
 msgctxt "DetalheParceiro"
 msgid ""
 "Cada barra é a nota final da janela que termina no último dia do mês. A "
 "do mês atual já conta até o fim do mês e pode diferir da nota acima."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:873
+#: crates/app/ui/telas/parceiros.slint:886
 msgctxt "DetalheParceiro"
 msgid "Avaliações"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:873
+#: crates/app/ui/telas/parceiros.slint:886
 msgctxt "DetalheParceiro"
 msgid "Avaliações ({})"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:880
+#: crates/app/ui/telas/parceiros.slint:893
 msgctxt "DetalheParceiro"
 msgid "Nenhuma avaliação registrada."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:895
+#: crates/app/ui/telas/parceiros.slint:908
 msgctxt "DetalheParceiro"
 msgid "Salvar alterações"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:904
+#: crates/app/ui/telas/parceiros.slint:917
 msgctxt "DetalheParceiro"
 msgid "Nova avaliação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:914
+#: crates/app/ui/telas/parceiros.slint:927
 msgctxt "DetalheParceiro"
 msgid "{n} produto"
 msgid_plural "{n} produtos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/parceiros.slint:920
+#: crates/app/ui/telas/parceiros.slint:933
 msgctxt "DetalheParceiro"
 msgid "Salvar produtos"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:936
+#: crates/app/ui/telas/parceiros.slint:949
 msgctxt "TelaParceiros"
 msgid "Parceiros"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:937
+#: crates/app/ui/telas/parceiros.slint:950
 msgctxt "TelaParceiros"
 msgid "Fornecedores e clientes num cadastro único"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:947
+#: crates/app/ui/telas/parceiros.slint:960
 msgctxt "TelaParceiros"
 msgid "Voltar"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:960
+#: crates/app/ui/telas/parceiros.slint:973
 msgctxt "TelaParceiros"
 msgid "Abrir"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:966
+#: crates/app/ui/telas/parceiros.slint:979
 msgctxt "TelaParceiros"
 msgid "Novo parceiro"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:987
+#: crates/app/ui/telas/parceiros.slint:1000
 msgctxt "DialogoParceiro"
 msgid "Novo parceiro"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:988
+#: crates/app/ui/telas/parceiros.slint:1001
 msgctxt "DialogoParceiro"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1002
+#: crates/app/ui/telas/parceiros.slint:1015
 msgctxt "DialogoParceiro"
 msgid ""
 "Fornecedores começam em homologação: notas de entrada só depois de "
 "homologar."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1028
+#: crates/app/ui/telas/parceiros.slint:1041
 msgctxt "DialogoSituacao"
 msgid "{}: {} → {}."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1041
+#: crates/app/ui/telas/parceiros.slint:1054
 msgctxt "DialogoSituacao"
 msgid "Motivo"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1042
+#: crates/app/ui/telas/parceiros.slint:1055
 msgctxt "DialogoSituacao"
 msgid "Até 500 caracteres; fica registrado na auditoria"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1052
+#: crates/app/ui/telas/parceiros.slint:1065
 msgctxt "DialogoSituacao"
 msgid ""
 "A situação deste fornecedor mudou enquanto isso. Volte à lista e abra-o "
 "de novo."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1096
+#: crates/app/ui/telas/parceiros.slint:1109
 msgctxt "SeletorNota"
 msgid "{}: {}"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1157
+#: crates/app/ui/telas/parceiros.slint:1170
 msgctxt "DialogoAvaliacao"
 msgid "Nova avaliação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1158
+#: crates/app/ui/telas/parceiros.slint:1171
 msgctxt "DialogoAvaliacao"
 msgid "Registrar avaliação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1168
+#: crates/app/ui/telas/parceiros.slint:1181
 msgctxt "DialogoAvaliacao"
 msgid ""
 "{}: de 1 (muito ruim) a 5 (excelente). Avaliações não podem ser alteradas "
 "depois."
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1174
+#: crates/app/ui/telas/parceiros.slint:1187
 msgctxt "DialogoAvaliacao"
 msgid "Preço"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1180
+#: crates/app/ui/telas/parceiros.slint:1193
 msgctxt "DialogoAvaliacao"
 msgid "Atendimento"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1186
+#: crates/app/ui/telas/parceiros.slint:1199
 msgctxt "DialogoAvaliacao"
 msgid "Documentação"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1192
+#: crates/app/ui/telas/parceiros.slint:1205
 msgctxt "DialogoAvaliacao"
 msgid "Comentário (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/parceiros.slint:1193
+#: crates/app/ui/telas/parceiros.slint:1206
 msgctxt "DialogoAvaliacao"
 msgid "Até 1000 caracteres"
 msgstr ""
@@ -3476,185 +3699,205 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:40
 msgctxt "Mensagens"
-msgid "Endereço inválido. Use https:// (http:// só para este computador)."
+msgid "Não foi possível ler ou gravar o arquivo."
 msgstr ""
 
 #: crates/app/ui/tema.slint:41
+msgctxt "Mensagens"
+msgid "Endereço inválido. Use https:// (http:// só para este computador)."
+msgstr ""
+
+#: crates/app/ui/tema.slint:42
 msgctxt "Mensagens"
 msgid ""
 "Este perfil está atribuído a usuários e não pode ser excluído. Remova "
 "as atribuições antes."
 msgstr ""
 
-#: crates/app/ui/tema.slint:42
+#: crates/app/ui/tema.slint:43
 msgctxt "Mensagens"
 msgid "Esta transferência já foi recebida ou cancelada. A lista foi atualizada."
 msgstr ""
 
-#: crates/app/ui/tema.slint:43
+#: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
 msgid "Não foi possível salvar a configuração."
 msgstr ""
 
-#: crates/app/ui/tema.slint:44
+#: crates/app/ui/tema.slint:45
 msgctxt "Mensagens"
 msgid "Erro inesperado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:49
+#: crates/app/ui/tema.slint:50
 msgctxt "Mensagens"
 msgid "Conexão com o servidor estabelecida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:50
+#: crates/app/ui/tema.slint:51
 msgctxt "Mensagens"
 msgid "Configuração salva."
 msgstr ""
 
-#: crates/app/ui/tema.slint:51
+#: crates/app/ui/tema.slint:52
 msgctxt "Mensagens"
 msgid "Alterações salvas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:52
+#: crates/app/ui/tema.slint:53
 msgctxt "Mensagens"
 msgid "Registro excluído."
 msgstr ""
 
-#: crates/app/ui/tema.slint:53
+#: crates/app/ui/tema.slint:54
 msgctxt "Mensagens"
 msgid "Ajuste de estoque registrado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:54
+#: crates/app/ui/tema.slint:55
 msgctxt "Mensagens"
 msgid "Nota registrada e estoque atualizado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:55
+#: crates/app/ui/tema.slint:56
 msgctxt "Mensagens"
 msgid "Nota estornada. As movimentações foram revertidas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:56
+#: crates/app/ui/tema.slint:57
 msgctxt "Mensagens"
 msgid "Transferência enviada. A mercadoria está em trânsito."
 msgstr ""
 
-#: crates/app/ui/tema.slint:57
+#: crates/app/ui/tema.slint:58
 msgctxt "Mensagens"
 msgid "Transferência recebida e estoque atualizado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:58
+#: crates/app/ui/tema.slint:59
 msgctxt "Mensagens"
 msgid "Transferência cancelada. Os itens voltaram ao estoque."
 msgstr ""
 
-#: crates/app/ui/tema.slint:59
+#: crates/app/ui/tema.slint:60
+msgctxt "Mensagens"
+msgid "Documento enviado."
+msgstr ""
+
+#: crates/app/ui/tema.slint:61
+msgctxt "Mensagens"
+msgid "Documento salvo."
+msgstr ""
+
+#: crates/app/ui/tema.slint:62
+msgctxt "Mensagens"
+msgid "Documento removido."
+msgstr ""
+
+#: crates/app/ui/tema.slint:63
 msgctxt "Mensagens"
 msgid ""
 "Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
 "mudou de filial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:70
+#: crates/app/ui/tema.slint:75
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:71
+#: crates/app/ui/tema.slint:76
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr ""
 
-#: crates/app/ui/tema.slint:72
+#: crates/app/ui/tema.slint:77
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:73
+#: crates/app/ui/tema.slint:78
 msgctxt "Mensagens"
 msgid ""
 "Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
-#: crates/app/ui/tema.slint:74
+#: crates/app/ui/tema.slint:79
 msgctxt "Mensagens"
 msgid "Campo obrigatório."
 msgstr ""
 
-#: crates/app/ui/tema.slint:75
+#: crates/app/ui/tema.slint:80
 msgctxt "Mensagens"
 msgid "Data inválida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:76
+#: crates/app/ui/tema.slint:81
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:77
+#: crates/app/ui/tema.slint:82
 msgctxt "Mensagens"
 msgid "Esta unidade aceita só quantidades inteiras."
 msgstr ""
 
-#: crates/app/ui/tema.slint:78
+#: crates/app/ui/tema.slint:83
 msgctxt "Mensagens"
 msgid "Número de série repetido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:79
+#: crates/app/ui/tema.slint:84
 msgctxt "Mensagens"
 msgid "Mais do que foi enviado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:80
+#: crates/app/ui/tema.slint:85
 msgctxt "Mensagens"
 msgid "Use no máximo 500 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:81
+#: crates/app/ui/tema.slint:86
 msgctxt "Mensagens"
 msgid "Use no máximo 1000 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:82
+#: crates/app/ui/tema.slint:87
 msgctxt "Mensagens"
 msgid "Não pode ser antes da emissão."
 msgstr ""
 
-#: crates/app/ui/tema.slint:83
+#: crates/app/ui/tema.slint:88
 msgctxt "Mensagens"
 msgid "Não pode ser depois de hoje."
 msgstr ""
 
-#: crates/app/ui/tema.slint:84
+#: crates/app/ui/tema.slint:89
 msgctxt "Mensagens"
 msgid "Escolha uma nota de 1 a 5."
 msgstr ""
 
-#: crates/app/ui/tema.slint:85
+#: crates/app/ui/tema.slint:90
 msgctxt "Mensagens"
 msgid "Use um número inteiro de 0 a 100."
 msgstr ""
 
-#: crates/app/ui/tema.slint:86
+#: crates/app/ui/tema.slint:91
 msgctxt "Mensagens"
 msgid "Use de 1 a 36 meses."
 msgstr ""
 
-#: crates/app/ui/tema.slint:87
+#: crates/app/ui/tema.slint:92
 msgctxt "Mensagens"
 msgid "De 0 a 100, até 2 casas, acima do limite da classe B."
 msgstr ""
 
-#: crates/app/ui/tema.slint:88
+#: crates/app/ui/tema.slint:93
 msgctxt "Mensagens"
 msgid "De 0 a 100, com até 2 casas decimais."
 msgstr ""
 
-#: crates/app/ui/tema.slint:89
+#: crates/app/ui/tema.slint:94
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

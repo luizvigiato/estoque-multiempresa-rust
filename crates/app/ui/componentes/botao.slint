@@ -69,6 +69,7 @@ export component Botao inherits Rectangle {
 export component BotaoIcone inherits Rectangle {
     in property <string> comandos;
     in property <string> dica;
+    in property <color> cor: Tema.texto-suave;
     callback clicado();
 
     width: 36px;
@@ -100,7 +101,7 @@ export component BotaoIcone inherits Rectangle {
         commands: comandos;
         viewbox-width: 24;
         viewbox-height: 24;
-        stroke: Tema.texto-suave;
+        stroke: root.cor;
         stroke-width: 1.8px;
         fill: transparent;
     }

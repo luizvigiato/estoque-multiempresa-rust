@@ -37,6 +37,7 @@ export global Mensagens {
         if codigo == "ARQUIVO_GRANDE_DEMAIS" { return @tr("O arquivo passa do limite de 10 MB."); }
         if codigo == "REDE" { return @tr("Não foi possível conectar ao servidor. Verifique o endereço e a rede."); }
         if codigo == "INESPERADO" { return @tr("Ocorreu um erro inesperado."); }
+        if codigo == "ARQUIVO_FALHOU" { return @tr("Não foi possível ler ou gravar o arquivo."); }
         if codigo == "URL_INVALIDA" { return @tr("Endereço inválido. Use https:// (http:// só para este computador)."); }
         if codigo == "PERFIL_EM_USO" { return @tr("Este perfil está atribuído a usuários e não pode ser excluído. Remova as atribuições antes."); }
         if codigo == "TRANSFERENCIA_NAO_PENDENTE" { return @tr("Esta transferência já foi recebida ou cancelada. A lista foi atualizada."); }
@@ -56,6 +57,9 @@ export global Mensagens {
         if chave == "TRANSFERENCIA_ENVIADA" { return @tr("Transferência enviada. A mercadoria está em trânsito."); }
         if chave == "TRANSFERENCIA_RECEBIDA" { return @tr("Transferência recebida e estoque atualizado."); }
         if chave == "TRANSFERENCIA_CANCELADA" { return @tr("Transferência cancelada. Os itens voltaram ao estoque."); }
+        if chave == "DOCUMENTO_ENVIADO" { return @tr("Documento enviado."); }
+        if chave == "DOCUMENTO_BAIXADO" { return @tr("Documento salvo."); }
+        if chave == "DOCUMENTO_REMOVIDO" { return @tr("Documento removido."); }
         if chave == "FILIAL_ATIVA_TROCADA" { return @tr("Alterações salvas. A filial ativa deixou de estar disponível; o seletor mudou de filial."); }
         erro(chave)
     }
@@ -63,6 +67,7 @@ export global Mensagens {
     pure public function sucesso(chave: string) -> bool {
         chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA" || chave == "EXCLUIDO" || chave == "AJUSTE_SALVO" || chave == "NOTA_REGISTRADA" || chave == "NOTA_ESTORNADA"
             || chave == "TRANSFERENCIA_ENVIADA" || chave == "TRANSFERENCIA_RECEBIDA" || chave == "TRANSFERENCIA_CANCELADA"
+            || chave == "DOCUMENTO_ENVIADO" || chave == "DOCUMENTO_BAIXADO" || chave == "DOCUMENTO_REMOVIDO"
     }
 
     /// Mensagem curta sob um campo destacado.

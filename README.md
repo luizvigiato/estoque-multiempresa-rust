@@ -104,6 +104,8 @@ No Linux, a compilação exige bibliotecas de sistema:
 - Debian/Ubuntu: `sudo apt-get install libfontconfig1-dev libxkbcommon-dev libwayland-dev`
 - Arch/Manjaro: `sudo pacman -S fontconfig libxkbcommon wayland`
 
+Os diálogos de abrir e salvar arquivo (documentos e anexos) usam o `xdg-desktop-portal` do desktop, sem bibliotecas extras na compilação. Ele já vem no GNOME e no KDE; em outros ambientes, instale o portal da sua interface (ex.: `xdg-desktop-portal-gtk`).
+
 Na primeira execução o app pergunta o endereço do servidor (padrão `http://localhost:8080`). Para trocá-lo depois, use "Configurar servidor" na tela de login. A configuração (servidor e tema) fica em:
 
 - Linux: `~/.config/estoque-app/config.json`

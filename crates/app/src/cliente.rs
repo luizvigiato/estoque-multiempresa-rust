@@ -41,6 +41,9 @@ pub enum ErroCliente {
     Rede,
     #[error("INESPERADO")]
     Inesperado(u16),
+    /// Arquivo local que nao deu para ler ou gravar.
+    #[error("ARQUIVO_FALHOU")]
+    Arquivo,
 }
 
 /// Codigo em `SCREAMING_SNAKE_CASE` (mesmo formato do fio).

@@ -9,6 +9,7 @@ import { CabecalhoTela } from "empresa.slint";
 import { CampoCombo, BarraFiltros } from "produtos.slint";
 import { Aba, CelulaDupla, ErroBloco } from "estoque.slint";
 import { ItensUi, Secao, BuscaProduto } from "itens.slint";
+import { DocumentosUi, PainelDocumentos } from "documentos.slint";
 
 export struct LinhaParceiro {
     id: string,
@@ -95,7 +96,7 @@ export global ParceirosUi {
 
     // Detalhe (pagina no lugar da lista). `titulo`/`subtitulo`: o que esta salvo.
     in-out property <bool> detalhe-aberto;
-    in-out property <int> aba; // 0 dados, 1 situacao, 2 produtos
+    in-out property <int> aba; // 0 dados, 1 situacao, 2 produtos, 3 qualidade, 4 documentos
     in property <string> titulo;
     in property <string> subtitulo;
     in-out property <string> prazo-entrega;
@@ -682,14 +683,14 @@ component ItemAvaliacao inherits Rectangle {
     }
 }
 
-// Detalhe do parceiro: abas Dados, Situacao e Produtos (as duas ultimas so de fornecedor).
+// Detalhe do parceiro: abas Dados e, de fornecedor, Situacao, Produtos, Qualidade e Documentos.
 component DetalheParceiro inherits VerticalLayout {
     in property <bool> ocupado;
     in property <bool> carregando;
 
     property <bool> livre: !root.ocupado && ParceirosUi.pode-editar;
     property <bool> fornecedor: ParceirosUi.situacao >= 0;
-    property <int> aba: root.fornecedor ? ParceirosUi.aba : 0;
+    property <int> aba: !root.fornecedor || (ParceirosUi.aba == 4 && !DocumentosUi.pode-ver) ? 0 : ParceirosUi.aba;
 
     spacing: 16px;
 
@@ -717,6 +718,11 @@ component DetalheParceiro inherits VerticalLayout {
                 ativa: root.aba == 3;
                 clicada => { ParceirosUi.aba = 3; }
             }
+            if root.fornecedor && DocumentosUi.pode-ver: Aba {
+                texto: DocumentosUi.linhas.length == 0 ? @tr("Documentos") : @tr("Documentos ({})", DocumentosUi.linhas.length);
+                ativa: root.aba == 4;
+                clicada => { ParceirosUi.aba = 4; }
+            }
         }
         Rectangle {
             height: 1px;
@@ -724,7 +730,14 @@ component DetalheParceiro inherits VerticalLayout {
         }
     }
 
-    ScrollView {
+    // Documentos: a tabela rola sozinha e ocupa a pagina.
+    if root.aba == 4: PainelDocumentos {
+        vertical-stretch: 1;
+        carregando: root.carregando;
+        ocupado: root.ocupado;
+    }
+
+    if root.aba != 4: ScrollView {
         vertical-stretch: 1;
         VerticalLayout {
             alignment: start;

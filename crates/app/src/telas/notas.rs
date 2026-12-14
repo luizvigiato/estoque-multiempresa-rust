@@ -3,6 +3,7 @@
 //! estorno da nota inteira (`POST /notas/{id}/estornar`).
 mod editor;
 
+use super::documentos;
 use super::estoque::{curto, data_hora};
 use super::shell::{Shell, erro_campo, modelo};
 use crate::formato::{data_de_texto, decimal_para_texto, moeda};
@@ -11,6 +12,7 @@ use chrono::NaiveDate;
 use dominio::{
     documentos::ChaveNfe,
     estoque::{EstornoEntrada, FiltroNotas, NotaResumo, NotaSaida, TipoNota},
+    fornecedores::TipoEntidadeDocumento,
     permissoes::Permissao,
 };
 use rust_decimal::RoundingStrategy;
@@ -266,7 +268,25 @@ fn abrir_detalhe(s: &Shell, j: &AppWindow) {
     });
     g.set_detalhe_itens(modelo(Vec::new()));
     g.set_detalhe_carregando(true);
+    g.set_detalhe_aba(0);
     g.set_detalhe_aberto(true);
+    // Anexos: ver com `produto.ver`; enviar e remover com a permissao do tipo da nota, na filial
+    // ativa (a da nota).
+    let (ver, escrever) = s
+        .estado
+        .borrow()
+        .sessao
+        .as_ref()
+        .map_or((false, false), |x| {
+            let p = x.permissoes();
+            let escrita = if linha.entrada {
+                Permissao::EstoqueEntrada
+            } else {
+                Permissao::EstoqueSaida
+            };
+            (p.contains(&Permissao::ProdutoVer), p.contains(&escrita))
+        });
+    documentos::abrir(s, j, TipoEntidadeDocumento::Nota, id, ver, escrever);
     let seq = {
         let mut e = s.estado.borrow_mut();
         e.notas.seq_detalhe += 1;

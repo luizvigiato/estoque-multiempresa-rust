@@ -1,0 +1,272 @@
+import { Tema, Mensagens } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
+import { Modal, Dialogo } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, Selo } from "../componentes/tabela.slint";
+import { CampoCombo } from "produtos.slint";
+import { CelulaDupla, ErroBloco, Rotulo } from "estoque.slint";
+
+// Documento da lista; textos ja formatados (`telas::documentos`).
+export struct LinhaDocumento {
+    id: string,
+    tipo: string, // valor gravado (certidao, contrato, xml_nfe, danfe, outro ou outro qualquer)
+    nome: string,
+    tamanho: string,
+    validade: string, // dd/mm/aaaa ou vazio
+    vencimento: int, // 0 sem validade, 1 vencido, 2 vence em ate 30 dias, 3 em dia
+    dias: int, // ate vencer (negativo = vencido)
+    enviado-por: string,
+    enviado-em: string,
+}
+
+// Painel de documentos aberto (aba Documentos do fornecedor ou anexos da nota). As permissoes
+// vem do dono: `telas::documentos::abrir`.
+export global DocumentosUi {
+    in property <[LinhaDocumento]> linhas;
+    in property <bool> pode-ver;
+    in property <bool> pode-enviar;
+    in property <bool> pode-remover;
+    callback baixar(string); // id
+
+    // Envio (dialogo).
+    in-out property <bool> envio-aberto;
+    in-out property <int> tipo; // indice em `opcoes-tipo`
+    in-out property <string> validade;
+    in property <string> arquivo; // nome do arquivo escolhido
+    in property <string> arquivo-tamanho;
+    callback novo-envio();
+    callback escolher-arquivo();
+    callback enviar();
+
+    // Remocao (confirmacao).
+    in-out property <bool> remocao-aberta;
+    in-out property <string> alvo-id;
+    in-out property <string> alvo-nome;
+    callback remover();
+
+    out property <[string]> opcoes-tipo: [rotulo-tipo("certidao"), rotulo-tipo("contrato"), rotulo-tipo("xml_nfe"), rotulo-tipo("danfe"), rotulo-tipo("outro")];
+
+    pure public function rotulo-tipo(t: string) -> string {
+        if t == "certidao" { return @tr("Certidão"); }
+        if t == "contrato" { return @tr("Contrato"); }
+        if t == "xml_nfe" { return @tr("XML da NF-e"); }
+        if t == "danfe" { return @tr("DANFE"); }
+        if t == "outro" { return @tr("Outro"); }
+        t
+    }
+
+    public function pedir-remocao(id: string, nome: string) {
+        alvo-id = id;
+        alvo-nome = nome;
+        remocao-aberta = true;
+    }
+}
+
+// Validade: "Vencido" (vermelho), "Vence em N dias" (ambar, ate 30 dias) com a data embaixo;
+// depois disso so a data.
+component CelulaValidade inherits VerticalLayout {
+    in property <LinhaDocumento> doc;
+
+    property <bool> com-selo: doc.vencimento == 1 || doc.vencimento == 2;
+
+    width: 150px;
+    alignment: center;
+    spacing: 2px;
+    if root.com-selo: HorizontalLayout {
+        alignment: start;
+        Selo {
+            texto: doc.vencimento == 1 ? @tr("Vencido")
+                : doc.dias == 0 ? @tr("Vence hoje")
+                : @tr("Vence em {n} dia" | "Vence em {n} dias" % doc.dias);
+            fundo: doc.vencimento == 1 ? Tema.perigo-suave : Tema.alerta-suave;
+            cor: doc.vencimento == 1 ? Tema.perigo : Tema.alerta;
+            borda: doc.vencimento == 1 ? Tema.perigo.transparentize(60%) : Tema.alerta.transparentize(60%);
+        }
+    }
+    Text {
+        text: doc.vencimento == 0 ? "—" : doc.validade;
+        color: root.com-selo || doc.vencimento == 0 ? Tema.texto-suave : Tema.texto;
+        font-size: root.com-selo ? 11px : 13px;
+    }
+}
+
+// Lista com Baixar/Remover por linha e, embaixo, a contagem e "Enviar documento".
+export component PainelDocumentos inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+    in property <string> texto-vazio: @tr("Nenhum documento enviado.");
+    // Secundario dentro de um dialogo (o primario e o botao do dialogo).
+    in property <EstiloBotao> estilo-enviar: EstiloBotao.primario;
+
+    property <length> largura-acoes: DocumentosUi.pode-remover ? 80px : 36px;
+
+    spacing: 12px;
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Documento"), peso: 3 },
+            { titulo: @tr("Tamanho"), largura: 72px, direita: true },
+            { titulo: @tr("Validade"), largura: 150px },
+            { titulo: @tr("Enviado por"), peso: 2 },
+            { titulo: "", largura: root.largura-acoes },
+        ];
+        vazia: DocumentosUi.linhas.length == 0;
+        carregando: root.carregando;
+        texto-vazio: root.carregando ? @tr("Carregando…") : root.texto-vazio;
+
+        for d in DocumentosUi.linhas: LinhaTabela {
+            rotulo: d.vencimento == 1
+                ? @tr("{}: {}, vencido em {}", DocumentosUi.rotulo-tipo(d.tipo), d.nome, d.validade)
+                : @tr("{}: {}", DocumentosUi.rotulo-tipo(d.tipo), d.nome);
+            ativada => { DocumentosUi.baixar(d.id); }
+            CelulaDupla {
+                horizontal-stretch: 3;
+                titulo: DocumentosUi.rotulo-tipo(d.tipo);
+                detalhe: d.nome;
+            }
+            Celula {
+                largura: 72px;
+                text: d.tamanho;
+                horizontal-alignment: right;
+                color: Tema.texto-suave;
+            }
+            CelulaValidade {
+                doc: d;
+            }
+            CelulaDupla {
+                horizontal-stretch: 2;
+                titulo: d.enviado-por;
+                detalhe: d.enviado-em;
+                peso-titulo: 400;
+            }
+            HorizontalLayout {
+                width: root.largura-acoes;
+                spacing: 8px;
+                alignment: end;
+                VerticalLayout {
+                    alignment: center;
+                    BotaoIcone {
+                        comandos: Icones.baixar;
+                        dica: @tr("Baixar {}", d.nome);
+                        clicado => { DocumentosUi.baixar(d.id); }
+                    }
+                }
+                if DocumentosUi.pode-remover: VerticalLayout {
+                    alignment: center;
+                    BotaoIcone {
+                        comandos: Icones.lixeira;
+                        cor: Tema.perigo;
+                        dica: @tr("Remover {}", d.nome);
+                        clicado => { DocumentosUi.pedir-remocao(d.id, d.nome); }
+                    }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("{n} documento" | "{n} documentos" % DocumentosUi.linhas.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+        if DocumentosUi.pode-enviar: Botao {
+            texto: @tr("Enviar documento");
+            estilo: root.estilo-enviar;
+            habilitado: !root.ocupado;
+            clicado => { DocumentosUi.novo-envio(); }
+        }
+    }
+}
+
+// Envio: tipo, validade opcional e o arquivo (dialogo nativo).
+export component DialogoEnvioDocumento inherits Modal {
+    property <bool> erro-arquivo: ErroCampo.campo == "arquivo";
+
+    titulo: @tr("Enviar documento");
+    texto-confirmar: @tr("Enviar");
+    largura: 480px;
+    confirmar => { DocumentosUi.enviar(); }
+    cancelar => {
+        DocumentosUi.envio-aberto = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        CampoCombo {
+            horizontal-stretch: 1;
+            rotulo: @tr("Tipo");
+            campo: "tipo";
+            opcoes: DocumentosUi.opcoes-tipo;
+            indice <=> DocumentosUi.tipo;
+            habilitado: !root.ocupado;
+        }
+        CampoTexto {
+            width: 160px;
+            rotulo: @tr("Validade (opcional)");
+            dica: @tr("dd/mm/aaaa");
+            campo: "validade";
+            texto <=> DocumentosUi.validade;
+            habilitado: !root.ocupado;
+            confirmado => { DocumentosUi.enviar(); }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 6px;
+        Rotulo {
+            text: @tr("Arquivo");
+            com-erro: root.erro-arquivo;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Botao {
+                texto: DocumentosUi.arquivo == "" ? @tr("Escolher arquivo…") : @tr("Trocar arquivo…");
+                estilo: EstiloBotao.secundario;
+                habilitado: !root.ocupado;
+                clicado => { DocumentosUi.escolher-arquivo(); }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0;
+                alignment: center;
+                Text {
+                    text: DocumentosUi.arquivo == "" ? @tr("Nenhum arquivo escolhido") : @tr("{} ({})", DocumentosUi.arquivo, DocumentosUi.arquivo-tamanho);
+                    color: DocumentosUi.arquivo == "" ? Tema.texto-suave : Tema.texto;
+                    font-size: 13px;
+                    overflow: elide;
+                }
+            }
+        }
+        if root.erro-arquivo: ErroBloco {
+            text: ErroCampo.chave == "OBRIGATORIO" ? @tr("Escolha um arquivo.") : Mensagens.campo(ErroCampo.chave);
+        }
+    }
+
+    Text {
+        text: @tr("PDF, XML, PNG ou JPEG, até 10 MB. O formato é conferido pelo conteúdo do arquivo.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+// Confirma a remocao (o arquivo continua guardado; a auditoria registra quem removeu).
+export component DialogoRemocaoDocumento inherits Dialogo {
+    titulo: @tr("Remover documento");
+    mensagem: @tr("Remover “{}”? O documento sai da lista; a remoção fica registrada na auditoria.", DocumentosUi.alvo-nome);
+    texto-confirmar: @tr("Remover");
+    perigoso: true;
+    confirmar => { DocumentosUi.remover(); }
+    cancelar => {
+        DocumentosUi.remocao-aberta = false;
+        root.aviso = "";
+    }
+}

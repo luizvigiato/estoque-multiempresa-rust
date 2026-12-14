@@ -19,6 +19,8 @@ slint = "1.19.1"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros"] }
 uuid = "1.29.3"
+pollster = "1.0.3"
+rfd = "0.18.0"
 
 [build-dependencies]
 slint-build = "1.19.1"

@@ -3397,3 +3397,195 @@ msgid "{n} avaliação"
 msgid_plural "{n} avaliações"
 msgstr[0] "{n} review"
 msgstr[1] "{n} reviews"
+
+msgctxt "DocumentosUi"
+msgid "Certidão"
+msgstr "Certificate"
+
+msgctxt "DocumentosUi"
+msgid "Contrato"
+msgstr "Contract"
+
+msgctxt "DocumentosUi"
+msgid "XML da NF-e"
+msgstr "NF-e XML"
+
+msgctxt "DocumentosUi"
+msgid "DANFE"
+msgstr "DANFE"
+
+msgctxt "DocumentosUi"
+msgid "Outro"
+msgstr "Other"
+
+msgctxt "CelulaValidade"
+msgid "Vencido"
+msgstr "Expired"
+
+msgctxt "CelulaValidade"
+msgid "Vence hoje"
+msgstr "Expires today"
+
+msgctxt "CelulaValidade"
+msgid "Vence em {n} dia"
+msgid_plural "Vence em {n} dias"
+msgstr[0] "Expires in {n} day"
+msgstr[1] "Expires in {n} days"
+
+msgctxt "PainelDocumentos"
+msgid "Nenhum documento enviado."
+msgstr "No documents uploaded."
+
+msgctxt "PainelDocumentos"
+msgid "Documento"
+msgstr "Document"
+
+msgctxt "PainelDocumentos"
+msgid "Tamanho"
+msgstr "Size"
+
+msgctxt "PainelDocumentos"
+msgid "Validade"
+msgstr "Valid until"
+
+msgctxt "PainelDocumentos"
+msgid "Enviado por"
+msgstr "Uploaded by"
+
+msgctxt "PainelDocumentos"
+msgid "Carregando…"
+msgstr "Loading…"
+
+msgctxt "PainelDocumentos"
+msgid "{}: {}, vencido em {}"
+msgstr "{}: {}, expired on {}"
+
+msgctxt "PainelDocumentos"
+msgid "{}: {}"
+msgstr "{}: {}"
+
+msgctxt "PainelDocumentos"
+msgid "Baixar {}"
+msgstr "Download {}"
+
+msgctxt "PainelDocumentos"
+msgid "Remover {}"
+msgstr "Remove {}"
+
+msgctxt "PainelDocumentos"
+msgid "{n} documento"
+msgid_plural "{n} documentos"
+msgstr[0] "{n} document"
+msgstr[1] "{n} documents"
+
+msgctxt "PainelDocumentos"
+msgid "Enviar documento"
+msgstr "Upload document"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Enviar documento"
+msgstr "Upload document"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Enviar"
+msgstr "Upload"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Tipo"
+msgstr "Type"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Validade (opcional)"
+msgstr "Valid until (optional)"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Arquivo"
+msgstr "File"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Escolher arquivo…"
+msgstr "Choose file…"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Trocar arquivo…"
+msgstr "Change file…"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Nenhum arquivo escolhido"
+msgstr "No file chosen"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "{} ({})"
+msgstr "{} ({})"
+
+msgctxt "DialogoEnvioDocumento"
+msgid "Escolha um arquivo."
+msgstr "Choose a file."
+
+msgctxt "DialogoEnvioDocumento"
+msgid "PDF, XML, PNG ou JPEG, até 10 MB. O formato é conferido pelo conteúdo do arquivo."
+msgstr "PDF, XML, PNG or JPEG, up to 10 MB. The format is checked against the file contents."
+
+msgctxt "DialogoRemocaoDocumento"
+msgid "Remover documento"
+msgstr "Remove document"
+
+msgctxt "DialogoRemocaoDocumento"
+msgid "Remover “{}”? O documento sai da lista; a remoção fica registrada na auditoria."
+msgstr "Remove “{}”? The document leaves the list; the removal is recorded in the audit log."
+
+msgctxt "DialogoRemocaoDocumento"
+msgid "Remover"
+msgstr "Remove"
+
+msgctxt "DialogoNota"
+msgid "Itens"
+msgstr "Items"
+
+msgctxt "DialogoNota"
+msgid "Itens ({})"
+msgstr "Items ({})"
+
+msgctxt "DialogoNota"
+msgid "Anexos"
+msgstr "Attachments"
+
+msgctxt "DialogoNota"
+msgid "Anexos ({})"
+msgstr "Attachments ({})"
+
+msgctxt "DialogoNota"
+msgid "Nenhum anexo. Envie o XML ou o DANFE da nota."
+msgstr "No attachments. Upload the invoice XML or DANFE."
+
+msgctxt "DialogoNota"
+msgid "Nenhum anexo."
+msgstr "No attachments."
+
+msgctxt "DetalheParceiro"
+msgid "Documentos"
+msgstr "Documents"
+
+msgctxt "DetalheParceiro"
+msgid "Documentos ({})"
+msgstr "Documents ({})"
+
+msgctxt "Mensagens"
+msgid "Não foi possível ler ou gravar o arquivo."
+msgstr "Could not read or write the file."
+
+msgctxt "Mensagens"
+msgid "Documento enviado."
+msgstr "Document uploaded."
+
+msgctxt "Mensagens"
+msgid "Documento salvo."
+msgstr "Document saved."
+
+msgctxt "Mensagens"
+msgid "Documento removido."
+msgstr "Document removed."

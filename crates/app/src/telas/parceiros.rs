@@ -1,9 +1,10 @@
 //! Tela Parceiros: lista com busca, papel, situacao e classe (`GET /parceiros` e o ranking de
 //! qualidade), cadastro (`POST`) e detalhe em pagina: Dados (`PUT /parceiros/{id}`, preservando
 //! endereco e contatos), Situacao (`POST .../situacao`), Produtos (`GET`/`PUT .../produtos`) e
-//! Qualidade (nota, historico de 12 meses e avaliacoes; `POST .../avaliacoes`).
+//! Qualidade (nota, historico de 12 meses e avaliacoes; `POST .../avaliacoes`) e Documentos
+//! (painel compartilhado de `documentos`).
 use super::{
-    busca_com_pausa,
+    busca_com_pausa, documentos,
     estoque::data_hora,
     formatar_documento, itens,
     produtos::sigla,
@@ -18,7 +19,7 @@ use dominio::{
     documentos::{Cnpj, Cpf},
     fornecedores::{
         AvaliacaoEntrada, AvaliacaoSaida, Classe, MesQualidade, QualidadeFornecedor,
-        SituacaoEntrada, SituacaoFornecedor, exige_motivo, transicao,
+        SituacaoEntrada, SituacaoFornecedor, TipoEntidadeDocumento, exige_motivo, transicao,
     },
     permissoes::Permissao,
     produtos::{FiltroParceiros, ParceiroEntrada, ParceiroSaida, ProdutoSaida},
@@ -401,6 +402,20 @@ fn abrir_detalhe(s: &Shell, j: &AppWindow, linha: i32) {
         carregar_produtos(s, j, p.id);
         carregar_qualidade(s, p.id);
     }
+    abrir_documentos(s, j, &p);
+}
+
+/// Aba Documentos (so de fornecedor): ver com `fornecedor.ver`; enviar e remover com
+/// `fornecedor.editar` global.
+fn abrir_documentos(s: &Shell, j: &AppWindow, p: &ParceiroSaida) {
+    let ver = p.fornecedor
+        && s.estado
+            .borrow()
+            .sessao
+            .as_ref()
+            .is_some_and(|x| x.permissoes().contains(&Permissao::FornecedorVer));
+    let editar = j.global::<ParceirosUi>().get_pode_editar();
+    documentos::abrir(s, j, TipoEntidadeDocumento::Parceiro, p.id, ver, editar);
 }
 
 /// Nota, historico e avaliacoes da aba Qualidade.
@@ -598,6 +613,7 @@ fn salvar(s: &Shell, j: &AppWindow) {
                 // Virou fornecedor agora: as abas Situacao e Produtos aparecem.
                 if p.fornecedor && !era_fornecedor {
                     carregar_produtos(s, j, p.id);
+                    abrir_documentos(s, j, &p);
                 }
             }
             j.set_aviso("SALVO".into());
