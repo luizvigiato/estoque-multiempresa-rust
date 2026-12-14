@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   DATABASE_URL: postgres://postgres:postgres@localhost:5432/estoque
   PGPASSWORD: postgres
@@ -36,6 +39,13 @@ jobs:
         run: psql -h localhost -U postgres -f docker/postgres/init.sql
       - name: Catalogos de traducao validos
         run: msgfmt --check -o /dev/null crates/app/lang/estoque.pot && msgfmt --check -o /dev/null crates/app/lang/en/LC_MESSAGES/app.po
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      # Os dois avisos ignorados vem so dos drivers MySQL/SQLite opcionais do sqlx, que
+      # aparecem no Cargo.lock mas nao sao compilados (conferido com `cargo tree -i`).
+      - name: Auditoria de dependencias
+        run: cargo audit --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0459
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --workspace --locked
