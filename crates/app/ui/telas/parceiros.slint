@@ -80,7 +80,9 @@ export global ParceirosUi {
     callback confirmar-situacao();
 
     in property <[LinhaProdutoFornecido]> produtos;
-    in property <bool> produtos-alterados;
+    in property <bool> produtos-alterados; // e ja carregados: salvar habilitado
+    in property <bool> produtos-carregados; // ate carregar, nada se altera
+    in property <bool> pode-vincular; // `fornecedor.editar` e `produto.ver`
     callback adicionar-produto();
     callback remover-produto(int);
     callback salvar-produtos();
@@ -538,9 +540,9 @@ component DetalheParceiro inherits VerticalLayout {
 
             if root.aba == 2: Secao {
                 titulo: @tr("Produtos fornecidos");
-                if ParceirosUi.pode-editar: BuscaProduto {
+                if ParceirosUi.pode-vincular: BuscaProduto {
                     livre: root.livre;
-                    pode-adicionar: !root.carregando;
+                    pode-adicionar: !root.carregando && ParceirosUi.produtos-carregados;
                     adicionar => { ParceirosUi.adicionar-produto(); }
                 }
                 if ParceirosUi.produtos.length == 0: Rectangle {
@@ -549,7 +551,7 @@ component DetalheParceiro inherits VerticalLayout {
                     border-width: 1px;
                     border-color: Tema.borda;
                     Text {
-                        text: ParceirosUi.pode-editar ? @tr("Nenhum produto vinculado. Busque um produto e clique em Adicionar.") : @tr("Nenhum produto vinculado.");
+                        text: ParceirosUi.pode-vincular ? @tr("Nenhum produto vinculado. Busque um produto e clique em Adicionar.") : @tr("Nenhum produto vinculado.");
                         color: Tema.texto-suave;
                         font-size: 13px;
                     }
@@ -557,7 +559,7 @@ component DetalheParceiro inherits VerticalLayout {
                 for p[i] in ParceirosUi.produtos: ItemProdutoFornecido {
                     indice: i;
                     produto: p;
-                    livre: root.livre;
+                    livre: root.livre && ParceirosUi.produtos-carregados;
                 }
                 if ErroCampo.campo == "produtos": ErroBloco { }
             }

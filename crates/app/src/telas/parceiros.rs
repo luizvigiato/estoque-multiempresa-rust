@@ -53,6 +53,9 @@ pub(crate) struct Consulta {
     /// Produtos fornecidos em edicao e os ids salvos.
     produtos: Vec<ProdutoSaida>,
     produtos_salvos: Vec<Uuid>,
+    /// `produtos_salvos` veio da API: antes disso (ou se a carga falhou) salvar apagaria os
+    /// vinculos existentes.
+    produtos_carregados: bool,
     /// Muda a cada detalhe aberto: respostas de um detalhe anterior sao descartadas.
     geracao: u64,
 }
@@ -154,6 +157,7 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     g.on_remover_produto(s.com(|s, j, i: i32| {
         let mut e = s.estado.borrow_mut();
         if let Ok(i) = usize::try_from(i)
+            && e.parceiros.produtos_carregados
             && i < e.parceiros.produtos.len()
         {
             e.parceiros.produtos.remove(i);
@@ -169,11 +173,12 @@ pub(crate) fn carregar(s: &Shell, j: &AppWindow) {
     let (cliente, seq) = {
         let mut e = s.estado.borrow_mut();
         let Some(sessao) = &e.sessao else { return };
-        g.set_pode_editar(
-            sessao
-                .permissoes_globais()
-                .contains(&Permissao::FornecedorEditar),
-        );
+        let editar = sessao
+            .permissoes_globais()
+            .contains(&Permissao::FornecedorEditar);
+        g.set_pode_editar(editar);
+        // A busca de produto da aba Produtos exige `produto.ver`.
+        g.set_pode_vincular(editar && sessao.permissoes().contains(&Permissao::ProdutoVer));
         let Some(cliente) = e.cliente_sessao() else {
             return;
         };
@@ -191,7 +196,12 @@ pub(crate) fn carregar(s: &Shell, j: &AppWindow) {
         situacao: situacao_do_indice(g.get_filtro_situacao() - 1),
     };
     s.carregar(
-        async move { tokio::try_join!(cliente.parceiros(&filtro), cliente.ranking_qualidade()) },
+        async move {
+            let (parceiros, ranking) =
+                tokio::join!(cliente.parceiros(&filtro), cliente.ranking_qualidade());
+            // Sem ranking a lista sai igual, com a classe "—".
+            Ok((parceiros?, ranking.unwrap_or_default()))
+        },
         move |s, j, (parceiros, ranking)| {
             let mut e = s.estado.borrow_mut();
             if e.parceiros.seq != seq {
@@ -265,7 +275,8 @@ fn mostrar_produtos(j: &AppWindow, c: &Consulta) {
             })
             .collect(),
     ));
-    g.set_produtos_alterados(produtos_alterados(c));
+    g.set_produtos_carregados(c.produtos_carregados);
+    g.set_produtos_alterados(pode_salvar_produtos(c));
 }
 
 fn ids_ordenados(produtos: &[ProdutoSaida]) -> Vec<Uuid> {
@@ -276,6 +287,10 @@ fn ids_ordenados(produtos: &[ProdutoSaida]) -> Vec<Uuid> {
 
 fn produtos_alterados(c: &Consulta) -> bool {
     ids_ordenados(&c.produtos) != c.produtos_salvos
+}
+
+fn pode_salvar_produtos(c: &Consulta) -> bool {
+    c.produtos_carregados && produtos_alterados(c)
 }
 
 /// Abre o detalhe da linha `i` e, se fornecedor, carrega os produtos e a busca de produto.
@@ -300,6 +315,7 @@ fn abrir_detalhe(s: &Shell, j: &AppWindow, linha: i32) {
         consulta.geracao += 1;
         consulta.produtos.clear();
         consulta.produtos_salvos.clear();
+        consulta.produtos_carregados = false;
         mostrar_produtos(j, consulta);
         consulta.detalhe = Some(p.clone());
     }
@@ -323,10 +339,11 @@ fn carregar_produtos(s: &Shell, j: &AppWindow, id: Uuid) {
             }
             c.produtos_salvos = ids_ordenados(&produtos);
             c.produtos = produtos;
+            c.produtos_carregados = true;
             mostrar_produtos(j, c);
         },
     );
-    if j.global::<ParceirosUi>().get_pode_editar() {
+    if j.global::<ParceirosUi>().get_pode_vincular() {
         itens::nova_busca(s, j);
     }
 }
@@ -397,6 +414,7 @@ fn salvar(s: &Shell, j: &AppWindow) {
         prazo_pagamento_dias,
     };
     let era_fornecedor = existente.as_ref().is_some_and(|p| p.fornecedor);
+    let geracao = s.estado.borrow().parceiros.geracao;
     s.enviar(
         &[
             "documento",
@@ -413,7 +431,11 @@ fn salvar(s: &Shell, j: &AppWindow) {
         },
         move |s, j, p| {
             let g = j.global::<ParceirosUi>();
-            if g.get_detalhe_aberto() {
+            // Outro parceiro aberto no meio: o detalhe atual nao e o que foi salvo.
+            let mesmo = s.estado.borrow().parceiros.geracao == geracao;
+            if !g.get_detalhe_aberto() {
+                g.set_dialogo_aberto(false);
+            } else if mesmo {
                 mostrar_dados(j, &p);
                 mostrar_situacao(s, j, &p);
                 s.estado.borrow_mut().parceiros.detalhe = Some(p.clone());
@@ -421,8 +443,6 @@ fn salvar(s: &Shell, j: &AppWindow) {
                 if p.fornecedor && !era_fornecedor {
                     carregar_produtos(s, j, p.id);
                 }
-            } else {
-                g.set_dialogo_aberto(false);
             }
             j.set_aviso("SALVO".into());
             carregar(s, j);
@@ -459,6 +479,7 @@ fn confirmar_situacao(s: &Shell, j: &AppWindow) {
     ) else {
         return;
     };
+    let geracao = s.estado.borrow().parceiros.geracao;
     let motivo = g.get_motivo().trim().to_owned();
     let motivo = if g.get_exige_motivo() {
         if motivo.is_empty() {
@@ -478,9 +499,11 @@ fn confirmar_situacao(s: &Shell, j: &AppWindow) {
                 .mudar_situacao(id, &SituacaoEntrada { situacao, motivo })
                 .await
         },
-        |s, j, p| {
-            mostrar_situacao(s, j, &p);
-            s.estado.borrow_mut().parceiros.detalhe = Some(p);
+        move |s, j, p| {
+            if s.estado.borrow().parceiros.geracao == geracao {
+                mostrar_situacao(s, j, &p);
+                s.estado.borrow_mut().parceiros.detalhe = Some(p);
+            }
             j.global::<ParceirosUi>().set_situacao_aberta(false);
             j.set_aviso("SALVO".into());
             carregar(s, j);
@@ -499,6 +522,9 @@ fn adicionar_produto(s: &Shell, j: &AppWindow) {
         return;
     };
     let consulta = &mut estado.parceiros;
+    if !consulta.produtos_carregados {
+        return;
+    }
     if !consulta.produtos.iter().any(|x| x.id == produto.id) {
         consulta.produtos.push(produto);
     }
@@ -509,7 +535,11 @@ fn adicionar_produto(s: &Shell, j: &AppWindow) {
 fn salvar_produtos(s: &Shell) {
     let (cliente, id, ids) = {
         let e = s.estado.borrow();
-        let (Some(cliente), Some(p)) = (e.cliente_sessao(), &e.parceiros.detalhe) else {
+        let (Some(cliente), Some(p), true) = (
+            e.cliente_sessao(),
+            &e.parceiros.detalhe,
+            pode_salvar_produtos(&e.parceiros),
+        ) else {
             return;
         };
         (cliente, p.id, ids_ordenados(&e.parceiros.produtos))
@@ -612,6 +642,33 @@ mod testes {
         assert_eq!(transicoes(Ativo, &todas), [Inativo, Bloqueado]);
         assert_eq!(transicoes(Bloqueado, &todas), [Ativo, Inativo]);
         assert!(transicoes(Inativo, &todas).contains(&Ativo));
+    }
+
+    #[test]
+    fn produtos_so_salvam_depois_de_carregados() {
+        let produto = ProdutoSaida {
+            id: Uuid::from_u128(1),
+            codigo: "P-1".into(),
+            ean: None,
+            descricao: "Produto".into(),
+            unidade: dominio::produtos::Unidade::Un,
+            ncm: None,
+            categoria: None,
+            fornecedor_principal_id: None,
+            rastreio: dominio::produtos::Rastreio::Nenhum,
+            ativo: true,
+            criado_em: chrono::Utc::now(),
+        };
+        // Carga falhou: a lista vazia nao e o conjunto salvo; salvar apagaria os vinculos.
+        let mut c = Consulta {
+            produtos: vec![produto],
+            ..Consulta::default()
+        };
+        assert!(produtos_alterados(&c) && !pode_salvar_produtos(&c));
+        c.produtos_carregados = true;
+        assert!(pode_salvar_produtos(&c));
+        c.produtos_salvos = ids_ordenados(&c.produtos);
+        assert!(!pode_salvar_produtos(&c));
     }
 
     #[test]

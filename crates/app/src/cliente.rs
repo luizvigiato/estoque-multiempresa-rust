@@ -262,10 +262,6 @@ impl Cliente {
         self.json(self.req(Method::PUT, &format!("/parceiros/{id}")).json(e))
             .await
     }
-    pub async fn parceiro(&self, id: Uuid) -> R<ParceiroSaida> {
-        self.json(self.req(Method::GET, &format!("/parceiros/{id}")))
-            .await
-    }
     pub async fn mudar_situacao(&self, id: Uuid, e: &SituacaoEntrada) -> R<ParceiroSaida> {
         self.json(
             self.req(Method::POST, &format!("/parceiros/{id}/situacao"))
