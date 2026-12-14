@@ -1,14 +1,31 @@
 # Estoque
 
-API multiempresa de controle de estoque em Rust, pensada para mostrar como construir um backend multi-tenant seguro: o isolamento entre empresas é garantido pelo próprio PostgreSQL (Row-Level Security), toda escrita de negócio é auditada em uma trilha com detecção de adulteração e o acesso é controlado por permissões por filial.
+Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado para mostrar como construir um backend multi-tenant seguro: o isolamento entre empresas é garantido pelo próprio PostgreSQL (Row-Level Security), toda escrita de negócio é auditada em uma trilha com detecção de adulteração e o acesso é controlado por permissões por filial.
 
-## Funcionalidades (Plano 1 — Fundação)
+## Funcionalidades
+
+### Estoque
+- **Produtos e parceiros**: cadastro com EAN-13 e NCM validados, unidade, fornecedor principal e estoque mínimo por filial; fornecedores e clientes num só cadastro de parceiros (CPF/CNPJ).
+- **Estoque como livro-razão**: todo saldo vem de movimentações imutáveis (entrada, saída, ajuste, transferência, estorno). Nada é editado ou apagado; correção é sempre um estorno que aponta para o lançamento original.
+- **Custo médio ponderado** por filial, recalculado a cada entrada; saídas e perdas levam o custo do momento, e o estorno herda o custo do lançamento original.
+- **Lote/validade e número de série**: produto rastreado por lote sai em ordem de validade (FEFO); produto serializado é movimentado série a série, e cada série tem histórico próprio.
+- **Notas de entrada e saída** (registro, sem emissão fiscal), com chave de NF-e validada e estorno com justificativa.
+- **Transferências entre filiais** com estoque em trânsito, recebimento parcial (perda justificada e valorizada) e cancelamento.
+- **Ajuste de inventário** e **linha do tempo** do produto (filtrável por série), respeitando as filiais que cada usuário pode ver.
+
+### Fundação
 
 - **Multiempresa com RLS**: cada requisição roda numa transação com o contexto da empresa; o banco recusa linhas de outros tenants mesmo se a aplicação errar.
 - **Auditoria encadeada por hash**: trilha append-only (SHA-256 encadeado por empresa) com endpoint de consulta e de verificação de integridade. Limite: sem âncora externa, a remoção das últimas linhas ou o recálculo da cadeia por um superusuário não são detectados.
 - **Permissões por filial**: perfis com permissões atribuídos globalmente ou a uma filial; permissões de nível empresa exigem atribuição global. `usuario.gerenciar` equivale a administrador (quem a tem pode se conceder qualquer permissão) — conceda só a administradores.
 - **Sessões opacas**: tokens aleatórios (só o hash é guardado), logout, bloqueio por tentativas e revogação ao desativar usuário.
 - Cadastros de empresa, filiais, perfis e usuários; documentos (CPF/CNPJ/EAN-13/NF-e) validados no domínio; OpenAPI com Swagger UI.
+
+## Decisões técnicas
+
+- **Saldo mantido pelo banco**: a API só insere movimentações; um trigger `SECURITY DEFINER` atualiza saldo, lote e custo médio. Para a API as tabelas de saldo são só leitura.
+- **Saldo negativo é impossível**: `CHECK (quantidade >= 0)` com trava de linha no trigger; duas saídas simultâneas não passam do saldo, e a violação vira `ESTOQUE_SALDO_INSUFICIENTE`.
+- **Decimais como string no JSON** (`"10.5000"`): quantidades e valores nunca passam por ponto flutuante, da tabela à tela.
 
 ## Stack
 
@@ -49,8 +66,8 @@ cargo test --workspace
 ## Roadmap
 
 1. Plano 1 — Fundação: multiempresa, RLS, auditoria, auth, permissões, cadastros (concluído).
-2. Plano 2 — App desktop (Slint): configuração do servidor, login, escolha de filial, menu, tema claro/escuro, i18n, telas de cadastro e auditoria.
-3. Plano 3 — Produtos e estoque: produtos, parceiros, notas de entrada/saída (registro), livro-razão, custo médio, transferências, lote/validade/série.
+2. Plano 2 — App desktop (Slint): configuração do servidor, login, escolha de filial, menu, tema claro/escuro, i18n, telas de cadastro e auditoria (concluído).
+3. Plano 3 — Produtos e estoque: produtos, parceiros, notas de entrada/saída (registro), livro-razão, custo médio, transferências, lote/validade/série (concluído).
 4. Plano 4 — Fornecedores: status, conferência no recebimento, avaliações, classificação A/B/C, documentos (MinIO/S3).
 5. Plano 5 — RH: cadastro completo de colaboradores, férias, documentos, LGPD.
 6. Plano 6 — Relatórios e dashboard, exportação CSV/PDF.
