@@ -14,6 +14,35 @@ services:
       timeout: 5s
       retries: 10
 
+  # MinIO (S3 local). A imagem oficial saiu do Docker Hub; esta e o fork comunitario
+  # mantido pelo Pigsty (traz `minio`, `mc` e `curl`). Credenciais so para desenvolvimento.
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: estoque
+      MINIO_ROOT_PASSWORD: dev_minio_123
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Cria o bucket privado (idempotente).
+  minio-init:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    entrypoint: ["mc", "mb", "--ignore-existing", "local/estoque"]
+    environment:
+      MC_HOST_local: http://estoque:dev_minio_123@minio:9000
+    depends_on:
+      minio:
+        condition: service_healthy
+
   migrate:
     build: .
     image: estoque-api
@@ -33,11 +62,19 @@ services:
       API_ENDERECO: 0.0.0.0:8080
       # Swagger UI em /docs: so para desenvolvimento.
       API_DOCS: "1"
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: estoque
+      S3_REGIAO: us-east-1
+      S3_ACESSO: estoque
+      S3_SEGREDO: dev_minio_123
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
+  miniodata:

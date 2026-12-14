@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::fmt::Display;
 
 /// Opcoes do filtro de entidade, na ordem do combo ("" = todas).
-pub const ENTIDADES: [&str; 16] = [
+pub const ENTIDADES: [&str; 17] = [
     "",
     "empresa",
     "filial",
@@ -25,13 +25,14 @@ pub const ENTIDADES: [&str; 16] = [
     "config_qualidade",
     "produto_minimo",
     "nota",
+    "documento",
     "movimentacao",
     "transferencia",
     "auditoria",
 ];
 
 /// Acoes que a API registra (rotulos em `AuditoriaUi.rotulo-acao`).
-pub const ACOES: [&str; 15] = [
+pub const ACOES: [&str; 16] = [
     "criar",
     "atualizar",
     "excluir",
@@ -47,6 +48,7 @@ pub const ACOES: [&str; 15] = [
     "logout",
     "verificar",
     "situacao",
+    "baixar",
 ];
 
 /// Consulta em andamento: filtros aplicados (com o cursor da proxima pagina) e

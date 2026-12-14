@@ -237,6 +237,11 @@ msgctxt "AuditoriaUi"
 msgid "Mudança de situação"
 msgstr "Status change"
 
+#: crates/app/ui/telas/auditoria.slint:63
+msgctxt "AuditoriaUi"
+msgid "Download"
+msgstr "Download"
+
 #: crates/app/ui/telas/auditoria.slint:62
 msgctxt "AuditoriaUi"
 msgid "Todas"
@@ -2778,6 +2783,11 @@ msgstr "Minimum stock"
 msgctxt "AuditoriaUi"
 msgid "Nota"
 msgstr "Invoice"
+
+#: crates/app/ui/telas/auditoria.slint:78
+msgctxt "AuditoriaUi"
+msgid "Documento"
+msgstr "Document"
 
 #: crates/app/ui/telas/auditoria.slint:76
 msgctxt "AuditoriaUi"

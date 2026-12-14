@@ -1,6 +1,7 @@
 //! Estado compartilhado entre os handlers.
 use std::{sync::Arc, time::Duration};
 
+use object_store::{ObjectStore, memory::InMemory};
 use sqlx::PgPool;
 use tokio::sync::Semaphore;
 
@@ -15,6 +16,8 @@ pub struct Estado {
     pub limite_login: Arc<LimiteLogin>,
     /// Serve `/docs` e `/openapi.json` (env `API_DOCS=1`); desligado em `novo`.
     pub docs: bool,
+    /// Conteudo dos documentos (S3/MinIO no binario; `InMemory` em `novo`).
+    pub arquivos: Arc<dyn ObjectStore>,
 }
 
 impl Estado {
@@ -26,6 +29,7 @@ impl Estado {
             argon2: Arc::new(Semaphore::new(nucleos)),
             limite_login: Arc::new(LimiteLogin::novo(10, Duration::from_secs(60))),
             docs: false,
+            arquivos: Arc::new(InMemory::new()),
         }
     }
 }

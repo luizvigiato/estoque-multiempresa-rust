@@ -1,4 +1,5 @@
 use api::{app, auth::limite::LimiteLogin, config::Config, estado::Estado};
+use object_store::aws::AmazonS3Builder;
 use sqlx::postgres::PgPoolOptions;
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
@@ -16,6 +17,14 @@ async fn main() -> anyhow::Result<()> {
         .acquire_timeout(Duration::from_secs(5))
         .connect(&cfg.database_url)
         .await?;
+    let arquivos = AmazonS3Builder::new()
+        .with_endpoint(&cfg.s3.endpoint)
+        .with_allow_http(cfg.s3.endpoint.starts_with("http://"))
+        .with_bucket_name(&cfg.s3.bucket)
+        .with_region(&cfg.s3.regiao)
+        .with_access_key_id(&cfg.s3.acesso)
+        .with_secret_access_key(&cfg.s3.segredo)
+        .build()?;
     let listener = tokio::net::TcpListener::bind(&cfg.endereco).await?;
     tracing::info!(endereco = %cfg.endereco, "api no ar");
     let servico = app(Estado {
@@ -24,6 +33,7 @@ async fn main() -> anyhow::Result<()> {
             cfg.login_por_minuto,
             Duration::from_secs(60),
         )),
+        arquivos: Arc::new(arquivos),
         ..Estado::novo(pool)
     })
     .into_make_service_with_connect_info::<SocketAddr>();

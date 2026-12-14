@@ -36,7 +36,7 @@ Rust (edição 2024), axum, sqlx (consultas em runtime), PostgreSQL 18, argon2, 
 Requer Docker com Compose.
 
 ```sh
-docker compose up -d --build   # sobe o Postgres, aplica as migrations e inicia a API
+docker compose up -d --build   # sobe Postgres e MinIO, aplica as migrations e inicia a API
 
 # cria a primeira empresa e o administrador (a senha é pedida no terminal, mín. 10 caracteres)
 docker compose run --rm migrate estoque-cli criar-empresa \
@@ -47,6 +47,14 @@ docker compose run --rm migrate estoque-cli criar-empresa \
 TOKEN=$(curl -s -X POST localhost:8080/auth/login -H 'content-type: application/json' \
   -d '{"email":"ada@acme.com","senha":"SUA_SENHA"}' | jq -r .token)
 curl -s localhost:8080/auth/eu -H "authorization: Bearer $TOKEN"
+```
+
+Os documentos (certidões, contratos, XML/PDF de notas) ficam no MinIO do compose, compatível com S3, no bucket privado `estoque` criado pelo serviço `minio-init`; o console fica em <http://localhost:9001> (usuário `estoque`, senha `dev_minio_123`, só para desenvolvimento). A API lê `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGIAO`, `S3_ACESSO` e `S3_SEGREDO` (obrigatórias). Exemplo de envio e download:
+
+```sh
+curl -s localhost:8080/documentos -H "authorization: Bearer $TOKEN" \
+  -F entidade=parceiro -F entidade_id=ID_DO_PARCEIRO -F tipo=certidao -F arquivo=@certidao.pdf
+curl -s localhost:8080/documentos/ID_DO_DOCUMENTO/conteudo -H "authorization: Bearer $TOKEN" -o certidao.pdf
 ```
 
 Papéis do banco: `estoque_owner` é o dono (migrations e `estoque-cli`, via o serviço `migrate`); a API conecta como `estoque_api`, sujeita ao RLS. Nenhum dos dois é superusuário.
@@ -60,6 +68,7 @@ Para scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do pro
 - O compose publica Postgres e API só em `127.0.0.1`. Exponha a API por um proxy reverso (nginx, Caddy, Traefik) que termine o TLS; a API fala HTTP puro.
 - Deixe `API_DOCS` desligado: sem ele a API não serve `/docs` nem `/openapi.json`.
 - As senhas do `docker-compose.yml` e de `docker/postgres/init.sql` são para uso local; troque-as antes de qualquer implantação.
+- Documentos: use um bucket **privado** (sem acesso público nem listagem anônima), com credenciais exclusivas da API limitadas a esse bucket (ler, gravar, apagar), e troque-as periodicamente. Os downloads passam sempre pela API, que confere a permissão e audita cada um; nunca exponha o bucket diretamente. Não publique as portas 9000/9001 do MinIO.
 - Atrás do proxy, o IP gravado na auditoria (e usado no limite de tentativas de login) é o do proxy: a API ainda não lê `X-Forwarded-For`. Como todos os clientes passam a dividir um IP, limite o login no proxy e desligue o da API com `API_LOGIN_POR_MINUTO=0` (padrão: 10 por IP por minuto).
 
 ## Testes

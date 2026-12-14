@@ -1,4 +1,5 @@
 //! API HTTP do estoque.
+pub mod arquivos;
 pub mod auditoria;
 pub mod auth;
 pub mod config;
@@ -15,7 +16,7 @@ use axum::{
     Router,
     extract::DefaultBodyLimit,
     http::{HeaderValue, StatusCode, header},
-    routing::{get, post, put},
+    routing::{delete, get, post, put},
 };
 use dominio::erros::CodigoErro;
 use erro::ErroApi;
@@ -113,6 +114,19 @@ fn roteador() -> Router<Estado> {
         )
         .route("/notas/{id}", get(rotas::notas::obter))
         .route("/notas/{id}/estornar", post(rotas::notas::estornar))
+        .route(
+            "/documentos",
+            // Unico corpo grande da API: arquivo de ate 10 MB mais os campos.
+            post(rotas::documentos::criar)
+                .layer(DefaultBodyLimit::max(11 * 1024 * 1024))
+                .get(rotas::documentos::listar),
+        )
+        .route("/documentos/vencendo", get(rotas::documentos::vencendo))
+        .route("/documentos/{id}", delete(rotas::documentos::remover))
+        .route(
+            "/documentos/{id}/conteudo",
+            get(rotas::documentos::conteudo),
+        )
         .route("/estoque/saldos", get(rotas::estoque::saldos))
         .route("/estoque/lotes", get(rotas::estoque::lotes))
         .route("/estoque/series", get(rotas::estoque::series))
