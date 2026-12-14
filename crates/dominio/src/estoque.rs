@@ -364,3 +364,29 @@ mod testes {
         assert_eq!(v, serde_json::json!({}));
     }
 }
+
+/// Filtro de `GET /estoque/saldos`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct FiltroSaldos {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub busca: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub abaixo_minimo: Option<bool>,
+}
+
+/// Lado da filial ativa em `GET /transferencias`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Direcao {
+    Enviadas,
+    Recebidas,
+}
+
+/// Filtro de `GET /transferencias`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct FiltroTransferencias {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub situacao: Option<SituacaoTransferencia>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direcao: Option<Direcao>,
+}

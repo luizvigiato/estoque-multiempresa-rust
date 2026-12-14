@@ -140,6 +140,15 @@ pub struct FiltroProdutos {
     pub limite: Option<i64>,
 }
 
+/// Filtro de `GET /parceiros`; `papel` e `fornecedor` ou `cliente`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct FiltroParceiros {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub busca: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub papel: Option<String>,
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;

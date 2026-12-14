@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 14:31+0000\n"
+"POT-Creation-Date: 2026-12-14 15:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -29,106 +29,136 @@ msgstr ""
 
 #: crates/app/ui/app.slint:30
 msgctxt "Navegacao"
-msgid "Usuários"
+msgid "Produtos"
 msgstr ""
 
 #: crates/app/ui/app.slint:31
 msgctxt "Navegacao"
-msgid "Perfis"
+msgid "Parceiros"
 msgstr ""
 
 #: crates/app/ui/app.slint:32
 msgctxt "Navegacao"
-msgid "Auditoria"
+msgid "Estoque"
 msgstr ""
 
 #: crates/app/ui/app.slint:33
 msgctxt "Navegacao"
+msgid "Notas"
+msgstr ""
+
+#: crates/app/ui/app.slint:34
+msgctxt "Navegacao"
+msgid "Transferências"
+msgstr ""
+
+#: crates/app/ui/app.slint:35
+msgctxt "Navegacao"
+msgid "Usuários"
+msgstr ""
+
+#: crates/app/ui/app.slint:36
+msgctxt "Navegacao"
+msgid "Perfis"
+msgstr ""
+
+#: crates/app/ui/app.slint:37
+msgctxt "Navegacao"
+msgid "Auditoria"
+msgstr ""
+
+#: crates/app/ui/app.slint:38
+msgctxt "Navegacao"
 msgid "Sobre"
 msgstr ""
 
-#: crates/app/ui/app.slint:127
+#: crates/app/ui/app.slint:137
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:145 crates/app/ui/app.slint:226
+#: crates/app/ui/app.slint:155 crates/app/ui/app.slint:236
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/app.slint:198 crates/app/ui/app.slint:329
+#: crates/app/ui/app.slint:208 crates/app/ui/app.slint:339
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr ""
 
-#: crates/app/ui/app.slint:198 crates/app/ui/app.slint:329
+#: crates/app/ui/app.slint:208 crates/app/ui/app.slint:339
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr ""
 
-#: crates/app/ui/app.slint:243
+#: crates/app/ui/app.slint:253
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr ""
 
-#: crates/app/ui/app.slint:286
+#: crates/app/ui/app.slint:296
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:337 crates/app/ui/app.slint:463
-#: crates/app/ui/app.slint:337 crates/app/ui/app.slint:463
+#: crates/app/ui/app.slint:347 crates/app/ui/app.slint:482
+#: crates/app/ui/app.slint:347 crates/app/ui/app.slint:482
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:432
+#: crates/app/ui/app.slint:413
 msgctxt "AppWindow"
-msgid "Desativar usuário"
-msgstr ""
-
-#: crates/app/ui/app.slint:432
-msgctxt "AppWindow"
-msgid "Reativar usuário"
-msgstr ""
-
-#: crates/app/ui/app.slint:434
-msgctxt "AppWindow"
-msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
-msgstr ""
-
-#: crates/app/ui/app.slint:435
-msgctxt "AppWindow"
-msgid "{} poderá entrar novamente com a senha atual."
-msgstr ""
-
-#: crates/app/ui/app.slint:436
-msgctxt "AppWindow"
-msgid "Desativar"
-msgstr ""
-
-#: crates/app/ui/app.slint:436
-msgctxt "AppWindow"
-msgid "Reativar"
-msgstr ""
-
-#: crates/app/ui/app.slint:450
-msgctxt "AppWindow"
-msgid "Excluir perfil"
+msgid "Em construção"
 msgstr ""
 
 #: crates/app/ui/app.slint:451
 msgctxt "AppWindow"
+msgid "Desativar usuário"
+msgstr ""
+
+#: crates/app/ui/app.slint:451
+msgctxt "AppWindow"
+msgid "Reativar usuário"
+msgstr ""
+
+#: crates/app/ui/app.slint:453
+msgctxt "AppWindow"
+msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
+msgstr ""
+
+#: crates/app/ui/app.slint:454
+msgctxt "AppWindow"
+msgid "{} poderá entrar novamente com a senha atual."
+msgstr ""
+
+#: crates/app/ui/app.slint:455
+msgctxt "AppWindow"
+msgid "Desativar"
+msgstr ""
+
+#: crates/app/ui/app.slint:455
+msgctxt "AppWindow"
+msgid "Reativar"
+msgstr ""
+
+#: crates/app/ui/app.slint:469
+msgctxt "AppWindow"
+msgid "Excluir perfil"
+msgstr ""
+
+#: crates/app/ui/app.slint:470
+msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:452
+#: crates/app/ui/app.slint:471
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
-#: crates/app/ui/app.slint:464
+#: crates/app/ui/app.slint:483
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""

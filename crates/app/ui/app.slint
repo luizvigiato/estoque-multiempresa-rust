@@ -3,7 +3,7 @@ import { Tema, Mensagens } from "tema.slint";
 import { Icones } from "componentes/icones.slint";
 import { Aviso } from "componentes/aviso.slint";
 import { Botao, BotaoIcone, EstiloBotao } from "componentes/botao.slint";
-import { Marca } from "componentes/cartao.slint";
+import { Marca, Cartao } from "componentes/cartao.slint";
 import { Dialogo } from "componentes/dialogo.slint";
 import { TelaConfiguracao } from "telas/configuracao.slint";
 import { TelaLogin } from "telas/login.slint";
@@ -20,13 +20,18 @@ export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo
 export { UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
 export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
 
-export enum Tela { configuracao, login, inicio, empresa, filiais, usuarios, perfis, auditoria, sobre }
+export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, usuarios, perfis, auditoria, sobre }
 
 global Navegacao {
     pure public function rotulo(t: Tela) -> string {
         if t == Tela.inicio { return @tr("Início"); }
         if t == Tela.empresa { return @tr("Empresa"); }
         if t == Tela.filiais { return @tr("Filiais"); }
+        if t == Tela.produtos { return @tr("Produtos"); }
+        if t == Tela.parceiros { return @tr("Parceiros"); }
+        if t == Tela.estoque { return @tr("Estoque"); }
+        if t == Tela.notas { return @tr("Notas"); }
+        if t == Tela.transferencias { return @tr("Transferências"); }
         if t == Tela.usuarios { return @tr("Usuários"); }
         if t == Tela.perfis { return @tr("Perfis"); }
         if t == Tela.auditoria { return @tr("Auditoria"); }
@@ -38,6 +43,11 @@ global Navegacao {
         if t == Tela.inicio { return Icones.inicio; }
         if t == Tela.empresa { return Icones.empresa; }
         if t == Tela.filiais { return Icones.filiais; }
+        if t == Tela.produtos { return Icones.produtos; }
+        if t == Tela.parceiros { return Icones.parceiros; }
+        if t == Tela.estoque { return Icones.estoque; }
+        if t == Tela.notas { return Icones.notas; }
+        if t == Tela.transferencias { return Icones.transferencias; }
         if t == Tela.usuarios { return Icones.usuarios; }
         if t == Tela.perfis { return Icones.perfis; }
         if t == Tela.auditoria { return Icones.auditoria; }
@@ -394,6 +404,15 @@ export component AppWindow inherits Window {
                     largura-conteudo: root.width - root.largura-menu - 48px; // menu lateral e margens
                     carregando: root.carregando;
                     ocupado: root.ocupado;
+                }
+
+                // Telas das Tasks 8 a 11 substituem este marcador.
+                if tela-atual == Tela.produtos || tela-atual == Tela.parceiros || tela-atual == Tela.estoque || tela-atual == Tela.notas || tela-atual == Tela.transferencias: Cartao {
+                    vertical-stretch: 1;
+                    Text {
+                        text: @tr("Em construção");
+                        color: Tema.texto-suave;
+                    }
                 }
 
                 if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria: Rectangle { }

@@ -147,3 +147,104 @@ async fn sem_filial_nao_envia_header(pool: PgPool) {
     let c = logado(&c, "g@x.com").await.com_filial(None);
     assert!(c.empresa().await.is_ok());
 }
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn cliente_cria_produto_e_nota(pool: PgPool) {
+    use dominio::{
+        estoque::{FiltroNotas, FiltroSaldos, ItemNotaEntrada, NotaEntrada, TipoNota},
+        produtos::{
+            FiltroProdutos, MinimoEntrada, ParceiroEntrada, ProdutoEntrada, Rastreio, Unidade,
+        },
+    };
+    use rust_decimal_macros::dec;
+    let (emp, filial) = criar_empresa_teste(&pool, "11222333000181").await;
+    // Edicao de cadastros e global; ver e movimentar, por filial.
+    let u = criar_usuario_teste(
+        &pool,
+        emp,
+        "e@x.com",
+        SENHA,
+        &["produto.editar", "fornecedor.editar"],
+        None,
+    )
+    .await;
+    comum::adicionar_atribuicao(
+        &pool,
+        emp,
+        u,
+        &["produto.ver", "fornecedor.ver", "estoque.entrada"],
+        Some(filial),
+    )
+    .await;
+    let c = logado(&subir(pool).await, "e@x.com")
+        .await
+        .com_filial(Some(filial));
+    let produto = c
+        .criar_produto(&ProdutoEntrada {
+            codigo: "P1".into(),
+            ean: None,
+            descricao: "Parafuso".into(),
+            unidade: Unidade::Un,
+            ncm: None,
+            categoria: None,
+            fornecedor_principal_id: None,
+            rastreio: Rastreio::Nenhum,
+            ativo: true,
+        })
+        .await
+        .unwrap();
+    let parceiro = c
+        .criar_parceiro(&ParceiroEntrada {
+            documento: "11.222.333/0001-81".into(),
+            nome: "Fornecedor".into(),
+            fornecedor: true,
+            cliente: false,
+            endereco: json!({}),
+            contatos: json!({}),
+            ativo: true,
+        })
+        .await
+        .unwrap();
+    c.definir_minimo(
+        produto.id,
+        &MinimoEntrada {
+            quantidade: dec!(5),
+        },
+    )
+    .await
+    .unwrap();
+    let nota = c
+        .criar_nota(&NotaEntrada {
+            tipo: TipoNota::Entrada,
+            numero: "1".into(),
+            serie: "1".into(),
+            chave: None,
+            emissao: chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
+            parceiro_id: parceiro.id,
+            observacao: None,
+            itens: vec![ItemNotaEntrada {
+                produto_id: produto.id,
+                quantidade: dec!(10),
+                valor_unitario: dec!(2.5),
+                lote: None,
+                lote_id: None,
+                series: vec![],
+            }],
+        })
+        .await
+        .unwrap();
+    assert_eq!(nota.total, dec!(25));
+    assert_eq!(c.nota(nota.id).await.unwrap().itens.len(), 1);
+    assert_eq!(
+        c.notas(&FiltroNotas::default()).await.unwrap().itens.len(),
+        1
+    );
+    assert_eq!(
+        c.produtos(&FiltroProdutos::default()).await.unwrap().len(),
+        1
+    );
+    let saldos = c.saldos(&FiltroSaldos::default()).await.unwrap();
+    assert_eq!(saldos[0].quantidade, dec!(10));
+    assert!(c.em_transito().await.unwrap().is_empty());
+    assert_eq!(c.linha_do_tempo(produto.id, None).await.unwrap().len(), 1);
+}

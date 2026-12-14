@@ -4,7 +4,22 @@ use dominio::permissoes::Permissao;
 #[must_use]
 pub fn itens_menu(s: &Sessao) -> Vec<Tela> {
     let g = s.permissoes_globais();
-    let mut v = vec![Tela::Inicio, Tela::Empresa, Tela::Filiais];
+    // Estoque e cadastros dependem da filial ativa: globais + as da filial.
+    let e = s.permissoes();
+    let mut v = vec![Tela::Inicio];
+    if e.contains(&Permissao::ProdutoVer) {
+        v.extend([Tela::Produtos, Tela::Estoque]);
+    }
+    if e.contains(&Permissao::EstoqueEntrada) || e.contains(&Permissao::EstoqueSaida) {
+        v.push(Tela::Notas);
+    }
+    if e.contains(&Permissao::EstoqueTransferir) {
+        v.push(Tela::Transferencias);
+    }
+    if e.contains(&Permissao::FornecedorVer) {
+        v.push(Tela::Parceiros);
+    }
+    v.extend([Tela::Empresa, Tela::Filiais]);
     if g.contains(&Permissao::UsuarioGerenciar) {
         v.extend([Tela::Usuarios, Tela::Perfis]);
     }
@@ -70,6 +85,11 @@ mod testes {
             itens_menu(&s),
             [
                 Tela::Inicio,
+                Tela::Produtos,
+                Tela::Estoque,
+                Tela::Notas,
+                Tela::Transferencias,
+                Tela::Parceiros,
                 Tela::Empresa,
                 Tela::Filiais,
                 Tela::Usuarios,
@@ -82,13 +102,54 @@ mod testes {
     }
 
     #[test]
-    fn menu_estoquista() {
+    fn menu_estoquista_tem_estoque_notas_transferencias() {
+        let x = Uuid::new_v4();
+        let s = sessao(vec![atrib(Some(x), perfil("Estoquista"))], Some(x));
+        assert_eq!(
+            itens_menu(&s),
+            [
+                Tela::Inicio,
+                Tela::Produtos,
+                Tela::Estoque,
+                Tela::Notas,
+                Tela::Transferencias,
+                Tela::Parceiros,
+                Tela::Empresa,
+                Tela::Filiais,
+                Tela::Sobre
+            ]
+        );
+        assert!(!pode_editar_empresa(&s));
+    }
+
+    #[test]
+    fn menu_global_estoquista_sem_filial_ativa_tem_estoque() {
         let s = sessao(vec![atrib(None, perfil("Estoquista"))], None);
+        assert!(itens_menu(&s).contains(&Tela::Estoque));
+    }
+
+    #[test]
+    fn menu_sem_filial_ativa_nao_mostra_estoque() {
+        let x = Uuid::new_v4();
+        let s = sessao(vec![atrib(Some(x), perfil("Estoquista"))], None);
         assert_eq!(
             itens_menu(&s),
             [Tela::Inicio, Tela::Empresa, Tela::Filiais, Tela::Sobre]
         );
-        assert!(!pode_editar_empresa(&s));
+    }
+
+    #[test]
+    fn menu_so_com_nota_de_saida_ou_transferir() {
+        let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
+        let s = sessao(
+            vec![
+                atrib(Some(a), vec![Permissao::EstoqueSaida]),
+                atrib(Some(b), vec![Permissao::EstoqueTransferir]),
+            ],
+            Some(a),
+        );
+        let m = itens_menu(&s);
+        assert!(m.contains(&Tela::Notas) && !m.contains(&Tela::Transferencias));
     }
 
     #[test]

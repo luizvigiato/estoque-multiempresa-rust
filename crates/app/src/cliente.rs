@@ -7,6 +7,15 @@ use dominio::{
         FilialSaida, PerfilEntrada, PerfilSaida, UsuarioEntrada, UsuarioSaida,
     },
     erros::CodigoErro,
+    estoque::{
+        AjusteEntrada, EstornoEntrada, FiltroNotas, FiltroSaldos, FiltroTransferencias, LoteSaldo,
+        MovimentacaoSaida, NotaEntrada, NotaSaida, PaginaNotas, RecebimentoEntrada, SaldoSaida,
+        TransferenciaEntrada, TransferenciaSaida,
+    },
+    produtos::{
+        FiltroParceiros, FiltroProdutos, MinimoEntrada, ParceiroEntrada, ParceiroSaida,
+        ProdutoEntrada, ProdutoSaida,
+    },
 };
 use reqwest::{Method, RequestBuilder, Response};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -199,6 +208,123 @@ impl Cliente {
     }
     pub async fn verificar_auditoria(&self) -> R<ResultadoVerificacao> {
         self.json(self.req(Method::GET, "/auditoria/verificar"))
+            .await
+    }
+
+    pub async fn produtos(&self, f: &FiltroProdutos) -> R<Vec<ProdutoSaida>> {
+        self.json(self.req(Method::GET, "/produtos").query(f)).await
+    }
+    pub async fn criar_produto(&self, e: &ProdutoEntrada) -> R<ProdutoSaida> {
+        self.json(self.req(Method::POST, "/produtos").json(e)).await
+    }
+    pub async fn atualizar_produto(&self, id: Uuid, e: &ProdutoEntrada) -> R<ProdutoSaida> {
+        self.json(self.req(Method::PUT, &format!("/produtos/{id}")).json(e))
+            .await
+    }
+    /// Minimo do produto na filial ativa (204).
+    pub async fn definir_minimo(&self, id: Uuid, e: &MinimoEntrada) -> R<()> {
+        self.vazio(
+            self.req(Method::PUT, &format!("/produtos/{id}/minimo"))
+                .json(e),
+        )
+        .await
+    }
+    pub async fn parceiros(&self, f: &FiltroParceiros) -> R<Vec<ParceiroSaida>> {
+        self.json(self.req(Method::GET, "/parceiros").query(f))
+            .await
+    }
+    pub async fn criar_parceiro(&self, e: &ParceiroEntrada) -> R<ParceiroSaida> {
+        self.json(self.req(Method::POST, "/parceiros").json(e))
+            .await
+    }
+    pub async fn atualizar_parceiro(&self, id: Uuid, e: &ParceiroEntrada) -> R<ParceiroSaida> {
+        self.json(self.req(Method::PUT, &format!("/parceiros/{id}")).json(e))
+            .await
+    }
+    pub async fn notas(&self, f: &FiltroNotas) -> R<PaginaNotas> {
+        self.json(self.req(Method::GET, "/notas").query(f)).await
+    }
+    pub async fn nota(&self, id: Uuid) -> R<NotaSaida> {
+        self.json(self.req(Method::GET, &format!("/notas/{id}")))
+            .await
+    }
+    pub async fn criar_nota(&self, e: &NotaEntrada) -> R<NotaSaida> {
+        self.json(self.req(Method::POST, "/notas").json(e)).await
+    }
+    pub async fn estornar_nota(&self, id: Uuid, e: &EstornoEntrada) -> R<NotaSaida> {
+        self.json(
+            self.req(Method::POST, &format!("/notas/{id}/estornar"))
+                .json(e),
+        )
+        .await
+    }
+    pub async fn saldos(&self, f: &FiltroSaldos) -> R<Vec<SaldoSaida>> {
+        self.json(self.req(Method::GET, "/estoque/saldos").query(f))
+            .await
+    }
+    pub async fn lotes(&self, produto_id: Uuid) -> R<Vec<LoteSaldo>> {
+        self.json(
+            self.req(Method::GET, "/estoque/lotes")
+                .query(&[("produto_id", produto_id)]),
+        )
+        .await
+    }
+    /// Numeros de serie em estoque na filial ativa.
+    pub async fn series(&self, produto_id: Uuid) -> R<Vec<String>> {
+        self.json(
+            self.req(Method::GET, "/estoque/series")
+                .query(&[("produto_id", produto_id)]),
+        )
+        .await
+    }
+    pub async fn ajustar(&self, e: &AjusteEntrada) -> R<MovimentacaoSaida> {
+        self.json(self.req(Method::POST, "/estoque/ajustes").json(e))
+            .await
+    }
+    pub async fn linha_do_tempo(
+        &self,
+        produto_id: Uuid,
+        serie: Option<&str>,
+    ) -> R<Vec<MovimentacaoSaida>> {
+        let r = self.req(
+            Method::GET,
+            &format!("/produtos/{produto_id}/linha-do-tempo"),
+        );
+        self.json(match serie {
+            Some(s) => r.query(&[("serie", s)]),
+            None => r,
+        })
+        .await
+    }
+    pub async fn transferencias(&self, f: &FiltroTransferencias) -> R<Vec<TransferenciaSaida>> {
+        self.json(self.req(Method::GET, "/transferencias").query(f))
+            .await
+    }
+    pub async fn transferencia(&self, id: Uuid) -> R<TransferenciaSaida> {
+        self.json(self.req(Method::GET, &format!("/transferencias/{id}")))
+            .await
+    }
+    pub async fn criar_transferencia(&self, e: &TransferenciaEntrada) -> R<TransferenciaSaida> {
+        self.json(self.req(Method::POST, "/transferencias").json(e))
+            .await
+    }
+    pub async fn receber_transferencia(
+        &self,
+        id: Uuid,
+        e: &RecebimentoEntrada,
+    ) -> R<TransferenciaSaida> {
+        self.json(
+            self.req(Method::POST, &format!("/transferencias/{id}/receber"))
+                .json(e),
+        )
+        .await
+    }
+    pub async fn cancelar_transferencia(&self, id: Uuid) -> R<TransferenciaSaida> {
+        self.json(self.req(Method::POST, &format!("/transferencias/{id}/cancelar")))
+            .await
+    }
+    pub async fn em_transito(&self) -> R<Vec<TransferenciaSaida>> {
+        self.json(self.req(Method::GET, "/estoque/em-transito"))
             .await
     }
 }

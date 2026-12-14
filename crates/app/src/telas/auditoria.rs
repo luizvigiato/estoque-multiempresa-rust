@@ -1,8 +1,9 @@
 //! Tela Auditoria: consulta paginada (`GET /auditoria`, cursor `antes_de_id`), detalhe com a
 //! diferenca antes/depois por chave e verificacao da cadeia (`GET /auditoria/verificar`).
 use super::shell::{Shell, erro_campo, modelo};
+use crate::formato::data_de_texto;
 use crate::{AppWindow, AuditoriaUi, ErroCampo, LinhaAuditoria, LinhaDiferenca, TipoDiferenca};
-use chrono::{DateTime, Datelike, Local, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, Local, NaiveDate, NaiveTime, TimeDelta, TimeZone, Utc};
 use dominio::auditoria::{FiltroAuditoria, ItemAuditoria};
 use serde_json::{Map, Value};
 use slint::{ComponentHandle, Model, SharedString, VecModel};
@@ -48,12 +49,7 @@ pub fn data_para_intervalo_utc<Tz: TimeZone>(
     texto: &str,
     fuso: &Tz,
 ) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
-    let t = texto.trim();
-    let dia = NaiveDate::parse_from_str(t, "%d/%m/%Y")
-        .or_else(|_| NaiveDate::parse_from_str(t, "%Y-%m-%d"))
-        .ok()
-        // `%Y` aceita "26": ano de dois digitos seria o ano 26.
-        .filter(|d| (1900..=9999).contains(&d.year()))?;
+    let dia = data_de_texto(texto)?;
     // shortcut: meia-noite inexistente (inicio de horario de verao) vira 01:00; basta para filtro.
     let inicio = |d: NaiveDate| {
         let m = d.and_time(NaiveTime::MIN);

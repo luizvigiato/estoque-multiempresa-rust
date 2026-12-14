@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 21:06+0000\n"
+"POT-Creation-Date: 2026-12-14 15:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -29,105 +29,135 @@ msgstr "Branches"
 
 #: crates/app/ui/app.slint:30
 msgctxt "Navegacao"
+msgid "Produtos"
+msgstr "Products"
+
+#: crates/app/ui/app.slint:31
+msgctxt "Navegacao"
+msgid "Parceiros"
+msgstr "Partners"
+
+#: crates/app/ui/app.slint:32
+msgctxt "Navegacao"
+msgid "Estoque"
+msgstr "Inventory"
+
+#: crates/app/ui/app.slint:33
+msgctxt "Navegacao"
+msgid "Notas"
+msgstr "Invoices"
+
+#: crates/app/ui/app.slint:34
+msgctxt "Navegacao"
+msgid "Transferências"
+msgstr "Transfers"
+
+#: crates/app/ui/app.slint:35
+msgctxt "Navegacao"
 msgid "Usuários"
 msgstr "Users"
 
-#: crates/app/ui/app.slint:31
+#: crates/app/ui/app.slint:36
 msgctxt "Navegacao"
 msgid "Perfis"
 msgstr "Roles"
 
-#: crates/app/ui/app.slint:32
+#: crates/app/ui/app.slint:37
 msgctxt "Navegacao"
 msgid "Auditoria"
 msgstr "Audit"
 
-#: crates/app/ui/app.slint:33
+#: crates/app/ui/app.slint:38
 msgctxt "Navegacao"
 msgid "Sobre"
 msgstr "About"
 
-#: crates/app/ui/app.slint:126
+#: crates/app/ui/app.slint:137
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr "All branches"
 
-#: crates/app/ui/app.slint:144 crates/app/ui/app.slint:225
+#: crates/app/ui/app.slint:155 crates/app/ui/app.slint:236
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr "Inventory"
 
-#: crates/app/ui/app.slint:197 crates/app/ui/app.slint:328
+#: crates/app/ui/app.slint:208 crates/app/ui/app.slint:339
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr "Use light theme"
 
-#: crates/app/ui/app.slint:197 crates/app/ui/app.slint:328
+#: crates/app/ui/app.slint:208 crates/app/ui/app.slint:339
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr "Use dark theme"
 
-#: crates/app/ui/app.slint:242
+#: crates/app/ui/app.slint:253
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr "Version {}"
 
-#: crates/app/ui/app.slint:285
+#: crates/app/ui/app.slint:296
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr "Active branch"
 
-#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:462
+#: crates/app/ui/app.slint:347 crates/app/ui/app.slint:482
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr "Sign out"
 
-#: crates/app/ui/app.slint:431
+#: crates/app/ui/app.slint:413
+msgctxt "AppWindow"
+msgid "Em construção"
+msgstr "Under construction"
+
+#: crates/app/ui/app.slint:451
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr "Deactivate user"
 
-#: crates/app/ui/app.slint:431
+#: crates/app/ui/app.slint:451
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr "Reactivate user"
 
-#: crates/app/ui/app.slint:433
+#: crates/app/ui/app.slint:453
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr "{} will no longer be able to sign in and open sessions will be ended."
 
-#: crates/app/ui/app.slint:434
+#: crates/app/ui/app.slint:454
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr "{} will be able to sign in again with the current password."
 
-#: crates/app/ui/app.slint:435
+#: crates/app/ui/app.slint:455
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr "Deactivate"
 
-#: crates/app/ui/app.slint:435
+#: crates/app/ui/app.slint:455
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr "Reactivate"
 
-#: crates/app/ui/app.slint:449
+#: crates/app/ui/app.slint:469
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr "Delete role"
 
-#: crates/app/ui/app.slint:450
+#: crates/app/ui/app.slint:470
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr "Delete the role “{}”? This cannot be undone."
 
-#: crates/app/ui/app.slint:451
+#: crates/app/ui/app.slint:471
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr "Delete"
 
-#: crates/app/ui/app.slint:463
+#: crates/app/ui/app.slint:483
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr "Do you want to end your session?"
@@ -259,7 +289,9 @@ msgstr "Every record matches the hash chain."
 
 #: crates/app/ui/telas/auditoria.slint:123
 msgctxt "CartaoVerificacao"
-msgid "A cadeia de hashes não confere a partir deste registro; os anteriores estão íntegros."
+msgid ""
+"A cadeia de hashes não confere a partir deste registro; os anteriores estão "
+"íntegros."
 msgstr "The hash chain breaks at this record; earlier records are intact."
 
 #: crates/app/ui/telas/auditoria.slint:134
@@ -858,7 +890,8 @@ msgstr "Version {}"
 
 #: crates/app/ui/telas/sobre.slint:37
 msgctxt "TelaSobre"
-msgid "Controle de estoque multiempresa e multifilial, com trilha de auditoria."
+msgid ""
+"Controle de estoque multiempresa e multifilial, com trilha de auditoria."
 msgstr "Multi-company, multi-branch inventory control with an audit trail."
 
 #: crates/app/ui/telas/sobre.slint:43
@@ -984,12 +1017,16 @@ msgstr "Inactive branch: {}"
 
 #: crates/app/ui/telas/usuarios.slint:270
 msgctxt "EditorAtribuicoes"
-msgid "Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial."
-msgstr "No assignments: the user can sign in but cannot access any branch data."
+msgid ""
+"Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial."
+msgstr ""
+"No assignments: the user can sign in but cannot access any branch data."
 
 #: crates/app/ui/telas/usuarios.slint:281
 msgctxt "EditorAtribuicoes"
-msgid "Mantenha uma atribuição em “Todas as filiais” com gestão de usuários para você."
+msgid ""
+"Mantenha uma atribuição em “Todas as filiais” com gestão de usuários para "
+"você."
 msgstr "Keep an “All branches” assignment with user management for yourself."
 
 #: crates/app/ui/telas/usuarios.slint:282
@@ -1017,27 +1054,27 @@ msgctxt "DialogoUsuario"
 msgid "Salvar"
 msgstr "Save"
 
-#: crates/app/ui/telas/usuarios.slint:308
+#: crates/app/ui/telas/usuarios.slint:309
 msgctxt "DialogoUsuario"
 msgid "Nome"
 msgstr "Name"
 
-#: crates/app/ui/telas/usuarios.slint:317
+#: crates/app/ui/telas/usuarios.slint:318
 msgctxt "DialogoUsuario"
 msgid "CPF"
 msgstr "CPF"
 
-#: crates/app/ui/telas/usuarios.slint:331
+#: crates/app/ui/telas/usuarios.slint:332
 msgctxt "DialogoUsuario"
 msgid "E-mail"
 msgstr "Email"
 
-#: crates/app/ui/telas/usuarios.slint:342
+#: crates/app/ui/telas/usuarios.slint:343
 msgctxt "DialogoUsuario"
 msgid "Senha inicial"
 msgstr "Initial password"
 
-#: crates/app/ui/telas/usuarios.slint:350
+#: crates/app/ui/telas/usuarios.slint:351
 msgctxt "DialogoUsuario"
 msgid "{} de no mínimo 10 caracteres"
 msgstr "{} of at least 10 characters"
@@ -1079,14 +1116,6 @@ msgstr "Operation not allowed."
 
 #: crates/app/ui/tema.slint:27
 msgctxt "Mensagens"
-msgid "Saldo insuficiente para esta saída."
-msgstr "Insufficient stock for this withdrawal."
-
-msgctxt "Mensagens"
-msgid "Selecione uma filial para esta operação."
-msgstr "Select a branch for this operation."
-
-msgctxt "Mensagens"
 msgid "Já existe um registro com estes dados."
 msgstr "A record with this data already exists."
 
@@ -1102,85 +1131,105 @@ msgstr "Internal server error. Please try again."
 
 #: crates/app/ui/tema.slint:30
 msgctxt "Mensagens"
+msgid "Saldo insuficiente para esta saída."
+msgstr "Insufficient stock for this withdrawal."
+
+#: crates/app/ui/tema.slint:31
+msgctxt "Mensagens"
+msgid "Selecione uma filial para esta operação."
+msgstr "Select a branch for this operation."
+
+#: crates/app/ui/tema.slint:32
+msgctxt "Mensagens"
 msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
 msgstr "Could not connect to the server. Check the address and network."
 
-#: crates/app/ui/tema.slint:31
+#: crates/app/ui/tema.slint:33
 msgctxt "Mensagens"
 msgid "Ocorreu um erro inesperado."
 msgstr "An unexpected error occurred."
 
-#: crates/app/ui/tema.slint:32
+#: crates/app/ui/tema.slint:34
 msgctxt "Mensagens"
 msgid "Endereço inválido. Use http:// ou https://."
 msgstr "Invalid address. Use http:// or https://."
 
-#: crates/app/ui/tema.slint:33
+#: crates/app/ui/tema.slint:35
 msgctxt "Mensagens"
-msgid "Este perfil está atribuído a usuários e não pode ser excluído. Remova as atribuições antes."
-msgstr "This role is assigned to users and cannot be deleted. Remove the assignments first."
+msgid ""
+"Este perfil está atribuído a usuários e não pode ser excluído. Remova as "
+"atribuições antes."
+msgstr ""
+"This role is assigned to users and cannot be deleted. Remove the assignments "
+"first."
 
-#: crates/app/ui/tema.slint:34
+#: crates/app/ui/tema.slint:36
 msgctxt "Mensagens"
 msgid "Não foi possível salvar a configuração."
 msgstr "Could not save the configuration."
 
-#: crates/app/ui/tema.slint:35
+#: crates/app/ui/tema.slint:37
 msgctxt "Mensagens"
 msgid "Erro inesperado."
 msgstr "Unexpected error."
 
-#: crates/app/ui/tema.slint:40
+#: crates/app/ui/tema.slint:42
 msgctxt "Mensagens"
 msgid "Conexão com o servidor estabelecida."
 msgstr "Connected to the server."
 
-#: crates/app/ui/tema.slint:41
+#: crates/app/ui/tema.slint:43
 msgctxt "Mensagens"
 msgid "Configuração salva."
 msgstr "Configuration saved."
 
-#: crates/app/ui/tema.slint:42
+#: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
 msgid "Alterações salvas."
 msgstr "Changes saved."
 
-#: crates/app/ui/tema.slint:43
+#: crates/app/ui/tema.slint:45
 msgctxt "Mensagens"
 msgid "Registro excluído."
 msgstr "Record deleted."
 
-#: crates/app/ui/tema.slint:44
+#: crates/app/ui/tema.slint:46
 msgctxt "Mensagens"
-msgid "Alterações salvas. A filial ativa deixou de estar disponível; o seletor mudou de filial."
-msgstr "Changes saved. The active branch is no longer available; the selector switched branches."
+msgid ""
+"Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
+"mudou de filial."
+msgstr ""
+"Changes saved. The active branch is no longer available; the selector "
+"switched branches."
 
-#: crates/app/ui/tema.slint:54
+#: crates/app/ui/tema.slint:56
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr "Invalid value."
 
-#: crates/app/ui/tema.slint:55
+#: crates/app/ui/tema.slint:57
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr "Already in use."
 
-#: crates/app/ui/tema.slint:56
+#: crates/app/ui/tema.slint:58
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr "Use at least 10 characters."
 
-#: crates/app/ui/tema.slint:57
+#: crates/app/ui/tema.slint:59
 msgctxt "Mensagens"
-msgid "Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
-msgstr "An assignment points to an inactive branch; choose another or remove the row."
+msgid ""
+"Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
+msgstr ""
+"An assignment points to an inactive branch; choose another or remove the row."
 
-#: crates/app/ui/tema.slint:58
+#: crates/app/ui/tema.slint:60
 msgctxt "Mensagens"
 msgid "Data inválida."
 msgstr "Invalid date."
 
-#: crates/app/ui/tema.slint:59
+#: crates/app/ui/tema.slint:61
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr "Before the start date."

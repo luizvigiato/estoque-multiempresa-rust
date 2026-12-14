@@ -303,6 +303,8 @@ dependencies = [
  "dominio",
  "i-slint-backend-testing",
  "reqwest",
+ "rust_decimal",
+ "rust_decimal_macros",
  "rustls",
  "serde",
  "serde_json",
