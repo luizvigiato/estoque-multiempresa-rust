@@ -118,9 +118,10 @@ impl Default for ConfigQualidade {
         Self {
             peso_automatico: 60,
             janela_meses: 12,
-            limite_a: Decimal::from(80),
-            limite_b: Decimal::from(60),
-            limite_alerta: Decimal::from(50),
+            // 2 casas, como o numeric(5,2) devolve um valor gravado.
+            limite_a: Decimal::new(8000, 2),
+            limite_b: Decimal::new(6000, 2),
+            limite_alerta: Decimal::new(5000, 2),
         }
     }
 }
@@ -129,9 +130,11 @@ impl ConfigQualidade {
     /// Devolve o nome do primeiro campo invalido.
     ///
     /// # Errors
-    /// Campo fora da faixa ou `limite_a <= limite_b`.
+    /// Campo fora da faixa, limite com mais de 2 casas ou `limite_a <= limite_b`.
     pub fn validar(&self) -> Result<(), &'static str> {
-        let faixa = |d: Decimal| (Decimal::ZERO..=Decimal::from(100)).contains(&d);
+        // Mais de 2 casas seria arredondado no numeric(5,2) do banco.
+        let faixa =
+            |d: Decimal| (Decimal::ZERO..=Decimal::from(100)).contains(&d) && d.scale() <= 2;
         if self.peso_automatico > 100 {
             return Err("peso_automatico");
         }
@@ -379,6 +382,31 @@ mod testes {
             ..base()
         };
         assert_eq!(c.validar(), Err("janela_meses"));
+        // Mais de 2 casas arredondaria no numeric(5,2) e poderia furar limite_a > limite_b.
+        let c = ConfigQualidade {
+            limite_a: dec!(60.004),
+            limite_b: dec!(60.001),
+            ..base()
+        };
+        assert_eq!(c.validar(), Err("limite_a"));
+        let c = ConfigQualidade {
+            limite_b: dec!(60.001),
+            ..base()
+        };
+        assert_eq!(c.validar(), Err("limite_b"));
+        let c = ConfigQualidade {
+            limite_alerta: dec!(50.125),
+            ..base()
+        };
+        assert_eq!(c.validar(), Err("limite_alerta"));
+    }
+
+    #[test]
+    fn config_padrao_com_duas_casas() {
+        let c = ConfigQualidade::default();
+        assert_eq!(serde_json::to_value(&c).unwrap()["limite_a"], "80.00");
+        assert_eq!(c.limite_b.to_string(), "60.00");
+        assert_eq!(c.limite_alerta.to_string(), "50.00");
     }
 
     #[test]

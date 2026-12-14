@@ -8,9 +8,11 @@
 //!
 //! Janela: datas do banco (`current_date`, `data_recebida` e `criado_em::date`, todas no
 //! fuso da sessao). Para uma janela de N meses que termina no dia `fim` (inclusive), conta
-//! `[fim + 1 dia - N meses, fim]`, isto e, `(fim - N meses, fim]` contado em dias. Na
-//! qualidade atual `fim` e hoje; no historico, o ultimo dia de cada mes, e a janela de um
-//! mes M cobre exatamente os N meses de calendario que terminam em M.
+//! `[fim + 1 dia - N meses, fim]` (`- N meses` com o ajuste de fim de mes do calendario).
+//! Na qualidade atual `fim` e hoje; no historico, o ultimo dia de cada mes, e a janela de
+//! um mes M cobre exatamente os N meses de calendario que terminam em M. Por isso o mes
+//! atual do historico (janela ate o fim do mes) pode diferir de `/qualidade` (janela ate
+//! hoje): o inicio das duas janelas e diferente.
 use axum::{extract::State, http::StatusCode};
 use chrono::{Datelike, Days, Months, NaiveDate};
 use dominio::{
@@ -292,6 +294,9 @@ pub async fn avaliacoes(
     Ok(axum::Json(linhas.into_iter().map(avaliacao).collect()))
 }
 
+/// Teto do comentario da avaliacao, em caracteres.
+const MAX_COMENTARIO: usize = 1000;
+
 /// Registra avaliacao manual (preco, atendimento e documentacao de 1 a 5). So-insercao.
 #[utoipa::path(post, path = "/parceiros/{id}/avaliacoes", security(("bearer" = [])),
     params(("id" = Uuid, Path, description = "Id do fornecedor")),
@@ -299,7 +304,7 @@ pub async fn avaliacoes(
     (status = 201, body = AvaliacaoSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 404, description = "NAO_ENCONTRADO (inclusive parceiro que nao e fornecedor)"),
-    (status = 422, description = "DADOS_INVALIDOS (campo preco, atendimento ou documentacao: 1-5)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo preco, atendimento ou documentacao: 1-5; comentario: mais de 1000 caracteres)"),
 ))]
 pub async fn avaliar(
     State(estado): State<Estado>,
@@ -318,6 +323,13 @@ pub async fn avaliar(
             return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, campo));
         }
     }
+    let comentario = opcional(e.comentario.as_deref());
+    if comentario
+        .as_ref()
+        .is_some_and(|c| c.chars().count() > MAX_COMENTARIO)
+    {
+        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "comentario"));
+    }
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     exigir_fornecedor(&mut tx, id).await?;
     let l: LinhaAvaliacao = sqlx::query_as(&format!(
@@ -333,11 +345,13 @@ pub async fn avaliar(
     .bind(i16::from(e.atendimento))
     .bind(i16::from(e.documentacao))
     .bind(nota_avaliacao(&e))
-    .bind(opcional(e.comentario.as_deref()))
+    .bind(comentario)
     .bind(auth.ctx.usuario_id)
     .fetch_one(&mut *tx)
     .await?;
     let depois = avaliacao(l);
+    let mut auditado = json!(depois);
+    auditado["parceiro_id"] = json!(id);
     auditoria::registrar(
         &mut tx,
         &auth.ctx,
@@ -346,7 +360,7 @@ pub async fn avaliar(
             entidade: "avaliacao_fornecedor",
             entidade_id: depois.id.to_string(),
             antes: None,
-            depois: Some(json!(depois)),
+            depois: Some(auditado),
             filial_id: None,
             ip: ip_de(&ip),
         },

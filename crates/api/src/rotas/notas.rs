@@ -430,6 +430,9 @@ async fn parceiro_da_nota(
     }
 }
 
+/// Teto da observacao da conferencia, em caracteres.
+const MAX_TEXTO_CONFERENCIA: usize = 1000;
+
 /// Valida e grava a conferencia da nota de entrada. Sem data prevista, vale a emissao
 /// mais o prazo de entrega do fornecedor (ou a propria emissao, sem prazo).
 async fn gravar_conferencia(
@@ -444,6 +447,16 @@ async fn gravar_conferencia(
     let invalido = |campo: &str| ErroApi::com_campo(CodigoErro::DadosInvalidos, campo);
     if c.data_recebida < emissao || c.data_recebida > hoje {
         return Err(invalido("conferencia.data_recebida"));
+    }
+    if c.data_prevista.is_some_and(|p| p < emissao) {
+        return Err(invalido("conferencia.data_prevista"));
+    }
+    let observacao = opcional(c.observacao.as_deref());
+    if observacao
+        .as_ref()
+        .is_some_and(|o| o.chars().count() > MAX_TEXTO_CONFERENCIA)
+    {
+        return Err(invalido("conferencia.observacao"));
     }
     let prevista = match c.data_prevista {
         Some(p) => p,
@@ -464,7 +477,7 @@ async fn gravar_conferencia(
     .bind(c.data_recebida)
     .bind(c.quantidade_conforme)
     .bind(c.sem_avaria)
-    .bind(opcional(c.observacao.as_deref()))
+    .bind(observacao)
     .bind(nota_conferencia(
         c.quantidade_conforme,
         c.sem_avaria,
@@ -484,7 +497,8 @@ async fn gravar_conferencia(
     (status = 422, description = "FILIAL_OBRIGATORIA; ESTOQUE_SALDO_INSUFICIENTE (campo itens[i].quantidade); \
         FORNECEDOR_INDISPONIVEL (campo parceiro_id: entrada de fornecedor fora de ativo); \
         DADOS_INVALIDOS (campo conferencia: obrigatoria na entrada, proibida na saida; \
-        conferencia.data_recebida: fora de [emissao, hoje]; numero, serie, chave, parceiro_id, itens, itens[i].produto_id, \
+        conferencia.data_recebida: fora de [emissao, hoje]; conferencia.data_prevista: antes da emissao; \
+        conferencia.observacao: mais de 1000 caracteres; numero, serie, chave, parceiro_id, itens, itens[i].produto_id, \
         itens[i].quantidade, itens[i].valor_unitario, itens[i].lote, itens[i].lote_id ou itens[i].series)"),
 ))]
 pub async fn criar(

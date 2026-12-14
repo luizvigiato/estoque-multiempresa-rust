@@ -167,7 +167,7 @@ pub async fn obter_qualidade(
 #[utoipa::path(put, path = "/empresa/qualidade", security(("bearer" = [])), request_body = ConfigQualidade, responses(
     (status = 200, body = ConfigQualidade),
     (status = 403, description = "PERMISSAO_NEGADA"),
-    (status = 422, description = "DADOS_INVALIDOS (campo peso_automatico: 0-100, janela_meses: 1-36, limite_a: 0-100 e acima de limite_b, limite_b ou limite_alerta: 0-100)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo peso_automatico: 0-100, janela_meses: 1-36, limite_a: 0-100 e acima de limite_b, limite_b ou limite_alerta: 0-100; limites com ate 2 casas)"),
 ))]
 pub async fn atualizar_qualidade(
     State(estado): State<Estado>,

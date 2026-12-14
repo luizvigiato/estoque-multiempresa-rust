@@ -192,6 +192,17 @@ async fn conferencia_obrigatoria_na_entrada(pool: PgPool) {
         assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
         assert_eq!(v["campo"], "conferencia.data_recebida");
     }
+    // Observacao longa e prevista antes da emissao.
+    let mut c = conf(a.hoje, true, true);
+    c["observacao"] = json!("x".repeat(1001));
+    let (s, v) = a.nota("entrada", f, emissao, Some(c)).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(v["campo"], "conferencia.observacao");
+    let mut c = conf(a.hoje, true, true);
+    c["data_prevista"] = json!(emissao - Days::new(1));
+    let (s, v) = a.nota("entrada", f, emissao, Some(c)).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(v["campo"], "conferencia.data_prevista");
     assert_eq!(auditados(&pool, "criar", Some("nota")).await, 0);
     // Emissao no passado, recebida hoje, sem prazo: prevista = emissao, atrasada.
     let (s, v) = a
@@ -447,6 +458,7 @@ async fn config_valida_e_auditada(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["peso_automatico"], 60);
     assert_eq!(v["janela_meses"], 12);
+    assert_eq!(v["limite_a"], "80.00");
     let nova = json!({"peso_automatico": 70, "janela_meses": 6, "limite_a": "85",
         "limite_b": "65", "limite_alerta": "40"});
     let (s, _) = a
@@ -472,6 +484,15 @@ async fn config_valida_e_auditada(pool: PgPool) {
         .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
     assert_eq!(v["campo"], "janela_meses");
+    // Tres casas: o banco arredondaria para 60.00 e 60.00 (CHECK limite_a > limite_b).
+    let mut invalida = nova.clone();
+    invalida["limite_a"] = json!("60.004");
+    invalida["limite_b"] = json!("60.001");
+    let (s, v) = a
+        .req(Method::PUT, "/empresa/qualidade", Some(invalida))
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(v["campo"], "limite_a");
     assert_eq!(
         auditados(&pool, "atualizar", Some("config_qualidade")).await,
         0
@@ -525,6 +546,16 @@ async fn avaliacao_auditada(pool: PgPool) {
         )
         .await;
     assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, v) = a
+        .req(
+            Method::POST,
+            &format!("/parceiros/{f}/avaliacoes"),
+            Some(json!({"preco": 3, "atendimento": 3, "documentacao": 3,
+                "comentario": "x".repeat(1001)})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(v["campo"], "comentario");
     let (s, primeira) = a.avaliar(f, 3, 4, 5).await;
     assert_eq!(s, StatusCode::CREATED, "{primeira}");
     assert_eq!(primeira["nota"], "75.00");
@@ -553,6 +584,8 @@ async fn avaliacao_auditada(pool: PgPool) {
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert_eq!(depois, primeira);
+    let mut esperado = primeira.clone();
+    esperado["parceiro_id"] = json!(f);
+    assert_eq!(depois, esperado);
     assert_eq!(entidade_id, primeira["id"].as_str().unwrap());
 }
