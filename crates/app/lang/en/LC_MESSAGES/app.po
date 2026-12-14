@@ -3069,3 +3069,331 @@ msgstr "This supplier's status changed in the meantime. Go back to the list and 
 msgctxt "Mensagens"
 msgid "Use no máximo 500 caracteres."
 msgstr "Use at most 500 characters."
+
+msgctxt "TelaEmpresa"
+msgid "Qualidade de fornecedores"
+msgstr "Supplier quality"
+
+msgctxt "TelaEmpresa"
+msgid "Peso automático (%)"
+msgstr "Automatic weight (%)"
+
+msgctxt "TelaEmpresa"
+msgid "0 a 100"
+msgstr "0 to 100"
+
+msgctxt "TelaEmpresa"
+msgid "Janela (meses)"
+msgstr "Window (months)"
+
+msgctxt "TelaEmpresa"
+msgid "1 a 36"
+msgstr "1 to 36"
+
+msgctxt "TelaEmpresa"
+msgid "Classe A a partir de"
+msgstr "Class A from"
+
+msgctxt "TelaEmpresa"
+msgid "0 a 100, acima do limite B"
+msgstr "0 to 100, above the B threshold"
+
+msgctxt "TelaEmpresa"
+msgid "Classe B a partir de"
+msgstr "Class B from"
+
+msgctxt "TelaEmpresa"
+msgid "0 a 100; abaixo é C"
+msgstr "0 to 100; below is C"
+
+msgctxt "TelaEmpresa"
+msgid "Alerta abaixo de"
+msgstr "Alert below"
+
+msgctxt "TelaEmpresa"
+msgid "Salvar qualidade"
+msgstr "Save quality"
+
+msgctxt "TelaEmpresa"
+msgid "A nota final combina a automática (conferências) e a manual (avaliações) na janela de meses. Abaixo do alerta, sugerimos avaliar o bloqueio do fornecedor."
+msgstr "The final score combines the automatic score (receipt checks) and the manual score (reviews) over the window of months. Below the alert, we suggest considering blocking the supplier."
+
+msgctxt "TelaEmpresa"
+msgid "Limites com até 2 casas decimais. Vale na hora para todas as notas e o histórico."
+msgstr "Thresholds with up to 2 decimal places. Takes effect immediately for all scores and the history."
+
+msgctxt "SecaoConferencia"
+msgid "Conferência do recebimento"
+msgstr "Receipt check"
+
+msgctxt "SecaoConferencia"
+msgid "Entrega prevista"
+msgstr "Expected delivery"
+
+msgctxt "SecaoConferencia"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+msgctxt "SecaoConferencia"
+msgid "Recebida em"
+msgstr "Received on"
+
+msgctxt "SecaoConferencia"
+msgid "Observação (opcional)"
+msgstr "Note (optional)"
+
+msgctxt "SecaoConferencia"
+msgid "Ex.: duas caixas amassadas"
+msgstr "E.g.: two dented boxes"
+
+msgctxt "SecaoConferencia"
+msgid "Quantidade conforme"
+msgstr "Quantity matches"
+
+msgctxt "SecaoConferencia"
+msgid "Sem avaria"
+msgstr "No damage"
+
+msgctxt "SecaoConferencia"
+msgid "A data prevista vem do prazo de entrega do fornecedor. Entregue até ela, a nota conta como no prazo."
+msgstr "The expected date comes from the supplier's delivery lead time. Delivered by then, the note counts as on time."
+
+msgctxt "DialogoNota"
+msgid "Entrega prevista"
+msgstr "Expected delivery"
+
+msgctxt "DialogoNota"
+msgid "Recebida em"
+msgstr "Received on"
+
+msgctxt "DialogoNota"
+msgid "No prazo"
+msgstr "On time"
+
+msgctxt "DialogoNota"
+msgid "Atrasada"
+msgstr "Late"
+
+msgctxt "DialogoNota"
+msgid "Quantidade conforme"
+msgstr "Quantity matches"
+
+msgctxt "DialogoNota"
+msgid "Quantidade divergente"
+msgstr "Quantity mismatch"
+
+msgctxt "DialogoNota"
+msgid "Sem avaria"
+msgstr "No damage"
+
+msgctxt "DialogoNota"
+msgid "Com avaria"
+msgstr "Damaged"
+
+msgctxt "DialogoNota"
+msgid "Nota da conferência"
+msgstr "Check score"
+
+msgctxt "ParceirosUi"
+msgid "jan"
+msgstr "Jan"
+
+msgctxt "ParceirosUi"
+msgid "fev"
+msgstr "Feb"
+
+msgctxt "ParceirosUi"
+msgid "mar"
+msgstr "Mar"
+
+msgctxt "ParceirosUi"
+msgid "abr"
+msgstr "Apr"
+
+msgctxt "ParceirosUi"
+msgid "mai"
+msgstr "May"
+
+msgctxt "ParceirosUi"
+msgid "jun"
+msgstr "Jun"
+
+msgctxt "ParceirosUi"
+msgid "jul"
+msgstr "Jul"
+
+msgctxt "ParceirosUi"
+msgid "ago"
+msgstr "Aug"
+
+msgctxt "ParceirosUi"
+msgid "set"
+msgstr "Sep"
+
+msgctxt "ParceirosUi"
+msgid "out"
+msgstr "Oct"
+
+msgctxt "ParceirosUi"
+msgid "nov"
+msgstr "Nov"
+
+msgctxt "ParceirosUi"
+msgid "dez"
+msgstr "Dec"
+
+msgctxt "SecaoNota"
+msgid "Nota de qualidade"
+msgstr "Quality score"
+
+msgctxt "SecaoNota"
+msgid "Nota final"
+msgstr "Final score"
+
+msgctxt "SecaoNota"
+msgid "Sem dados"
+msgstr "No data"
+
+msgctxt "SecaoNota"
+msgid "Nota automática"
+msgstr "Automatic score"
+
+msgctxt "SecaoNota"
+msgid "Nota manual"
+msgstr "Manual score"
+
+msgctxt "SecaoNota"
+msgid "Sugerimos avaliar o bloqueio"
+msgstr "We suggest considering a block"
+
+msgctxt "SecaoNota"
+msgid "Sem conferências nem avaliações na janela: o fornecedor ainda não tem nota nem classe."
+msgstr "No receipt checks or reviews in the window: the supplier has no score or class yet."
+
+msgctxt "SecaoNota"
+msgid "A nota está abaixo do limite de alerta da empresa. Bloquear fica na aba Situação."
+msgstr "The score is below the company's alert threshold. Blocking is on the Status tab."
+
+msgctxt "GraficoHistorico"
+msgid "{} {}: sem nota"
+msgstr "{} {}: no score"
+
+msgctxt "GraficoHistorico"
+msgid "{} {}: {}"
+msgstr "{} {}: {}"
+
+msgctxt "ItemAvaliacao"
+msgid "Preço {} · Atendimento {} · Documentação {}"
+msgstr "Price {} · Service {} · Paperwork {}"
+
+msgctxt "ItemAvaliacao"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "DetalheParceiro"
+msgid "Qualidade"
+msgstr "Quality"
+
+msgctxt "DetalheParceiro"
+msgid "Últimos 12 meses"
+msgstr "Last 12 months"
+
+msgctxt "DetalheParceiro"
+msgid "Cada barra é a nota final da janela que termina no último dia do mês. A do mês atual já conta até o fim do mês e pode diferir da nota acima."
+msgstr "Each bar is the final score for the window ending on the last day of the month. The current month already counts until month end and may differ from the score above."
+
+msgctxt "DetalheParceiro"
+msgid "Avaliações"
+msgstr "Reviews"
+
+msgctxt "DetalheParceiro"
+msgid "Avaliações ({})"
+msgstr "Reviews ({})"
+
+msgctxt "DetalheParceiro"
+msgid "Nenhuma avaliação registrada."
+msgstr "No reviews recorded."
+
+msgctxt "DetalheParceiro"
+msgid "Nova avaliação"
+msgstr "New review"
+
+msgctxt "SeletorNota"
+msgid "{}: {}"
+msgstr "{}: {}"
+
+msgctxt "DialogoAvaliacao"
+msgid "Nova avaliação"
+msgstr "New review"
+
+msgctxt "DialogoAvaliacao"
+msgid "Registrar avaliação"
+msgstr "Record review"
+
+msgctxt "DialogoAvaliacao"
+msgid "{}: de 1 (muito ruim) a 5 (excelente). Avaliações não podem ser alteradas depois."
+msgstr "{}: from 1 (very poor) to 5 (excellent). Reviews cannot be changed later."
+
+msgctxt "DialogoAvaliacao"
+msgid "Preço"
+msgstr "Price"
+
+msgctxt "DialogoAvaliacao"
+msgid "Atendimento"
+msgstr "Service"
+
+msgctxt "DialogoAvaliacao"
+msgid "Documentação"
+msgstr "Paperwork"
+
+msgctxt "DialogoAvaliacao"
+msgid "Comentário (opcional)"
+msgstr "Comment (optional)"
+
+msgctxt "DialogoAvaliacao"
+msgid "Até 1000 caracteres"
+msgstr "Up to 1000 characters"
+
+msgctxt "Mensagens"
+msgid "Use no máximo 1000 caracteres."
+msgstr "Use at most 1000 characters."
+
+msgctxt "Mensagens"
+msgid "Não pode ser antes da emissão."
+msgstr "Cannot be before the issue date."
+
+msgctxt "Mensagens"
+msgid "Não pode ser depois de hoje."
+msgstr "Cannot be after today."
+
+msgctxt "Mensagens"
+msgid "Escolha uma nota de 1 a 5."
+msgstr "Pick a score from 1 to 5."
+
+msgctxt "Mensagens"
+msgid "Use um número inteiro de 0 a 100."
+msgstr "Use a whole number from 0 to 100."
+
+msgctxt "Mensagens"
+msgid "Use de 1 a 36 meses."
+msgstr "Use 1 to 36 months."
+
+msgctxt "Mensagens"
+msgid "De 0 a 100, até 2 casas, acima do limite da classe B."
+msgstr "0 to 100, up to 2 decimals, above the class B threshold."
+
+msgctxt "Mensagens"
+msgid "De 0 a 100, com até 2 casas decimais."
+msgstr "0 to 100, with up to 2 decimal places."
+
+msgctxt "SecaoNota"
+msgid "{n} conferência"
+msgid_plural "{n} conferências"
+msgstr[0] "{n} receipt check"
+msgstr[1] "{n} receipt checks"
+
+msgctxt "SecaoNota"
+msgid "{n} avaliação"
+msgid_plural "{n} avaliações"
+msgstr[0] "{n} review"
+msgstr[1] "{n} reviews"

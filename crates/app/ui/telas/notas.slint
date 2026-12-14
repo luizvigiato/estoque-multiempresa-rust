@@ -1,4 +1,4 @@
-import { ScrollView } from "std-widgets.slint";
+import { CheckBox, ScrollView } from "std-widgets.slint";
 import { Tema, Mensagens } from "../tema.slint";
 import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
 import { Botao, EstiloBotao } from "../componentes/botao.slint";
@@ -30,6 +30,15 @@ export struct DetalheNota {
     chave: string, // em blocos de 4; vazio = sem chave
     total: string,
     estornada: bool,
+    // Conferencia (so entrada); datas e nota ja formatadas.
+    com-conferencia: bool,
+    conf-prevista: string,
+    conf-recebida: string,
+    conf-conforme: bool,
+    conf-sem-avaria: bool,
+    conf-no-prazo: bool,
+    conf-nota: string,
+    conf-observacao: string,
 }
 
 export struct LinhaItemNota {
@@ -67,6 +76,15 @@ export global NotasUi {
     in-out property <string> serie;
     in-out property <string> emissao;
     in-out property <string> chave;
+    // Conferencia da entrada. A prevista e sugerida (emissao + prazo do fornecedor) ate o
+    // usuario edita-la.
+    in-out property <string> conf-prevista;
+    in-out property <bool> conf-prevista-editada;
+    in-out property <string> conf-recebida;
+    in-out property <bool> conf-conforme: true;
+    in-out property <bool> conf-sem-avaria: true;
+    in-out property <string> conf-observacao;
+    callback sugerir-prevista(); // fornecedor ou emissao mudou
     callback nova(bool); // true = entrada
     callback formatar-chave();
     callback registrar();
@@ -86,6 +104,13 @@ component SeloTipo inherits Selo {
     texto: entrada ? @tr("Entrada") : @tr("Saída");
     fundo: entrada ? Tema.sucesso-suave : Tema.primaria-suave;
     cor: entrada ? Tema.sucesso : Tema.primaria;
+}
+
+// Criterio da conferencia: verde se atendido, vermelho se nao.
+component SeloCriterio inherits Selo {
+    in property <bool> ok;
+    fundo: ok ? Tema.sucesso-suave : Tema.perigo-suave;
+    cor: ok ? Tema.sucesso : Tema.perigo;
 }
 
 component SeloEstornada inherits Selo {
@@ -240,6 +265,69 @@ component Lista inherits VerticalLayout {
     }
 }
 
+// Conferencia do recebimento (nota de entrada): alimenta a nota automatica do fornecedor.
+component SecaoConferencia inherits Secao {
+    in property <bool> livre;
+
+    titulo: @tr("Conferência do recebimento");
+
+    HorizontalLayout {
+        spacing: 12px;
+        CampoTexto {
+            width: 136px;
+            rotulo: @tr("Entrega prevista");
+            dica: @tr("dd/mm/aaaa");
+            campo: "conferencia.data_prevista";
+            texto <=> NotasUi.conf-prevista;
+            habilitado: root.livre;
+            editado => { NotasUi.conf-prevista-editada = true; }
+        }
+        CampoTexto {
+            width: 136px;
+            rotulo: @tr("Recebida em");
+            dica: @tr("dd/mm/aaaa");
+            campo: "conferencia.data_recebida";
+            texto <=> NotasUi.conf-recebida;
+            habilitado: root.livre;
+        }
+        CampoTexto {
+            horizontal-stretch: 1;
+            min-width: 160px;
+            rotulo: @tr("Observação (opcional)");
+            dica: @tr("Ex.: duas caixas amassadas");
+            campo: "conferencia.observacao";
+            texto <=> NotasUi.conf-observacao;
+            habilitado: root.livre;
+        }
+    }
+    HorizontalLayout {
+        spacing: 24px;
+        alignment: start;
+        CheckBox {
+            text: @tr("Quantidade conforme");
+            checked <=> NotasUi.conf-conforme;
+            enabled: root.livre;
+        }
+        CheckBox {
+            text: @tr("Sem avaria");
+            checked <=> NotasUi.conf-sem-avaria;
+            enabled: root.livre;
+        }
+    }
+    if ErroCampo.campo == "conferencia": Text {
+        text: Mensagens.campo(ErroCampo.chave);
+        color: Tema.perigo;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    if ErroCampo.campo != "conferencia": Text {
+        text: @tr("A data prevista vem do prazo de entrega do fornecedor. Entregue até ela, a nota conta como no prazo.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
 // Nota nova: cabecalho, itens e total ao vivo.
 component Editor inherits VerticalLayout {
     in property <bool> ocupado;
@@ -270,6 +358,7 @@ component Editor inherits VerticalLayout {
                         opcoes: NotasUi.opcoes-parceiro;
                         indice <=> NotasUi.parceiro;
                         habilitado: root.livre;
+                        selecionado => { NotasUi.sugerir-prevista(); }
                     }
                     CampoTexto {
                         width: 104px;
@@ -292,6 +381,7 @@ component Editor inherits VerticalLayout {
                         campo: "emissao";
                         texto <=> NotasUi.emissao;
                         habilitado: root.livre;
+                        editado => { NotasUi.sugerir-prevista(); }
                     }
                 }
                 CampoTexto {
@@ -302,6 +392,10 @@ component Editor inherits VerticalLayout {
                     habilitado: root.livre;
                     saiu => { NotasUi.formatar-chave(); }
                 }
+            }
+
+            if root.entrada: SecaoConferencia {
+                livre: root.livre;
             }
 
             SecaoItens {
@@ -466,6 +560,57 @@ export component DialogoNota inherits Modal {
     if d.chave != "": Metadado {
         rotulo: @tr("Chave de acesso");
         valor: d.chave;
+    }
+
+    if d.com-conferencia: Rectangle {
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        height: i-conf.preferred-height;
+        i-conf := VerticalLayout {
+            padding: 12px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 24px;
+                Metadado {
+                    rotulo: @tr("Entrega prevista");
+                    valor: d.conf-prevista;
+                }
+                Metadado {
+                    rotulo: @tr("Recebida em");
+                    valor: d.conf-recebida;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        SeloCriterio {
+                            ok: d.conf-no-prazo;
+                            texto: d.conf-no-prazo ? @tr("No prazo") : @tr("Atrasada");
+                        }
+                        SeloCriterio {
+                            ok: d.conf-conforme;
+                            texto: d.conf-conforme ? @tr("Quantidade conforme") : @tr("Quantidade divergente");
+                        }
+                        SeloCriterio {
+                            ok: d.conf-sem-avaria;
+                            texto: d.conf-sem-avaria ? @tr("Sem avaria") : @tr("Com avaria");
+                        }
+                    }
+                }
+                Rectangle { }
+                Metadado {
+                    rotulo: @tr("Nota da conferência");
+                    valor: d.conf-nota;
+                }
+            }
+            if d.conf-observacao != "": Text {
+                text: d.conf-observacao;
+                color: Tema.texto-suave;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
     }
 
     Tabela {

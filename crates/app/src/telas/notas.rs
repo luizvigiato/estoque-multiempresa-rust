@@ -77,6 +77,21 @@ fn detalhe_da_nota(n: &NotaSaida) -> (DetalheNota, Vec<LinhaItemNota>) {
             .into(),
         total: moeda(n.total).into(),
         estornada: n.estornada,
+        ..DetalheNota::default()
+    };
+    let d = match &n.conferencia {
+        Some(c) => DetalheNota {
+            com_conferencia: true,
+            conf_prevista: data(c.data_prevista).into(),
+            conf_recebida: data(c.data_recebida).into(),
+            conf_conforme: c.quantidade_conforme,
+            conf_sem_avaria: c.sem_avaria,
+            conf_no_prazo: c.no_prazo,
+            conf_nota: decimal_para_texto(c.nota, 2).into(),
+            conf_observacao: c.observacao.as_deref().unwrap_or_default().into(),
+            ..d
+        },
+        None => d,
     };
     let itens = n
         .itens
@@ -376,5 +391,45 @@ mod testes {
         assert_eq!(itens[0].quantidade, "2,5");
         assert_eq!(itens[0].subtotal, "R$ 8,33");
         assert_eq!(itens[0].lote, "A · 01/03/2027");
+        assert!(!d.com_conferencia);
+    }
+
+    #[test]
+    fn detalhe_mostra_a_conferencia() {
+        let n = NotaSaida {
+            id: Uuid::nil(),
+            tipo: TipoNota::Entrada,
+            numero: "1".into(),
+            serie: "1".into(),
+            chave: None,
+            emissao: NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
+            parceiro_id: Uuid::nil(),
+            parceiro_nome: "Fornecedor".into(),
+            filial_id: Uuid::nil(),
+            total: dec!(0),
+            estornada: false,
+            criado_em: Utc::now(),
+            conferencia: Some(dominio::fornecedores::ConferenciaSaida {
+                data_prevista: NaiveDate::from_ymd_opt(2026, 12, 6).unwrap(),
+                data_recebida: NaiveDate::from_ymd_opt(2026, 12, 8).unwrap(),
+                quantidade_conforme: true,
+                sem_avaria: false,
+                no_prazo: false,
+                nota: dec!(33.33),
+                observacao: Some("Caixa amassada".into()),
+            }),
+            itens: Vec::new(),
+        };
+        let (d, _) = detalhe_da_nota(&n);
+        assert!(d.com_conferencia);
+        assert_eq!(
+            (d.conf_prevista.as_str(), d.conf_recebida.as_str()),
+            ("06/12/2026", "08/12/2026")
+        );
+        assert!(d.conf_conforme && !d.conf_sem_avaria && !d.conf_no_prazo);
+        assert_eq!(
+            (d.conf_nota.as_str(), d.conf_observacao.as_str()),
+            ("33,33", "Caixa amassada")
+        );
     }
 }

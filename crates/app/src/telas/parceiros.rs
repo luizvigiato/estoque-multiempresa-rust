@@ -1,18 +1,29 @@
 //! Tela Parceiros: lista com busca, papel, situacao e classe (`GET /parceiros` e o ranking de
 //! qualidade), cadastro (`POST`) e detalhe em pagina: Dados (`PUT /parceiros/{id}`, preservando
-//! endereco e contatos), Situacao (`POST .../situacao`) e Produtos (`GET`/`PUT .../produtos`).
+//! endereco e contatos), Situacao (`POST .../situacao`), Produtos (`GET`/`PUT .../produtos`) e
+//! Qualidade (nota, historico de 12 meses e avaliacoes; `POST .../avaliacoes`).
 use super::{
-    busca_com_pausa, formatar_documento, itens,
+    busca_com_pausa,
+    estoque::data_hora,
+    formatar_documento, itens,
     produtos::sigla,
     shell::{Shell, erro_campo, modelo},
 };
-use crate::{AppWindow, ErroCampo, ItensUi, LinhaParceiro, LinhaProdutoFornecido, ParceirosUi};
+use crate::formato::decimal_para_texto;
+use crate::{
+    AppWindow, BarraMes, ErroCampo, ItensUi, LinhaAvaliacao, LinhaParceiro, LinhaProdutoFornecido,
+    ParceirosUi, ResumoQualidade,
+};
 use dominio::{
     documentos::{Cnpj, Cpf},
-    fornecedores::{Classe, SituacaoEntrada, SituacaoFornecedor, exige_motivo, transicao},
+    fornecedores::{
+        AvaliacaoEntrada, AvaliacaoSaida, Classe, MesQualidade, QualidadeFornecedor,
+        SituacaoEntrada, SituacaoFornecedor, exige_motivo, transicao,
+    },
     permissoes::Permissao,
     produtos::{FiltroParceiros, ParceiroEntrada, ParceiroSaida, ProdutoSaida},
 };
+use rust_decimal::{Decimal, prelude::ToPrimitive};
 use serde_json::json;
 use slint::{ComponentHandle, SharedString};
 use std::{
@@ -42,6 +53,9 @@ const ORDEM_TRANSICOES: [SituacaoFornecedor; 4] = [
 
 /// Teto do motivo de bloqueio/desbloqueio (o mesmo da API), em caracteres.
 const MAX_MOTIVO: usize = 500;
+
+/// Teto do comentario da avaliacao (o mesmo da API), em caracteres.
+const MAX_COMENTARIO: usize = 1000;
 
 /// Lista carregada e numero de sequencia (so a resposta mais recente e aceita); detalhe aberto.
 #[derive(Default)]
@@ -79,6 +93,65 @@ fn texto_classe(c: Option<Classe>) -> &'static str {
         Some(Classe::B) => "B",
         Some(Classe::C) => "C",
         None => "",
+    }
+}
+
+fn nota(d: Option<Decimal>) -> SharedString {
+    d.map(|d| decimal_para_texto(d, 2))
+        .unwrap_or_default()
+        .into()
+}
+
+#[must_use]
+pub fn resumo_da_qualidade(q: &QualidadeFornecedor) -> ResumoQualidade {
+    ResumoQualidade {
+        carregada: true,
+        nota: nota(q.nota),
+        classe: texto_classe(q.classe).into(),
+        automatica: nota(q.nota_automatica),
+        manual: nota(q.nota_manual),
+        conferencias: i32::try_from(q.conferencias).unwrap_or(i32::MAX),
+        avaliacoes: i32::try_from(q.avaliacoes).unwrap_or(i32::MAX),
+        sugerir_bloqueio: q.sugerir_bloqueio,
+    }
+}
+
+/// Barras do historico (do mais antigo ao atual): altura = nota / 100; mes sem nota vira
+/// barra vazia; o ano aparece na primeira barra e em janeiro.
+#[must_use]
+pub fn barras_do_historico(meses: &[MesQualidade]) -> Vec<BarraMes> {
+    meses
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let (ano, mes) = m.mes.split_once('-').unwrap_or_default();
+            let mes: i32 = mes.parse().unwrap_or_default();
+            BarraMes {
+                mes,
+                ano: if i == 0 || mes == 1 { ano } else { "" }.into(),
+                valor: nota(m.nota),
+                altura: m
+                    .nota
+                    .and_then(|n| (n / Decimal::from(100)).to_f32())
+                    .unwrap_or_default()
+                    .clamp(0.0, 1.0),
+                classe: texto_classe(m.classe).into(),
+                vazia: m.nota.is_none(),
+                atual: i + 1 == meses.len(),
+            }
+        })
+        .collect()
+}
+
+fn linha_da_avaliacao(a: &AvaliacaoSaida) -> LinhaAvaliacao {
+    LinhaAvaliacao {
+        quando: data_hora(a.criado_em).into(),
+        avaliador: a.avaliado_por_email.as_str().into(),
+        preco: a.preco.into(),
+        atendimento: a.atendimento.into(),
+        documentacao: a.documentacao.into(),
+        nota: decimal_para_texto(a.nota, 2).into(),
+        comentario: a.comentario.as_deref().unwrap_or_default().into(),
     }
 }
 
@@ -166,6 +239,8 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     }));
     let salvar_produtos = s.com(|s, _, ()| salvar_produtos(s));
     g.on_salvar_produtos(move || salvar_produtos(()));
+    let avaliar = s.com(|s, j, ()| avaliar(s, j));
+    g.on_avaliar(move || avaliar(()));
 }
 
 pub(crate) fn carregar(s: &Shell, j: &AppWindow) {
@@ -319,9 +394,90 @@ fn abrir_detalhe(s: &Shell, j: &AppWindow, linha: i32) {
         mostrar_produtos(j, consulta);
         consulta.detalhe = Some(p.clone());
     }
+    g.set_qualidade(ResumoQualidade::default());
+    g.set_historico(modelo(Vec::new()));
+    g.set_avaliacoes(modelo(Vec::new()));
     if p.fornecedor {
         carregar_produtos(s, j, p.id);
+        carregar_qualidade(s, p.id);
     }
+}
+
+/// Nota, historico e avaliacoes da aba Qualidade.
+fn carregar_qualidade(s: &Shell, id: Uuid) {
+    let Some(cliente) = s.estado.borrow().cliente_sessao() else {
+        return;
+    };
+    let geracao = s.estado.borrow().parceiros.geracao;
+    s.carregar(
+        async move {
+            tokio::try_join!(
+                cliente.qualidade(id),
+                cliente.historico_qualidade(id),
+                cliente.avaliacoes(id)
+            )
+        },
+        move |s, j, (q, historico, avaliacoes)| {
+            if s.estado.borrow().parceiros.geracao != geracao {
+                return;
+            }
+            let g = j.global::<ParceirosUi>();
+            g.set_qualidade(resumo_da_qualidade(&q));
+            g.set_historico(modelo(barras_do_historico(&historico)));
+            g.set_avaliacoes(modelo(avaliacoes.iter().map(linha_da_avaliacao).collect()));
+        },
+    );
+}
+
+/// Nota de 1 a 5 do seletor; `None` se nao escolhida.
+fn nota_1_a_5(v: i32) -> Option<u8> {
+    u8::try_from(v).ok().filter(|n| (1..=5).contains(n))
+}
+
+fn avaliar(s: &Shell, j: &AppWindow) {
+    let g = j.global::<ParceirosUi>();
+    let (Some(cliente), Some(id)) = (
+        s.estado.borrow().cliente_sessao(),
+        s.estado.borrow().parceiros.detalhe.as_ref().map(|p| p.id),
+    ) else {
+        return;
+    };
+    let mut notas = [0u8; 3];
+    for (n, (v, campo)) in notas.iter_mut().zip([
+        (g.get_av_preco(), "preco"),
+        (g.get_av_atendimento(), "atendimento"),
+        (g.get_av_documentacao(), "documentacao"),
+    ]) {
+        let Some(v) = nota_1_a_5(v) else {
+            return erro_campo(j, campo, "NOTA_1_A_5");
+        };
+        *n = v;
+    }
+    let comentario = g.get_av_comentario().trim().to_owned();
+    if comentario.chars().count() > MAX_COMENTARIO {
+        return erro_campo(j, "comentario", "TEXTO_LONGO");
+    }
+    let [preco, atendimento, documentacao] = notas;
+    let pedido = AvaliacaoEntrada {
+        preco,
+        atendimento,
+        documentacao,
+        comentario: (!comentario.is_empty()).then_some(comentario),
+    };
+    let geracao = s.estado.borrow().parceiros.geracao;
+    s.enviar(
+        &["preco", "atendimento", "documentacao", "comentario"],
+        async move { cliente.avaliar(id, &pedido).await },
+        move |s, j, _| {
+            j.global::<ParceirosUi>().set_avaliacao_aberta(false);
+            j.set_aviso("SALVO".into());
+            if s.estado.borrow().parceiros.geracao == geracao {
+                carregar_qualidade(s, id);
+            }
+            // A classe da lista muda com a nota.
+            carregar(s, j);
+        },
+    );
 }
 
 fn carregar_produtos(s: &Shell, j: &AppWindow, id: Uuid) {
@@ -572,7 +728,11 @@ pub(crate) fn limpar(j: &AppWindow) {
     g.set_dialogo_aberto(false);
     g.set_detalhe_aberto(false);
     g.set_situacao_aberta(false);
+    g.set_avaliacao_aberta(false);
     g.set_produtos(modelo(Vec::new()));
+    g.set_qualidade(ResumoQualidade::default());
+    g.set_historico(modelo(Vec::new()));
+    g.set_avaliacoes(modelo(Vec::new()));
 }
 
 #[cfg(test)]
@@ -669,6 +829,45 @@ mod testes {
         assert!(pode_salvar_produtos(&c));
         c.produtos_salvos = ids_ordenados(&c.produtos);
         assert!(!pode_salvar_produtos(&c));
+    }
+
+    #[test]
+    fn barras_do_historico_proporcionais_e_vazias() {
+        use rust_decimal_macros::dec;
+        let mes = |mes: &str, nota: Option<Decimal>, classe| MesQualidade {
+            mes: mes.into(),
+            nota,
+            classe,
+        };
+        let b = barras_do_historico(&[
+            mes("2025-12", None, None),
+            mes("2026-01", Some(dec!(100)), Some(Classe::A)),
+            mes("2026-02", Some(dec!(33.33)), Some(Classe::C)),
+            mes("2026-03", Some(dec!(0)), Some(Classe::C)),
+        ]);
+        assert_eq!(b.len(), 4);
+        // Mes sem nota: barra vazia, sem valor nem classe.
+        assert!(b[0].vazia && b[0].valor.is_empty() && b[0].classe.is_empty());
+        assert!(b[0].altura.abs() < f32::EPSILON);
+        assert_eq!((b[0].mes, b[0].ano.as_str()), (12, "2025"));
+        // Altura proporcional a nota.
+        assert!((b[1].altura - 1.0).abs() < 1e-6);
+        assert!((b[2].altura - 0.3333).abs() < 1e-4);
+        assert!(!b[3].vazia && b[3].altura.abs() < f32::EPSILON);
+        assert_eq!((b[2].valor.as_str(), b[2].classe.as_str()), ("33,33", "C"));
+        // Ano so na primeira barra e em janeiro; a ultima e o mes atual.
+        assert_eq!((b[1].mes, b[1].ano.as_str()), (1, "2026"));
+        assert_eq!(b[2].ano, "");
+        assert!(b[3].atual && !b[2].atual);
+    }
+
+    #[test]
+    fn nota_do_seletor_de_1_a_5() {
+        assert_eq!(nota_1_a_5(0), None);
+        assert_eq!(nota_1_a_5(1), Some(1));
+        assert_eq!(nota_1_a_5(5), Some(5));
+        assert_eq!(nota_1_a_5(6), None);
+        assert_eq!(nota_1_a_5(-1), None);
     }
 
     #[test]

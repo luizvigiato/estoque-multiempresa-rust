@@ -21,6 +21,40 @@ export struct LinhaParceiro {
     classe: string, // "A", "B", "C" ou "" (sem nota)
 }
 
+// Nota de qualidade do fornecedor (`GET /parceiros/{id}/qualidade`); notas ja formatadas,
+// vazio = sem nota.
+export struct ResumoQualidade {
+    carregada: bool,
+    nota: string,
+    classe: string,
+    automatica: string,
+    manual: string,
+    conferencias: int,
+    avaliacoes: int,
+    sugerir-bloqueio: bool,
+}
+
+// Um mes do historico: barra com altura proporcional a nota (0-1 da altura do grafico).
+export struct BarraMes {
+    mes: int, // 1-12
+    ano: string, // so na primeira barra e em janeiro
+    valor: string, // nota formatada; vazio = sem nota
+    altura: float,
+    classe: string,
+    vazia: bool,
+    atual: bool, // mes corrente (janela ate o fim do mes)
+}
+
+export struct LinhaAvaliacao {
+    quando: string,
+    avaliador: string,
+    preco: int,
+    atendimento: int,
+    documentacao: int,
+    nota: string,
+    comentario: string,
+}
+
 export struct LinhaProdutoFornecido {
     codigo: string,
     descricao: string,
@@ -86,6 +120,41 @@ export global ParceirosUi {
     callback adicionar-produto();
     callback remover-produto(int);
     callback salvar-produtos();
+
+    in property <ResumoQualidade> qualidade;
+    in property <[BarraMes]> historico;
+    in property <[LinhaAvaliacao]> avaliacoes;
+    in-out property <bool> avaliacao-aberta;
+    in-out property <int> av-preco; // 0 = nao escolhida; 1-5
+    in-out property <int> av-atendimento;
+    in-out property <int> av-documentacao;
+    in-out property <string> av-comentario;
+    callback avaliar();
+
+    public function nova-avaliacao() {
+        ErroCampo.campo = "";
+        av-preco = 0;
+        av-atendimento = 0;
+        av-documentacao = 0;
+        av-comentario = "";
+        avaliacao-aberta = true;
+    }
+
+    pure public function rotulo-mes(m: int) -> string {
+        if m == 1 { return @tr("jan"); }
+        if m == 2 { return @tr("fev"); }
+        if m == 3 { return @tr("mar"); }
+        if m == 4 { return @tr("abr"); }
+        if m == 5 { return @tr("mai"); }
+        if m == 6 { return @tr("jun"); }
+        if m == 7 { return @tr("jul"); }
+        if m == 8 { return @tr("ago"); }
+        if m == 9 { return @tr("set"); }
+        if m == 10 { return @tr("out"); }
+        if m == 11 { return @tr("nov"); }
+        if m == 12 { return @tr("dez"); }
+        ""
+    }
 
     public function novo() {
         ErroCampo.campo = "";
@@ -395,6 +464,224 @@ component ItemProdutoFornecido inherits Rectangle {
     }
 }
 
+// Rotulo pequeno + valor grande da aba Qualidade.
+component Indicador inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+    in property <string> detalhe;
+
+    spacing: 2px;
+    alignment: start;
+    Text {
+        text: root.rotulo;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    Text {
+        text: root.valor == "" ? "—" : root.valor;
+        color: Tema.texto;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.detalhe;
+        color: Tema.texto-suave;
+        font-size: 12px;
+    }
+}
+
+// Nota final, classe, notas automatica e manual e o alerta de bloqueio.
+component SecaoNota inherits Secao {
+    property <ResumoQualidade> q: ParceirosUi.qualidade;
+
+    titulo: @tr("Nota de qualidade");
+
+    HorizontalLayout {
+        spacing: 32px;
+        alignment: start;
+        VerticalLayout {
+            spacing: 2px;
+            alignment: start;
+            Text {
+                text: @tr("Nota final");
+                color: Tema.texto-suave;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Text {
+                    text: !q.carregada ? "…" : q.nota == "" ? @tr("Sem dados") : q.nota;
+                    color: q.nota == "" ? Tema.texto-suave : Tema.texto;
+                    font-size: q.nota == "" ? 18px : 30px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                if q.classe != "": VerticalLayout {
+                    alignment: center;
+                    SeloClasse {
+                        classe: q.classe;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            width: 1px;
+            background: Tema.borda;
+        }
+        Indicador {
+            rotulo: @tr("Nota automática");
+            valor: q.automatica;
+            detalhe: @tr("{n} conferência" | "{n} conferências" % q.conferencias);
+        }
+        Indicador {
+            rotulo: @tr("Nota manual");
+            valor: q.manual;
+            detalhe: @tr("{n} avaliação" | "{n} avaliações" % q.avaliacoes);
+        }
+    }
+
+    if q.carregada && q.nota == "": Text {
+        text: @tr("Sem conferências nem avaliações na janela: o fornecedor ainda não tem nota nem classe.");
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    if q.sugerir-bloqueio: Rectangle {
+        background: Tema.perigo-suave;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Tema.perigo.transparentize(60%);
+        height: i-alerta.preferred-height;
+        i-alerta := VerticalLayout {
+            padding: 12px;
+            spacing: 4px;
+            Text {
+                text: @tr("Sugerimos avaliar o bloqueio");
+                color: Tema.perigo;
+                font-size: 13px;
+                font-weight: 700;
+            }
+            Text {
+                text: @tr("A nota está abaixo do limite de alerta da empresa. Bloquear fica na aba Situação.");
+                color: Tema.texto;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// Barras dos 12 meses: altura proporcional a nota (0-100), cor da classe; mes sem nota so
+// com contorno.
+component GraficoHistorico inherits HorizontalLayout {
+    property <length> area: 120px;
+
+    spacing: 8px;
+    for b in ParceirosUi.historico: VerticalLayout {
+        // Colunas iguais, qualquer que seja o texto do valor.
+        horizontal-stretch: 1;
+        min-width: 0px;
+        preferred-width: 0px;
+        spacing: 4px;
+        accessible-role: text;
+        accessible-label: b.vazia
+            ? @tr("{} {}: sem nota", ParceirosUi.rotulo-mes(b.mes), b.ano)
+            : @tr("{} {}: {}", ParceirosUi.rotulo-mes(b.mes), b.ano, b.valor);
+        Text {
+            text: b.vazia ? "—" : b.valor;
+            color: b.vazia ? Tema.texto-suave : Tema.texto;
+            font-size: 11px;
+            font-weight: b.vazia ? 400 : 600;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Rectangle {
+            height: root.area;
+            if b.vazia: Rectangle {
+                width: min(parent.width, 36px);
+                y: parent.height - self.height;
+                height: 6px;
+                border-radius: 3px;
+                border-width: 1px;
+                border-color: Tema.borda;
+            }
+            if !b.vazia: Rectangle {
+                width: min(parent.width, 36px);
+                y: parent.height - self.height;
+                height: max(4px, root.area * b.altura);
+                border-radius: 4px;
+                background: b.classe == "A" ? Tema.sucesso : b.classe == "B" ? Tema.alerta : Tema.perigo;
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Tema.borda;
+        }
+        Text {
+            text: ParceirosUi.rotulo-mes(b.mes);
+            color: b.atual ? Tema.texto : Tema.texto-suave;
+            font-size: 12px;
+            font-weight: b.atual ? 700 : 400;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: b.ano;
+            color: Tema.texto-suave;
+            font-size: 11px;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// Uma avaliacao manual: nota, criterios, avaliador e comentario.
+component ItemAvaliacao inherits Rectangle {
+    in property <LinhaAvaliacao> avaliacao;
+
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Tema.borda;
+    background: Tema.superficie;
+    height: i-corpo.preferred-height;
+
+    i-corpo := VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        HorizontalLayout {
+            spacing: 12px;
+            Text {
+                text: root.avaliacao.nota;
+                color: Tema.texto;
+                font-size: 15px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: @tr("Preço {} · Atendimento {} · Documentação {}", root.avaliacao.preco, root.avaliacao.atendimento, root.avaliacao.documentacao);
+                color: Tema.texto-suave;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: @tr("{} · {}", root.avaliacao.avaliador, root.avaliacao.quando);
+                color: Tema.texto-suave;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+        if root.avaliacao.comentario != "": Text {
+            text: root.avaliacao.comentario;
+            color: Tema.texto;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+    }
+}
+
 // Detalhe do parceiro: abas Dados, Situacao e Produtos (as duas ultimas so de fornecedor).
 component DetalheParceiro inherits VerticalLayout {
     in property <bool> ocupado;
@@ -424,6 +711,11 @@ component DetalheParceiro inherits VerticalLayout {
                 texto: ParceirosUi.produtos.length == 0 ? @tr("Produtos") : @tr("Produtos ({})", ParceirosUi.produtos.length);
                 ativa: root.aba == 2;
                 clicada => { ParceirosUi.aba = 2; }
+            }
+            if root.fornecedor: Aba {
+                texto: @tr("Qualidade");
+                ativa: root.aba == 3;
+                clicada => { ParceirosUi.aba = 3; }
             }
         }
         Rectangle {
@@ -563,6 +855,37 @@ component DetalheParceiro inherits VerticalLayout {
                 }
                 if ErroCampo.campo == "produtos": ErroBloco { }
             }
+
+            if root.aba == 3: SecaoNota { }
+
+            if root.aba == 3: Secao {
+                titulo: @tr("Últimos 12 meses");
+                GraficoHistorico { }
+                Text {
+                    text: @tr("Cada barra é a nota final da janela que termina no último dia do mês. A do mês atual já conta até o fim do mês e pode diferir da nota acima.");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.aba == 3: Secao {
+                titulo: ParceirosUi.avaliacoes.length == 0 ? @tr("Avaliações") : @tr("Avaliações ({})", ParceirosUi.avaliacoes.length);
+                if ParceirosUi.avaliacoes.length == 0: Rectangle {
+                    height: 64px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Tema.borda;
+                    Text {
+                        text: @tr("Nenhuma avaliação registrada.");
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                    }
+                }
+                for a in ParceirosUi.avaliacoes: ItemAvaliacao {
+                    avaliacao: a;
+                }
+            }
         }
     }
 
@@ -572,6 +895,15 @@ component DetalheParceiro inherits VerticalLayout {
             texto: @tr("Salvar alterações");
             habilitado: !root.ocupado;
             clicado => { ParceirosUi.salvar(); }
+        }
+    }
+
+    if root.aba == 3 && ParceirosUi.pode-editar: HorizontalLayout {
+        alignment: end;
+        Botao {
+            texto: @tr("Nova avaliação");
+            habilitado: !root.ocupado && ParceirosUi.qualidade.carregada;
+            clicado => { ParceirosUi.nova-avaliacao(); }
         }
     }
 
@@ -722,5 +1054,107 @@ export component DialogoSituacao inherits Modal {
         color: Tema.perigo;
         font-size: 12px;
         wrap: word-wrap;
+    }
+}
+
+// Escolha de 1 a 5 em botoes lado a lado; `campo` destaca o erro devolvido para ele.
+component SeletorNota inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> campo;
+    in property <bool> habilitado: true;
+    in-out property <int> valor;
+
+    property <bool> com-erro: ErroCampo.campo == campo;
+
+    spacing: 6px;
+    Text {
+        text: root.rotulo;
+        color: root.com-erro ? Tema.perigo : Tema.texto;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        for n in [1, 2, 3, 4, 5]: Rectangle {
+            property <bool> marcado: root.valor == n;
+            width: 44px;
+            height: 34px;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: root.com-erro ? Tema.perigo : marcado ? Tema.primaria : Tema.borda;
+            background: marcado ? Tema.primaria : i-toque.has-hover && root.habilitado ? Tema.realce : Tema.superficie;
+            accessible-role: button;
+            accessible-label: @tr("{}: {}", root.rotulo, n);
+            accessible-checked: marcado;
+            accessible-action-default => { i-toque.clicked(); }
+            Text {
+                text: n;
+                color: marcado ? Tema.primaria-texto : Tema.texto;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            i-toque := TouchArea {
+                enabled: root.habilitado;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.valor = n;
+                    if root.com-erro {
+                        ErroCampo.campo = "";
+                    }
+                }
+            }
+        }
+    }
+    if root.com-erro: Text {
+        text: Mensagens.campo(ErroCampo.chave);
+        color: Tema.perigo;
+        font-size: 12px;
+    }
+}
+
+// Avaliacao manual do fornecedor: tres notas de 1 a 5 e comentario.
+export component DialogoAvaliacao inherits Modal {
+    titulo: @tr("Nova avaliação");
+    texto-confirmar: @tr("Registrar avaliação");
+    largura: 480px;
+    confirmar => { ParceirosUi.avaliar(); }
+    cancelar => {
+        ParceirosUi.avaliacao-aberta = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("{}: de 1 (muito ruim) a 5 (excelente). Avaliações não podem ser alteradas depois.", ParceirosUi.titulo);
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    SeletorNota {
+        rotulo: @tr("Preço");
+        campo: "preco";
+        valor <=> ParceirosUi.av-preco;
+        habilitado: !root.ocupado;
+    }
+    SeletorNota {
+        rotulo: @tr("Atendimento");
+        campo: "atendimento";
+        valor <=> ParceirosUi.av-atendimento;
+        habilitado: !root.ocupado;
+    }
+    SeletorNota {
+        rotulo: @tr("Documentação");
+        campo: "documentacao";
+        valor <=> ParceirosUi.av-documentacao;
+        habilitado: !root.ocupado;
+    }
+    CampoTexto {
+        rotulo: @tr("Comentário (opcional)");
+        dica: @tr("Até 1000 caracteres");
+        campo: "comentario";
+        texto <=> ParceirosUi.av-comentario;
+        habilitado: !root.ocupado;
+        confirmado => { ParceirosUi.avaliar(); }
     }
 }
