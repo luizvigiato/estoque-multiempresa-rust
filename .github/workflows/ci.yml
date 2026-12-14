@@ -31,9 +31,11 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Dependencias de sistema do app (Slint)
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev gettext
       - name: Inicializar banco
         run: psql -h localhost -U postgres -f docker/postgres/init.sql
+      - name: Catalogos de traducao validos
+        run: msgfmt --check -o /dev/null crates/app/lang/estoque.pot && msgfmt --check -o /dev/null crates/app/lang/en/LC_MESSAGES/app.po
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --workspace --locked

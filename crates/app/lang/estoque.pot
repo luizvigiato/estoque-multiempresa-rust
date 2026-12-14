@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 17:15+0000\n"
+"POT-Creation-Date: 2026-12-14 17:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2004,8 +2004,6 @@ msgctxt "TelaProdutos"
 msgid "Somente ativos"
 msgstr ""
 
-Colunas curtas fixas: nao cortam a 960 px; codigo e descricao dividem o 
-resto.
 #: crates/app/ui/telas/produtos.slint:202
 msgctxt "TelaProdutos"
 msgid "Código"

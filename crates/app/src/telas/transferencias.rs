@@ -18,6 +18,7 @@ use dominio::{
         TransferenciaSaida,
     },
     permissoes::Permissao,
+    produtos::{ErroQuantidade, Unidade, validar_quantidade},
 };
 use rust_decimal::{Decimal, RoundingStrategy};
 use slint::{ComponentHandle, Model, SharedString};
@@ -36,6 +37,8 @@ pub(crate) struct Consulta {
     detalhe: Option<TransferenciaSaida>,
     /// Ids das opcoes do combo de destino.
     destinos: Vec<Uuid>,
+    /// Unidade de cada item do recebimento aberto (mesma ordem de `detalhe.itens`).
+    unidades: Vec<Unidade>,
 }
 
 /// O que a filial ativa pode fazer com a transferencia (alem da permissao).
@@ -158,6 +161,7 @@ fn item_de_recebimento(i: &ItemTransferenciaSaida) -> ItemRecebimentoUi {
 fn recebido(
     i: &ItemTransferenciaSaida,
     ui: &ItemRecebimentoUi,
+    unidade: Option<Unidade>,
 ) -> Result<(Decimal, Vec<String>), (&'static str, &'static str)> {
     if !i.series.is_empty() {
         let series: Vec<String> = ui
@@ -178,16 +182,28 @@ fn recebido(
     if q > i.quantidade {
         return Err((campo, "RECEBIDA_MAIOR"));
     }
-    Ok((q, Vec::new()))
+    // Zero vale em qualquer unidade (nada chegou), como na API.
+    match unidade
+        .filter(|_| !q.is_zero())
+        .map(|u| validar_quantidade(q, u))
+    {
+        Some(Err(ErroQuantidade::Fracionada)) => Err((campo, "QUANTIDADE_INTEIRA")),
+        Some(Err(_)) => Err((campo, "DADOS_INVALIDOS")),
+        _ => Ok((q, Vec::new())),
+    }
 }
 
 /// Valor do que faltou, pelo custo do envio (como a perda em transito da API); `None` se
 /// nada faltou ou se algum item ainda esta invalido.
-fn perda(t: &TransferenciaSaida, ui: &[ItemRecebimentoUi]) -> Option<Decimal> {
+fn perda(
+    t: &TransferenciaSaida,
+    ui: &[ItemRecebimentoUi],
+    unidades: &[Unidade],
+) -> Option<Decimal> {
     let mut total = Decimal::ZERO;
     let mut falta = false;
-    for (i, r) in t.itens.iter().zip(ui) {
-        let (q, _) = recebido(i, r).ok()?;
+    for (k, (i, r)) in t.itens.iter().zip(ui).enumerate() {
+        let (q, _) = recebido(i, r, unidades.get(k).copied()).ok()?;
         falta |= q < i.quantidade;
         total += valor(i.quantidade - q, i.custo_unitario);
     }
@@ -196,17 +212,19 @@ fn perda(t: &TransferenciaSaida, ui: &[ItemRecebimentoUi]) -> Option<Decimal> {
 
 /// Recebimento a partir do dialogo (itens na ordem de `t.itens`). Justificativa exigida se
 /// algo faltou e omitida se nada faltou (a API recusa as duas coisas). `Err((campo, chave))`
-/// na primeira validacao que falha, com o campo como a API o apontaria.
+/// na primeira validacao que falha, com o campo como a API o apontaria. `unidades` (uma por
+/// item; vazia = desconhecidas) barra fracao em unidade inteira.
 pub fn recebimento_da_ui(
     t: &TransferenciaSaida,
     ui: &[ItemRecebimentoUi],
+    unidades: &[Unidade],
     justificativa: &str,
 ) -> Result<RecebimentoEntrada, (String, &'static str)> {
     let mut itens = Vec::with_capacity(t.itens.len());
     let mut falta = false;
     for (k, (i, r)) in t.itens.iter().zip(ui).enumerate() {
-        let (q, series) =
-            recebido(i, r).map_err(|(c, chave)| (format!("itens[{k}].{c}"), chave))?;
+        let (q, series) = recebido(i, r, unidades.get(k).copied())
+            .map_err(|(c, chave)| (format!("itens[{k}].{c}"), chave))?;
         falta |= q < i.quantidade;
         itens.push(ItemRecebimento {
             item_id: i.item_id,
@@ -234,7 +252,7 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     g.on_nova(move || nova(()));
     let enviar = s.com(|s, j, ()| enviar(s, j));
     g.on_enviar(move || enviar(()));
-    let abrir = s.com(|s, j, ()| abrir_recebimento(s, j));
+    let abrir = s.com(|s, _, ()| abrir_recebimento(s));
     g.on_abrir_recebimento(move || abrir(()));
     let editado = s.com(|s, j, ()| recebimento_editado(s, j));
     g.on_recebimento_editado(move || editado(()));
@@ -464,24 +482,41 @@ fn enviar(s: &Shell, j: &AppWindow) {
     );
 }
 
-fn abrir_recebimento(s: &Shell, j: &AppWindow) {
-    let g = j.global::<TransferenciasUi>();
-    let Some(itens) = s
-        .estado
-        .borrow()
-        .transferencias
-        .detalhe
-        .as_ref()
-        .map(|t| t.itens.iter().map(item_de_recebimento).collect())
-    else {
+/// Busca a unidade de cada produto (para barrar fracao em unidade inteira) e abre o dialogo
+/// pre-preenchido com o que foi enviado.
+fn abrir_recebimento(s: &Shell) {
+    let (Some(cliente), Some(t)) = ({
+        let e = s.estado.borrow();
+        (e.cliente_sessao(), e.transferencias.detalhe.clone())
+    }) else {
         return;
     };
-    j.global::<ErroCampo>().set_campo(SharedString::new());
-    g.set_recebimento_itens(modelo(itens));
-    g.set_justificativa(SharedString::new());
-    g.set_com_falta(false);
-    g.set_perda(SharedString::new());
-    g.set_recebimento_aberto(true);
+    let ids: Vec<Uuid> = t.itens.iter().map(|i| i.produto_id).collect();
+    s.carregar(
+        async move {
+            let mut unidades = Vec::with_capacity(ids.len());
+            for id in ids {
+                unidades.push(cliente.produto(id).await?.unidade);
+            }
+            Ok(unidades)
+        },
+        move |s, j, unidades| {
+            let mut estado = s.estado.borrow_mut();
+            // Outra transferencia aberta no meio: descarta.
+            if estado.transferencias.detalhe.as_ref().map(|d| d.id) != Some(t.id) {
+                return;
+            }
+            estado.transferencias.unidades = unidades;
+            drop(estado);
+            let g = j.global::<TransferenciasUi>();
+            j.global::<ErroCampo>().set_campo(SharedString::new());
+            g.set_recebimento_itens(modelo(t.itens.iter().map(item_de_recebimento).collect()));
+            g.set_justificativa(SharedString::new());
+            g.set_com_falta(false);
+            g.set_perda(SharedString::new());
+            g.set_recebimento_aberto(true);
+        },
+    );
 }
 
 /// Falta e valor da perda ao vivo (a justificativa aparece quando algo falta).
@@ -492,7 +527,7 @@ fn recebimento_editado(s: &Shell, j: &AppWindow) {
     let Some(t) = estado.transferencias.detalhe.as_ref() else {
         return;
     };
-    let valor = perda(t, &ui);
+    let valor = perda(t, &ui, &estado.transferencias.unidades);
     g.set_com_falta(valor.is_some());
     g.set_perda(valor.map(moeda).unwrap_or_default().into());
 }
@@ -527,7 +562,13 @@ fn receber(s: &Shell, j: &AppWindow) {
             return;
         };
         let ui: Vec<ItemRecebimentoUi> = g.get_recebimento_itens().iter().collect();
-        recebimento_da_ui(t, &ui, &g.get_justificativa()).map(|r| (cliente, t.id, r))
+        recebimento_da_ui(
+            t,
+            &ui,
+            &estado.transferencias.unidades,
+            &g.get_justificativa(),
+        )
+        .map(|r| (cliente, t.id, r))
     };
     let (cliente, id, recebimento) = match montado {
         Ok(v) => v,
@@ -658,11 +699,11 @@ mod testes {
         let t = transferencia(SituacaoTransferencia::Pendente);
         let mut ui: Vec<_> = t.itens.iter().map(item_de_recebimento).collect();
         // Pre-preenchido: tudo chegou, sem justificativa (mesmo se digitada).
-        let r = recebimento_da_ui(&t, &ui, "sobrou texto").unwrap();
+        let r = recebimento_da_ui(&t, &ui, &[], "sobrou texto").unwrap();
         assert_eq!(r.justificativa_perda, None);
         assert_eq!(r.itens[0].quantidade_recebida, dec!(4));
         assert_eq!(r.itens[1].series_recebidas, ["S1", "S2"]);
-        assert_eq!(perda(&t, &ui), None);
+        assert_eq!(perda(&t, &ui, &[]), None);
         // Faltou 1,5 do item 0 e a serie S2: justificativa obrigatoria; perda pelo custo.
         ui[0].recebida = "2,5".into();
         ui[1].series.set_row_data(
@@ -672,12 +713,12 @@ mod testes {
                 marcada: false,
             },
         );
-        assert_eq!(perda(&t, &ui), Some(dec!(6.25)));
+        assert_eq!(perda(&t, &ui, &[]), Some(dec!(6.25)));
         assert_eq!(
-            recebimento_da_ui(&t, &ui, "  ").unwrap_err(),
+            recebimento_da_ui(&t, &ui, &[], "  ").unwrap_err(),
             ("justificativa_perda".into(), "OBRIGATORIO")
         );
-        let r = recebimento_da_ui(&t, &ui, " Avaria ").unwrap();
+        let r = recebimento_da_ui(&t, &ui, &[], " Avaria ").unwrap();
         assert_eq!(r.justificativa_perda.as_deref(), Some("Avaria"));
         assert_eq!(
             (
@@ -695,11 +736,21 @@ mod testes {
         ] {
             ui[0].recebida = texto.into();
             assert_eq!(
-                recebimento_da_ui(&t, &ui, "x").unwrap_err(),
+                recebimento_da_ui(&t, &ui, &[], "x").unwrap_err(),
                 ("itens[0].quantidade_recebida".into(), chave)
             );
-            assert_eq!(perda(&t, &ui), None);
+            assert_eq!(perda(&t, &ui, &[]), None);
         }
+        // Fracao em UN barrada com a unidade conhecida; em KG vale; zero vale em UN.
+        ui[0].recebida = "2,5".into();
+        let un = [Unidade::Un, Unidade::Un];
+        assert_eq!(
+            recebimento_da_ui(&t, &ui, &un, "x").unwrap_err(),
+            ("itens[0].quantidade_recebida".into(), "QUANTIDADE_INTEIRA")
+        );
+        assert!(recebimento_da_ui(&t, &ui, &[Unidade::Kg, Unidade::Un], "x").is_ok());
+        ui[0].recebida = "0".into();
+        assert!(recebimento_da_ui(&t, &ui, &un, "x").is_ok());
     }
 
     #[test]

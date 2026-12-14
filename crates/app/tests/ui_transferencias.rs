@@ -116,6 +116,7 @@ async fn envia_e_recebe_em_outra_filial(pool: PgPool) {
         t.invoke_abrir_detalhe();
         assert!(t.get_pode_receber() && !t.get_pode_cancelar());
         t.invoke_abrir_recebimento();
+        ocioso(&j);
         assert!(t.get_recebimento_aberto());
         let itens: Vec<_> = t.get_recebimento_itens().iter().collect();
         assert_eq!(itens.len(), 3);
@@ -144,6 +145,16 @@ async fn envia_e_recebe_em_outra_filial(pool: PgPool) {
             (
                 format!("itens[{p1}].quantidade_recebida").as_str(),
                 "RECEBIDA_MAIOR"
+            )
+        );
+        // Fracao em UN: barrada no app, na linha.
+        receber(p1, &|i| i.recebida = "2,5".into());
+        t.invoke_receber();
+        assert_eq!(
+            (erro.get_campo().as_str(), erro.get_chave().as_str()),
+            (
+                format!("itens[{p1}].quantidade_recebida").as_str(),
+                "QUANTIDADE_INTEIRA"
             )
         );
         // Falta 1 UN de P-1 (R$ 2) e SN-2 (R$ 100): justificativa obrigatoria.

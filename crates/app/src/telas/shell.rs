@@ -155,14 +155,9 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
     }));
 
     let sair = s.com(|s, j, ()| {
-        // Melhor esforco: a sessao local some mesmo se a API nao responder.
-        let cliente = s.estado.borrow().cliente_sessao();
-        if let Some(cliente) = cliente {
-            s.rt.spawn(async move {
-                let _ = cliente.logout().await;
-            });
+        if !itens::confirmar_descarte(s, j, Pendente::Sair) {
+            s.sair(j);
         }
-        s.ir_para_login(j, "");
     });
     janela.on_sair(move || sair(()));
 
@@ -196,6 +191,7 @@ fn conectar_descarte(s: &Shell, janela: &AppWindow) {
                 j.set_filial_indice(indice);
                 s.selecionar_filial(j, indice);
             }
+            Some(Pendente::Sair) => s.sair(j),
             Some(Pendente::Fechar) | None => {}
         }
     });
@@ -226,6 +222,17 @@ impl Shell {
         }
         self.atualizar_menu(j);
         self.carregar_tela(j);
+    }
+
+    fn sair(&self, j: &AppWindow) {
+        // Melhor esforco: a sessao local some mesmo se a API nao responder.
+        let cliente = self.estado.borrow().cliente_sessao();
+        if let Some(cliente) = cliente {
+            self.rt.spawn(async move {
+                let _ = cliente.logout().await;
+            });
+        }
+        self.ir_para_login(j, "");
     }
 
     fn navegar(&self, j: &AppWindow, tela: crate::Tela) {

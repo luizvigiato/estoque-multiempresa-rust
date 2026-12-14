@@ -57,6 +57,11 @@ async fn cancelar_volta_saldo(pool: PgPool) {
         assert!(j.get_confirmar_descarte());
         assert_eq!(j.get_filial_indice(), matriz_indice);
         j.set_confirmar_descarte(false);
+        // Sair da sessao tambem pede confirmacao.
+        j.invoke_sair();
+        assert!(j.get_confirmar_descarte());
+        assert_eq!(j.get_tela_atual(), Tela::Transferencias);
+        j.set_confirmar_descarte(false);
         // Confirmado: descarta e navega.
         j.invoke_navegar(Tela::Estoque);
         j.invoke_descartar_rascunho();

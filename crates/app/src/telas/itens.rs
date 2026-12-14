@@ -30,6 +30,7 @@ pub(crate) enum Pendente {
     Fechar,
     Navegar(Tela),
     Filial(i32),
+    Sair,
 }
 
 /// Estado dos itens do editor aberto. `geracao` muda a cada editor novo: respostas de um

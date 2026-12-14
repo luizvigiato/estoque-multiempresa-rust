@@ -195,10 +195,10 @@ export component TelaProdutos inherits VerticalLayout {
         Rectangle { }
     }
 
+    // Colunas curtas fixas: nao cortam a 960 px; codigo e descricao dividem o resto.
     Tabela {
         vertical-stretch: 1;
         colunas: [
-            // Colunas curtas fixas: nao cortam a 960 px; codigo e descricao dividem o resto.
             { titulo: @tr("Código"), peso: 2 },
             { titulo: @tr("Descrição"), peso: 5 },
             { titulo: @tr("EAN"), largura: 116px },
