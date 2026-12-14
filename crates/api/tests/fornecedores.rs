@@ -216,7 +216,8 @@ async fn bloquear_exige_permissao_e_motivo(pool: PgPool) {
     let f = fornecedor_ativo(&a.app, &a.token, "F", CNPJ_F).await;
     let (s, _) = a.situacao(&a.editor, f, "bloqueado", Some("atraso")).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
-    for motivo in [None, Some("  ")] {
+    let longo = "x".repeat(501);
+    for motivo in [None, Some("  "), Some(longo.as_str())] {
         let (s, v) = a.situacao(&a.token, f, "bloqueado", motivo).await;
         assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
         assert_eq!(v["campo"], "motivo");

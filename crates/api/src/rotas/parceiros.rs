@@ -228,7 +228,7 @@ pub async fn atualizar(
     let (doc, tipo, nome) = validar(&e)?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let antes: Linha = sqlx::query_as(&format!(
-        "SELECT {COLUNAS} FROM parceiro WHERE id = $1 FOR UPDATE"
+        "SELECT {COLUNAS} FROM parceiro WHERE id = $1 FOR NO KEY UPDATE"
     ))
     .bind(id)
     .fetch_one(&mut *tx)
@@ -278,6 +278,9 @@ pub async fn atualizar(
     Ok(axum::Json(depois))
 }
 
+/// Teto do motivo de bloqueio/desbloqueio, em caracteres.
+const MAX_MOTIVO: usize = 500;
+
 /// Muda a situacao do fornecedor. A permissao depende da transicao (`dominio::fornecedores`):
 /// homologar, inativar e reativar com `fornecedor.editar`; bloquear e sair do bloqueio com
 /// `fornecedor.bloquear` e motivo.
@@ -288,7 +291,7 @@ pub async fn atualizar(
     (status = 403, description = "PERMISSAO_NEGADA (fornecedor.editar ou fornecedor.bloquear, conforme a transicao)"),
     (status = 404, description = "NAO_ENCONTRADO"),
     (status = 409, description = "CONFLITO (campo situacao: transicao nao permitida ou mesma situacao)"),
-    (status = 422, description = "DADOS_INVALIDOS (campo situacao: parceiro nao e fornecedor; motivo: obrigatorio ao bloquear ou desbloquear)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo situacao: parceiro nao e fornecedor; motivo: obrigatorio ao bloquear ou desbloquear, ate 500 caracteres)"),
 ))]
 pub async fn situacao(
     State(estado): State<Estado>,
@@ -306,7 +309,7 @@ pub async fn situacao(
     }
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let antes: Linha = sqlx::query_as(&format!(
-        "SELECT {COLUNAS} FROM parceiro WHERE id = $1 FOR UPDATE"
+        "SELECT {COLUNAS} FROM parceiro WHERE id = $1 FOR NO KEY UPDATE"
     ))
     .bind(id)
     .fetch_one(&mut *tx)
@@ -324,6 +327,12 @@ pub async fn situacao(
     } else {
         opcional(e.motivo.as_deref())
     };
+    if motivo
+        .as_ref()
+        .is_some_and(|m| m.chars().count() > MAX_MOTIVO)
+    {
+        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "motivo"));
+    }
     // `motivo_bloqueio` so existe enquanto bloqueado; o motivo de sair fica na auditoria.
     let l: Linha = sqlx::query_as(&format!(
         "UPDATE parceiro SET situacao_fornecedor = $2, \
@@ -415,7 +424,7 @@ pub async fn definir_produtos(
     }
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let fornecedor: bool =
-        sqlx::query_scalar("SELECT fornecedor FROM parceiro WHERE id = $1 FOR UPDATE")
+        sqlx::query_scalar("SELECT fornecedor FROM parceiro WHERE id = $1 FOR NO KEY UPDATE")
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
