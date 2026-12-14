@@ -8,7 +8,7 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 - **Produtos e parceiros**: cadastro com EAN-13 e NCM validados, unidade, fornecedor principal e estoque mínimo por filial; fornecedores e clientes num só cadastro de parceiros (CPF/CNPJ).
 - **Estoque como livro-razão**: todo saldo vem de movimentações imutáveis (entrada, saída, ajuste, transferência, estorno). Nada é editado ou apagado; correção é sempre um estorno que aponta para o lançamento original.
 - **Custo médio ponderado** por filial, recalculado a cada entrada; saídas e perdas levam o custo do momento, e o estorno herda o custo do lançamento original.
-- **Lote/validade e número de série**: produto rastreado por lote sai em ordem de validade (FEFO); produto serializado é movimentado série a série, e cada série tem histórico próprio.
+- **Lote/validade e número de série**: para produto rastreado por lote, a saída sugere o lote que vence primeiro (FEFO); produto serializado é movimentado série a série, e cada série tem histórico próprio.
 - **Notas de entrada e saída** (registro, sem emissão fiscal), com chave de NF-e validada e estorno com justificativa.
 - **Transferências entre filiais** com estoque em trânsito, recebimento parcial (perda justificada e valorizada) e cancelamento.
 - **Ajuste de inventário** e **linha do tempo** do produto (filtrável por série), respeitando as filiais que cada usuário pode ver.

@@ -314,6 +314,9 @@ fn abrir(s: &Shell, j: &AppWindow, id: Option<&str>) {
     };
     drop(estado);
     // O minimo vem com os saldos da filial (busca pelo codigo; confere o id).
+    // shortcut: /estoque/saldos so traz produto inativo se tiver saldo, entao o minimo de um
+    // inativo sem saldo aparece vazio (e so e enviado se digitado); criar um GET do minimo
+    // na API se o minimo de inativos passar a importar.
     let filtro = FiltroSaldos {
         busca: Some(produto.codigo.clone()),
         abaixo_minimo: None,

@@ -92,6 +92,8 @@ pub async fn listar(
     }
     let busca = opcional(f.busca.as_deref()).map(|b| escapar_like(&b));
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    // shortcut: lista inteira, sem paginacao; paginar por cursor (como /produtos) se os
+    // parceiros de uma empresa passarem de alguns milhares.
     let linhas: Vec<Linha> = sqlx::query_as(&format!(
         "SELECT {COLUNAS} FROM parceiro \
          WHERE ($1::text IS NULL OR nome ILIKE '%' || $1 || '%' OR documento ILIKE '%' || $1 || '%') \
