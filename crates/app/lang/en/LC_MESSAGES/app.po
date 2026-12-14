@@ -2121,37 +2121,37 @@ msgid "44 dígitos"
 msgstr "44 digits"
 
 #: crates/app/ui/telas/notas.slint:572
-msgctxt "Editor"
+msgctxt "SecaoItens"
 msgid "Itens"
 msgstr "Items"
 
 #: crates/app/ui/telas/notas.slint:578
-msgctxt "Editor"
+msgctxt "SecaoItens"
 msgid "Buscar produto"
 msgstr "Search product"
 
 #: crates/app/ui/telas/notas.slint:579
-msgctxt "Editor"
+msgctxt "SecaoItens"
 msgid "Código, EAN ou descrição"
 msgstr "Code, EAN or description"
 
 #: crates/app/ui/telas/notas.slint:588
-msgctxt "Editor"
+msgctxt "SecaoItens"
 msgid "Produto"
 msgstr "Product"
 
 #: crates/app/ui/telas/notas.slint:596
-msgctxt "Editor"
+msgctxt "SecaoItens"
 msgid "Adicionar"
 msgstr "Add"
 
 #: crates/app/ui/telas/notas.slint:610
-msgctxt "Editor"
+msgctxt "SecaoItens"
 msgid "Adicione ao menos um item."
 msgstr "Add at least one item."
 
 #: crates/app/ui/telas/notas.slint:610
-msgctxt "Editor"
+msgctxt "SecaoItens"
 msgid "Busque um produto e clique em Adicionar."
 msgstr "Search for a product and click Add."
 

@@ -3,6 +3,7 @@ pub mod auditoria;
 pub mod empresa;
 pub mod estoque;
 pub mod filiais;
+pub mod itens;
 pub mod notas;
 pub mod parceiros;
 pub mod perfis;
@@ -20,15 +21,15 @@ const PAUSA_BUSCA: Duration = Duration::from_millis(400);
 
 /// Callbacks da busca de uma tela: `(agora, pausada)`. `agora` (Enter ou filtro) cancela a
 /// pausa e chama `carregar`; `pausada` (digitando) chama depois de uma pausa. So carrega se
-/// `tela` ainda for a atual (a pausa pode vencer depois de sair dela).
+/// a tela atual ainda for uma de `telas` (a pausa pode vencer depois de sair dela).
 pub(crate) fn busca_com_pausa(
     s: &Shell,
-    tela: Tela,
+    telas: &'static [Tela],
     carregar: fn(&Shell, &AppWindow),
 ) -> (impl Fn() + 'static, impl Fn() + 'static) {
     let pausa = Rc::new(Timer::default());
     let buscar = Rc::new(s.com(move |s, j, ()| {
-        if j.get_tela_atual() == tela {
+        if telas.contains(&j.get_tela_atual()) {
             carregar(s, j);
         }
     }));

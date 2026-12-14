@@ -3,7 +3,7 @@
 //! item e paginacao ficam em `ui_notas_erro.rs`).
 mod comum;
 
-use app::{AppWindow, ItemNotaUi, NotasUi, Tela, config::Config, telas::shell};
+use app::{AppWindow, ItemNotaUi, ItensUi, NotasUi, Tela, config::Config, telas::shell};
 use comum::{criar_empresa_teste, criar_usuario_teste, esperar, subir_api};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use slint::{ComponentHandle, Model};
@@ -21,21 +21,21 @@ fn ocioso(j: &AppWindow) {
 }
 
 fn itens(j: &AppWindow) -> Vec<ItemNotaUi> {
-    j.global::<NotasUi>().get_itens().iter().collect()
+    j.global::<ItensUi>().get_itens().iter().collect()
 }
 
 /// Busca o produto pelo codigo e adiciona a nota.
 fn adicionar(j: &AppWindow, codigo: &str) {
-    let n = j.global::<NotasUi>();
-    n.set_busca_produto(codigo.into());
-    n.invoke_buscar_produto();
+    let it = j.global::<ItensUi>();
+    it.set_busca_produto(codigo.into());
+    it.invoke_buscar_produto();
     ocioso(j);
-    let opcoes: Vec<String> = n.get_opcoes_produto().iter().map(Into::into).collect();
+    let opcoes: Vec<String> = it.get_opcoes_produto().iter().map(Into::into).collect();
     assert_eq!(opcoes.len(), 1, "{opcoes:?}");
     assert!(opcoes[0].starts_with(codigo), "{opcoes:?}");
-    n.set_produto(0);
+    it.set_produto(0);
     let antes = itens(j).len();
-    n.invoke_adicionar_item();
+    it.invoke_adicionar_item();
     ocioso(j);
     assert_eq!(itens(j).len(), antes + 1);
 }
@@ -51,12 +51,12 @@ fn campo(j: &AppWindow, rotulo: &str, texto: &str) {
 
 /// Edita a linha `i` como a UI faria e avisa a tela.
 fn editar(j: &AppWindow, i: usize, f: impl FnOnce(&mut ItemNotaUi)) {
-    let n = j.global::<NotasUi>();
-    let modelo = n.get_itens();
+    let it = j.global::<ItensUi>();
+    let modelo = it.get_itens();
     let mut item = modelo.row_data(i).unwrap();
     f(&mut item);
     modelo.set_row_data(i, item);
-    n.invoke_item_editado();
+    it.invoke_item_editado();
 }
 
 async fn produto(pool: &PgPool, emp: Uuid, codigo: &str, unidade: &str, rastreio: &str) {
@@ -128,6 +128,7 @@ async fn registra_entrada_e_saida(pool: PgPool) {
             dir.path().join("c.json"),
         );
         let n = j.global::<NotasUi>();
+        let it = j.global::<ItensUi>();
         j.invoke_entrar("est@x.com".into(), SENHA.into());
         ocioso(&j);
         j.invoke_navegar(Tela::Notas);
@@ -179,7 +180,7 @@ async fn registra_entrada_e_saida(pool: PgPool) {
         // Com serie, a quantidade e o numero de series.
         assert_eq!(itens(&j)[2].quantidade, "2");
         // 10 * 2,50 + 2,5 * 4 + 2 * 100
-        assert_eq!(n.get_total(), "R$ 235,00");
+        assert_eq!(it.get_total(), "R$ 235,00");
         n.invoke_registrar();
         ocioso(&j);
         assert_eq!(j.get_aviso(), "NOTA_REGISTRADA");
@@ -205,7 +206,7 @@ async fn registra_entrada_e_saida(pool: PgPool) {
         campo(&j, "Qtd. (UN)", "3");
         campo(&j, "Valor unit. (R$)", "5");
         assert_eq!(itens(&j)[0].quantidade, "3");
-        assert_eq!(n.get_total(), "R$ 15,00");
+        assert_eq!(it.get_total(), "R$ 15,00");
         adicionar(&j, "L-1");
         let lote = itens(&j)[1].clone();
         assert_eq!(lote.opcoes_lote.row_count(), 1);
@@ -229,7 +230,7 @@ async fn registra_entrada_e_saida(pool: PgPool) {
         assert!(itens(&j)[2].series.row_data(1).unwrap().marcada);
         assert_eq!(itens(&j)[2].quantidade, "1");
         editar(&j, 2, |i| i.valor = "150".into());
-        assert_eq!(n.get_total(), "R$ 173,00");
+        assert_eq!(it.get_total(), "R$ 173,00");
         n.invoke_registrar();
         ocioso(&j);
         assert_eq!(j.get_aviso(), "NOTA_REGISTRADA");

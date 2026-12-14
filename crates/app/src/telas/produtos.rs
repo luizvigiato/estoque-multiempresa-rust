@@ -145,7 +145,7 @@ fn pedido(g: &ProdutosUi<'_>, fornecedor: Option<Uuid>) -> Result<ProdutoEntrada
 
 pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<ProdutosUi>();
-    let (agora, pausada) = busca_com_pausa(s, crate::Tela::Produtos, carregar);
+    let (agora, pausada) = busca_com_pausa(s, &[crate::Tela::Produtos], carregar);
     g.on_buscar(agora);
     g.on_busca_editada(pausada);
     let mais = s.com(|s, _, ()| {

@@ -3,7 +3,9 @@
 mod comum;
 
 use app::telas::shell;
-use app::{AppWindow, ErroCampo, ItemNotaUi, NotasUi, Tela, cliente::Cliente, config::Config};
+use app::{
+    AppWindow, ErroCampo, ItemNotaUi, ItensUi, NotasUi, Tela, cliente::Cliente, config::Config,
+};
 use comum::{criar_empresa_teste, criar_usuario_teste, esperar, subir_api};
 use dominio::{
     auth::PedidoLogin,
@@ -33,22 +35,22 @@ fn entrar(j: &AppWindow, email: &str) {
 }
 
 fn adicionar(j: &AppWindow, codigo: &str) {
-    let n = j.global::<NotasUi>();
-    n.set_busca_produto(codigo.into());
-    n.invoke_buscar_produto();
+    let it = j.global::<ItensUi>();
+    it.set_busca_produto(codigo.into());
+    it.invoke_buscar_produto();
     ocioso(j);
-    n.set_produto(0);
-    n.invoke_adicionar_item();
+    it.set_produto(0);
+    it.invoke_adicionar_item();
     ocioso(j);
 }
 
 fn editar(j: &AppWindow, i: usize, f: impl FnOnce(&mut ItemNotaUi)) {
-    let n = j.global::<NotasUi>();
-    let modelo = n.get_itens();
+    let it = j.global::<ItensUi>();
+    let modelo = it.get_itens();
     let mut item = modelo.row_data(i).unwrap();
     f(&mut item);
     modelo.set_row_data(i, item);
-    n.invoke_item_editado();
+    it.invoke_item_editado();
 }
 
 fn erro(j: &AppWindow) -> (String, String) {
@@ -156,6 +158,7 @@ async fn erro_no_item_destaca_linha(pool: PgPool) {
             dir.path().join("c.json"),
         );
         let n = j.global::<NotasUi>();
+        let it = j.global::<ItensUi>();
         entrar(&j, "est@x.com");
         assert_eq!(n.get_linhas().row_count(), 50);
         assert!(n.get_tem_mais());
@@ -196,7 +199,7 @@ async fn erro_no_item_destaca_linha(pool: PgPool) {
             erro(&j),
             ("itens[0].quantidade".into(), "QUANTIDADE_INTEIRA".into())
         );
-        assert_eq!(n.get_item_erro(), 0);
+        assert_eq!(it.get_item_erro(), 0);
 
         // Saldo insuficiente no segundo item: a API aponta itens[1].quantidade.
         editar(&j, 0, |i| i.quantidade = "1".into());
@@ -214,14 +217,14 @@ async fn erro_no_item_destaca_linha(pool: PgPool) {
                 "ESTOQUE_SALDO_INSUFICIENTE".into()
             )
         );
-        assert_eq!(n.get_item_erro(), 1);
+        assert_eq!(it.get_item_erro(), 1);
         assert!(n.get_editando(), "o editor continua aberto");
         assert_eq!(j.get_aviso(), "");
 
         // Remover a linha some com o destaque (os indices mudam).
-        n.invoke_remover_item(1);
+        it.invoke_remover_item(1);
         assert_eq!(erro(&j).0, "");
-        assert_eq!(n.get_item_erro(), -1);
+        assert_eq!(it.get_item_erro(), -1);
         n.invoke_registrar();
         ocioso(&j);
         assert_eq!(j.get_aviso(), "NOTA_REGISTRADA");

@@ -1,0 +1,349 @@
+import { CheckBox, ScrollView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
+import { CampoCombo } from "produtos.slint";
+import { ItemSerie, ErroBloco, Rotulo } from "estoque.slint";
+
+// Item em edicao (nota nova ou transferencia). `rastreio`: 0 nenhum, 1 lote, 2 serie. Com serie a quantidade
+// e o numero de series (preenchida pelo Rust). `lote-ids` acompanha `opcoes-lote` (saida, FEFO).
+export struct ItemNotaUi {
+    produto-id: string,
+    produto: string,
+    sigla: string,
+    rastreio: int,
+    entrada: bool,
+    quantidade: string,
+    valor: string,
+    lote-codigo: string,
+    validade: string,
+    opcoes-lote: [string],
+    lote-ids: [string],
+    lote: int,
+    series: [ItemSerie],
+    series-texto: string,
+}
+
+// Itens do editor aberto (nota nova ou transferencia), compartilhados pelas duas telas
+// (`telas::itens`): busca de produto, linhas com lote/series, erros por linha e total.
+export global ItensUi {
+    // Nota: valor unitario, subtotal e total; transferencia: so quantidades.
+    in property <bool> com-valor: true;
+    in-out property <string> busca-produto;
+    in property <[string]> opcoes-produto;
+    in-out property <int> produto;
+    in property <[ItemNotaUi]> itens;
+    in property <[string]> subtotais; // um por item; "—" se incompleto
+    in property <string> total;
+    // Linha com erro (validacao local ou `itens[i].campo` da API) e o campo dentro dela.
+    in property <int> item-erro: -1;
+    in property <string> item-erro-campo;
+    // Adicionando um item (busca lotes/series): o botao espera, sem linhas duplicadas.
+    in property <bool> adicionando;
+    callback buscar-produto();
+    callback busca-produto-editada();
+    callback adicionar-item();
+    callback remover-item(int);
+    callback item-editado();
+    // "Cancelar" do editor: com itens, pede confirmacao antes de descartar.
+    callback cancelar();
+}
+
+// Bloco com borda: cabecalho ou itens do editor.
+export component Secao inherits Rectangle {
+    in property <string> titulo;
+
+    background: Tema.superficie;
+    border-color: Tema.borda;
+    border-width: 1px;
+    border-radius: 10px;
+    height: i-conteudo.preferred-height;
+
+    i-conteudo := VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        Text {
+            text: root.titulo;
+            color: Tema.texto;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        @children
+    }
+}
+
+// Valor so de leitura alinhado com os campos ao lado (rotulo em cima).
+export component ValorCampo inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+    in property <bool> destaque;
+    in property <TextHorizontalAlignment> alinhamento: right;
+
+    spacing: 6px;
+    alignment: start;
+    Rotulo {
+        text: root.rotulo;
+        horizontal-alignment: root.alinhamento;
+    }
+    Text {
+        height: 32px;
+        text: root.valor;
+        color: Tema.texto;
+        font-size: 14px;
+        font-weight: root.destaque ? 700 : 400;
+        horizontal-alignment: root.alinhamento;
+        vertical-alignment: center;
+    }
+}
+
+// Uma linha do editor de itens. Os campos editaveis vem por `<=>` do modelo.
+component EditorItem inherits Rectangle {
+    in property <int> indice;
+    in property <ItemNotaUi> item;
+    in property <string> subtotal;
+    in property <bool> livre;
+    in-out property <string> quantidade;
+    in-out property <string> valor;
+    in-out property <string> lote-codigo;
+    in-out property <string> validade;
+    in-out property <int> lote;
+    in-out property <string> series-texto;
+    callback marcar(int, bool);
+
+    property <string> prefixo: "itens[" + indice + "].";
+    property <bool> com-lote: item.rastreio == 1;
+    property <bool> com-serie: item.rastreio == 2;
+    property <bool> destacada: ErroCampo.campo != "" && ItensUi.item-erro == indice;
+    property <string> c: ItensUi.item-erro-campo;
+    // Campo com erro que nao tem `CampoTexto`/`CampoCombo` visivel: a mensagem vai no rodape.
+    property <bool> erro-solto: destacada && !(
+        (c == "quantidade" && !com-serie) || c == "valor_unitario"
+        || (com-lote && item.entrada && (c == "lote" || c == "validade"))
+        || (com-lote && !item.entrada && c == "lote_id" && item.opcoes-lote.length > 0)
+        || (com-serie && item.entrada && c == "series"));
+
+    background: Tema.superficie;
+    border-radius: 8px;
+    border-width: destacada ? 2px : 1px;
+    border-color: destacada ? Tema.perigo : Tema.borda;
+    height: i-layout.preferred-height;
+
+    i-layout := VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 120px;
+                alignment: start;
+                spacing: 4px;
+                Text {
+                    text: (root.indice + 1) + ". " + root.item.produto;
+                    color: Tema.texto;
+                    font-size: 14px;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.item.sigla
+                        + (root.com-lote ? " · " + @tr("Lote e validade") : root.com-serie ? " · " + @tr("Número de série") : "");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    overflow: elide;
+                }
+            }
+            if !root.com-serie: CampoTexto {
+                width: 104px;
+                rotulo: @tr("Qtd. ({})", root.item.sigla);
+                dica: "0";
+                campo: root.prefixo + "quantidade";
+                texto <=> root.quantidade;
+                habilitado: root.livre;
+                editado => { ItensUi.item-editado(); }
+            }
+            if root.com-serie: ValorCampo {
+                width: 104px;
+                rotulo: @tr("Qtd. ({})", root.item.sigla);
+                valor: root.item.quantidade == "" ? "0" : root.item.quantidade;
+                alinhamento: left;
+            }
+            if ItensUi.com-valor: CampoTexto {
+                width: 120px;
+                rotulo: @tr("Valor unit. (R$)");
+                dica: "0,00";
+                campo: root.prefixo + "valor_unitario";
+                texto <=> root.valor;
+                habilitado: root.livre;
+                editado => { ItensUi.item-editado(); }
+            }
+            if ItensUi.com-valor: ValorCampo {
+                width: 96px;
+                rotulo: @tr("Subtotal");
+                valor: root.subtotal;
+                destaque: true;
+            }
+            // Alinhado a linha dos campos (abaixo dos rotulos), mesmo com mensagem de erro.
+            VerticalLayout {
+                alignment: start;
+                padding-top: 23px;
+                BotaoIcone {
+                    comandos: Icones.fechar;
+                    dica: @tr("Remover item");
+                    clicado => { ItensUi.remover-item(root.indice); }
+                }
+            }
+        }
+
+        // Lote: a entrada informa codigo e validade; a saida escolhe um lote com saldo (FEFO).
+        if root.com-lote && root.item.entrada: HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            CampoTexto {
+                width: 200px;
+                rotulo: @tr("Lote");
+                dica: @tr("Código do lote");
+                campo: root.prefixo + "lote";
+                texto <=> root.lote-codigo;
+                habilitado: root.livre;
+            }
+            CampoTexto {
+                width: 160px;
+                rotulo: @tr("Validade (opcional)");
+                dica: @tr("dd/mm/aaaa");
+                campo: root.prefixo + "validade";
+                texto <=> root.validade;
+                habilitado: root.livre;
+            }
+        }
+        if root.com-lote && !root.item.entrada && root.item.opcoes-lote.length > 0: CampoCombo {
+            rotulo: @tr("Lote (vence primeiro no topo)");
+            campo: root.prefixo + "lote_id";
+            opcoes: root.item.opcoes-lote;
+            indice <=> root.lote;
+            habilitado: root.livre;
+        }
+        if root.com-lote && !root.item.entrada && root.item.opcoes-lote.length == 0: Text {
+            text: @tr("Nenhum lote com saldo nesta filial.");
+            color: Tema.texto-suave;
+            font-size: 13px;
+        }
+
+        // Series: a entrada digita os numeros; a saida marca os que estao em estoque.
+        if root.com-serie && root.item.entrada: CampoTexto {
+            rotulo: @tr("Números de série");
+            dica: @tr("Separados por vírgula; a quantidade é o número de séries");
+            campo: root.prefixo + "series";
+            texto <=> root.series-texto;
+            habilitado: root.livre;
+            editado => { ItensUi.item-editado(); }
+        }
+        if root.com-serie && !root.item.entrada: VerticalLayout {
+            spacing: 6px;
+            Rotulo {
+                text: @tr("Séries que saem");
+            }
+            if root.item.series.length == 0: Text {
+                text: @tr("Nenhuma série em estoque nesta filial.");
+                color: Tema.texto-suave;
+                font-size: 13px;
+            }
+            if root.item.series.length > 0: Rectangle {
+                height: min(i-lista.preferred-height + 12px, 96px);
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                clip: true;
+                ScrollView {
+                    VerticalLayout {
+                        padding: 6px;
+                        padding-left: 12px;
+                        i-lista := VerticalLayout {
+                            alignment: start;
+                            for s[k] in root.item.series: CheckBox {
+                                text: s.numero;
+                                checked: s.marcada;
+                                enabled: root.livre;
+                                toggled => {
+                                    ErroCampo.campo = "";
+                                    root.marcar(k, self.checked);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.erro-solto: ErroBloco { }
+    }
+}
+
+// Bloco "Itens" do editor: busca + combo + "Adicionar" e as linhas.
+export component SecaoItens inherits Secao {
+    in property <bool> livre;
+    in property <bool> carregando;
+
+    titulo: @tr("Itens");
+    HorizontalLayout {
+        spacing: 12px;
+        CampoTexto {
+            min-width: 140px;
+            preferred-width: 220px;
+            rotulo: @tr("Buscar produto");
+            dica: @tr("Código, EAN ou descrição");
+            texto <=> ItensUi.busca-produto;
+            habilitado: root.livre;
+            editado => { ItensUi.busca-produto-editada(); }
+            confirmado => { ItensUi.buscar-produto(); }
+        }
+        CampoCombo {
+            horizontal-stretch: 1;
+            min-width: 160px;
+            rotulo: @tr("Produto");
+            opcoes: ItensUi.opcoes-produto;
+            indice <=> ItensUi.produto;
+            habilitado: root.livre && ItensUi.opcoes-produto.length > 0;
+        }
+        VerticalLayout {
+            alignment: end;
+            Botao {
+                texto: @tr("Adicionar");
+                estilo: EstiloBotao.secundario;
+                habilitado: root.livre && !root.carregando && !ItensUi.adicionando && ItensUi.opcoes-produto.length > 0;
+                clicado => { ItensUi.adicionar-item(); }
+            }
+        }
+    }
+
+    if ItensUi.itens.length == 0: Rectangle {
+        height: 64px;
+        border-radius: 8px;
+        border-width: ErroCampo.campo == "itens" ? 2px : 1px;
+        border-color: ErroCampo.campo == "itens" ? Tema.perigo : Tema.borda;
+        Text {
+            text: ErroCampo.campo == "itens" ? @tr("Adicione ao menos um item.") : @tr("Busque um produto e clique em Adicionar.");
+            color: ErroCampo.campo == "itens" ? Tema.perigo : Tema.texto-suave;
+            font-size: 13px;
+        }
+    }
+
+    for it[i] in ItensUi.itens: EditorItem {
+        indice: i;
+        item: it;
+        subtotal: ItensUi.subtotais[i];
+        livre: root.livre;
+        quantidade <=> it.quantidade;
+        valor <=> it.valor;
+        lote-codigo <=> it.lote-codigo;
+        validade <=> it.validade;
+        lote <=> it.lote;
+        series-texto <=> it.series-texto;
+        marcar(k, marcada) => {
+            it.series[k] = { numero: it.series[k].numero, marcada: marcada };
+            ItensUi.item-editado();
+        }
+    }
+}

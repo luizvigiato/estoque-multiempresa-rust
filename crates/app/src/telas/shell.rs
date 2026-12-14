@@ -3,7 +3,9 @@
 //! O estado vive na thread da UI (`Rc<RefCell<_>>`); so dados `Send` (cliente, DTOs) vao
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
-use super::{auditoria, empresa, estoque, filiais, notas, parceiros, perfis, produtos, usuarios};
+use super::{
+    auditoria, empresa, estoque, filiais, itens, notas, parceiros, perfis, produtos, usuarios,
+};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
 use crate::estado::{
@@ -44,6 +46,7 @@ pub(crate) struct Estado {
     pub(crate) parceiros: parceiros::Consulta,
     pub(crate) estoque: estoque::Consulta,
     pub(crate) notas: notas::Consulta,
+    pub(crate) itens: itens::Editor,
 }
 
 impl Estado {
@@ -111,6 +114,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             parceiros: parceiros::Consulta::default(),
             estoque: estoque::Consulta::default(),
             notas: notas::Consulta::default(),
+            itens: itens::Editor::default(),
         })),
     };
 
@@ -175,15 +179,20 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
     });
     janela.on_alternar_tema(move || alternar_tema(()));
 
-    empresa::conectar(&s, janela);
-    filiais::conectar(&s, janela);
-    usuarios::conectar(&s, janela);
-    perfis::conectar(&s, janela);
-    auditoria::conectar(&s, janela);
-    produtos::conectar(&s, janela);
-    parceiros::conectar(&s, janela);
-    estoque::conectar(&s, janela);
-    notas::conectar(&s, janela);
+    conectar_telas(&s, janela);
+}
+
+fn conectar_telas(s: &Shell, janela: &AppWindow) {
+    empresa::conectar(s, janela);
+    filiais::conectar(s, janela);
+    usuarios::conectar(s, janela);
+    perfis::conectar(s, janela);
+    auditoria::conectar(s, janela);
+    produtos::conectar(s, janela);
+    parceiros::conectar(s, janela);
+    estoque::conectar(s, janela);
+    notas::conectar(s, janela);
+    itens::conectar(s, janela);
 }
 
 impl Shell {
@@ -441,6 +450,7 @@ impl Shell {
         e.parceiros = parceiros::Consulta::default();
         e.estoque = estoque::Consulta::default();
         e.notas = notas::Consulta::default();
+        e.itens = itens::Editor::default();
         drop(e);
         j.set_ocupado(false);
         j.set_carregando(false);
@@ -454,6 +464,7 @@ impl Shell {
         parceiros::limpar(j);
         estoque::limpar(j);
         notas::limpar(j);
+        itens::limpar(j);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));

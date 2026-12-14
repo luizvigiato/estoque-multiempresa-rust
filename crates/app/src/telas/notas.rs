@@ -3,8 +3,6 @@
 //! estorno da nota inteira (`POST /notas/{id}/estornar`).
 mod editor;
 
-pub use editor::{itens_da_ui, total_da_nota};
-
 use super::estoque::{curto, data_hora};
 use super::shell::{Shell, erro_campo, modelo};
 use crate::formato::{data_de_texto, decimal_para_texto, moeda};
@@ -318,7 +316,6 @@ pub(crate) fn limpar(j: &AppWindow) {
     g.set_de(SharedString::new());
     g.set_ate(SharedString::new());
     g.set_editando(false);
-    g.set_itens(modelo(Vec::new()));
     g.set_detalhe_aberto(false);
     g.set_detalhe_carregando(false);
     g.set_detalhe_itens(modelo(Vec::new()));

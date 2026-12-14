@@ -165,7 +165,7 @@ pub(crate) fn series_de_texto(t: &str) -> Result<Vec<String>, &'static str> {
 
 pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<EstoqueUi>();
-    let (agora, pausada) = busca_com_pausa(s, Tela::Estoque, buscar_saldos);
+    let (agora, pausada) = busca_com_pausa(s, &[Tela::Estoque], buscar_saldos);
     g.on_buscar(agora);
     g.on_busca_editada(pausada);
     let abrir = s.com(|s, j, ()| abrir_ajuste(s, j));

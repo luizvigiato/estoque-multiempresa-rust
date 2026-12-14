@@ -45,7 +45,7 @@ fn documento(s: &str) -> Option<String> {
 
 pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<ParceirosUi>();
-    let (agora, pausada) = busca_com_pausa(s, crate::Tela::Parceiros, carregar);
+    let (agora, pausada) = busca_com_pausa(s, &[crate::Tela::Parceiros], carregar);
     g.on_buscar(agora);
     g.on_busca_editada(pausada);
     let salvar = s.com(|s, j, ()| salvar(s, j));
