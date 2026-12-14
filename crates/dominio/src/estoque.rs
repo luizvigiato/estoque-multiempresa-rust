@@ -367,6 +367,8 @@ mod testes {
 
 /// Filtro de `GET /estoque/saldos`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema, utoipa::IntoParams))]
+#[cfg_attr(feature = "openapi", into_params(parameter_in = Query))]
 pub struct FiltroSaldos {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub busca: Option<String>,
@@ -376,6 +378,7 @@ pub struct FiltroSaldos {
 
 /// Lado da filial ativa em `GET /transferencias`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum Direcao {
     Enviadas,
@@ -384,6 +387,8 @@ pub enum Direcao {
 
 /// Filtro de `GET /transferencias`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema, utoipa::IntoParams))]
+#[cfg_attr(feature = "openapi", into_params(parameter_in = Query))]
 pub struct FiltroTransferencias {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub situacao: Option<SituacaoTransferencia>,

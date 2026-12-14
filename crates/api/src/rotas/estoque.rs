@@ -3,6 +3,7 @@ use axum::{extract::State, http::StatusCode};
 use chrono::{DateTime, NaiveDate, Utc};
 use dominio::{
     erros::CodigoErro,
+    estoque::FiltroSaldos,
     estoque::{
         AjusteEntrada, ItemNotaEntrada, LoteSaldo, MovimentacaoSaida, SaldoSaida, TipoMovimentacao,
     },
@@ -29,13 +30,6 @@ use crate::{
     estado::Estado,
     estoque::{Movimento, movimentar, resolver_series_entrada, resolver_series_saida},
 };
-
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-pub struct FiltroSaldos {
-    pub busca: Option<String>,
-    pub abaixo_minimo: Option<bool>,
-}
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]

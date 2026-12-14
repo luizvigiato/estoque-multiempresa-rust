@@ -7,6 +7,7 @@ use axum::{extract::State, http::StatusCode};
 use chrono::{DateTime, Utc};
 use dominio::{
     erros::CodigoErro,
+    estoque::{Direcao, FiltroTransferencias},
     estoque::{
         ItemNotaEntrada, ItemTransferenciaSaida, RecebimentoEntrada, SituacaoTransferencia,
         TipoMovimentacao, TransferenciaEntrada, TransferenciaSaida,
@@ -15,7 +16,6 @@ use dominio::{
     produtos::{Rastreio, Unidade, validar_quantidade},
 };
 use rust_decimal::Decimal;
-use serde::Deserialize;
 use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -35,22 +35,6 @@ use crate::{
     estado::Estado,
     estoque::{Movimento, movimentar, no_item, resolver_series_saida},
 };
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum Direcao {
-    /// A filial ativa e a origem.
-    Enviadas,
-    /// A filial ativa e o destino.
-    Recebidas,
-}
-
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-pub struct FiltroTransferencias {
-    pub situacao: Option<SituacaoTransferencia>,
-    pub direcao: Option<Direcao>,
-}
 
 type LinhaTransferencia = (
     Uuid,

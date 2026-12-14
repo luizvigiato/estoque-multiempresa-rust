@@ -3,12 +3,14 @@ use chrono::{Datelike, NaiveDate};
 use rust_decimal::{Decimal, RoundingStrategy};
 use std::str::FromStr;
 
-/// Grupos de milhar validos: 1 a 3 digitos, depois grupos de exatamente 3 (`1.234.567`).
+/// Grupos de milhar validos: 1 a 3 digitos sem zero a esquerda, depois grupos de exatamente 3
+/// (`1.234.567`).
 fn milhares_validos(s: &str) -> bool {
     let mut grupos = s.split('.');
     let primeiro = grupos.next().unwrap_or_default();
     (1..=3).contains(&primeiro.len())
         && primeiro.bytes().all(|b| b.is_ascii_digit())
+        && (primeiro.len() == 1 || !primeiro.starts_with('0'))
         && grupos.all(|g| g.len() == 3 && g.bytes().all(|b| b.is_ascii_digit()))
 }
 
@@ -16,31 +18,22 @@ fn so_digitos(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Decimal digitado pelo usuario. pt-BR primeiro: com virgula, os pontos sao milhar
-/// (`1.234,56`); sem virgula, `1.234` (ponto + exatamente 3 digitos, 1 a 3 antes) tambem e
-/// milhar (= 1234), e qualquer outro ponto unico e separador decimal (`10.5`). Aceita `-`
-/// inicial (ajustes tem sinal). Recusa vazio, letras, mais de uma virgula e milhar mal agrupado.
+/// Decimal digitado pelo usuario, com `-` inicial opcional (use em ajustes, que tem sinal; para
+/// quantidades e precos use `decimal_positivo_de_texto`). Regra, sem adivinhar:
+/// - com virgula: a virgula e o separador decimal e os pontos da parte inteira sao milhar
+///   (`1.234,56`);
+/// - sem virgula e 2 ou mais pontos: pontos de milhar (`1.234.567`);
+/// - sem virgula e um unico ponto: separador decimal, sempre (`1.500` = 1,5; `0.125`).
+///
+/// Recusa vazio, letras, mais de uma virgula e milhar mal agrupado.
 #[must_use]
 pub fn decimal_de_texto(s: &str) -> Option<Decimal> {
     let t = s.trim();
     let (neg, t) = t.strip_prefix('-').map_or((false, t), |r| (true, r));
     let (inteira, frac) = match t.split_once(',') {
-        Some((i, f)) => {
-            if f.contains(',') || f.contains('.') || !so_digitos(f) {
-                return None;
-            }
-            (i, f)
-        }
-        None => match t.split_once('.') {
-            Some((i, f))
-                if !(f.is_empty()
-                    || f.contains('.')
-                    || f.len() == 3 && (1..=3).contains(&i.len())) =>
-            {
-                (i, f)
-            }
-            _ => (t, ""),
-        },
+        Some((i, f)) => (i, Some(f)),
+        None if t.matches('.').count() == 1 => t.split_once('.').map(|(i, f)| (i, Some(f)))?,
+        None => (t, None),
     };
     let inteira = if inteira.contains('.') {
         if !milhares_validos(inteira) {
@@ -50,16 +43,20 @@ pub fn decimal_de_texto(s: &str) -> Option<Decimal> {
     } else {
         inteira.to_owned()
     };
-    // Sem virgula e sem ponto decimal: `frac` vazio; com ponto decimal valido `frac` tem digitos.
-    if !so_digitos(&inteira) || (!frac.is_empty() && !so_digitos(frac)) {
+    if !so_digitos(&inteira) || frac.is_some_and(|f| !so_digitos(f)) {
         return None;
     }
-    let d = Decimal::from_str(&format!(
-        "{inteira}.{}",
-        if frac.is_empty() { "0" } else { frac }
-    ))
-    .ok()?;
+    let d = Decimal::from_str(&format!("{inteira}.{}", frac.unwrap_or("0"))).ok()?;
     Some(if neg { -d } else { d })
+}
+
+/// Como `decimal_de_texto`, mas so valores maiores que zero e sem sinal: quantidades e precos.
+#[must_use]
+pub fn decimal_positivo_de_texto(s: &str) -> Option<Decimal> {
+    if s.trim_start().starts_with('-') {
+        return None;
+    }
+    decimal_de_texto(s).filter(|d| *d > Decimal::ZERO)
 }
 
 /// `1234.5`, 2 casas -> `1.234,50` (arredonda se houver mais casas).
@@ -117,8 +114,13 @@ mod testes {
         for (t, d) in [
             ("10,5", dec!(10.5)),
             ("1.234,56", dec!(1234.56)),
+            ("1.234,5", dec!(1234.5)),
             ("10.5", dec!(10.5)),
-            ("1.234", dec!(1234)),
+            ("0.5", dec!(0.5)),
+            ("0.125", dec!(0.125)),
+            ("1.500", dec!(1.5)),
+            ("1.234", dec!(1.234)),
+            ("0,125", dec!(0.125)),
             ("1.234.567", dec!(1234567)),
             ("1234.5678", dec!(1234.5678)),
             ("1234.567", dec!(1234.567)),
@@ -150,8 +152,18 @@ mod testes {
             "1.,5",
             "5.",
             "R$ 10",
+            "0.000.1",
+            "000.123,4",
         ] {
             assert_eq!(decimal_de_texto(t), None, "{t}");
+        }
+    }
+
+    #[test]
+    fn decimal_positivo_recusa_zero_e_sinal() {
+        assert_eq!(decimal_positivo_de_texto("1.500"), Some(dec!(1.5)));
+        for t in ["0", "0,00", "-1", " -1,5", "abc", ""] {
+            assert_eq!(decimal_positivo_de_texto(t), None, "{t}");
         }
     }
 

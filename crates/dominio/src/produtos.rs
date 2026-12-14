@@ -142,6 +142,8 @@ pub struct FiltroProdutos {
 
 /// Filtro de `GET /parceiros`; `papel` e `fornecedor` ou `cliente`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema, utoipa::IntoParams))]
+#[cfg_attr(feature = "openapi", into_params(parameter_in = Query))]
 pub struct FiltroParceiros {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub busca: Option<String>,

@@ -4,9 +4,9 @@ use dominio::{
     documentos::{Cnpj, Cpf},
     erros::CodigoErro,
     permissoes::Permissao,
+    produtos::FiltroParceiros,
     produtos::{ParceiroEntrada, ParceiroSaida},
 };
-use serde::Deserialize;
 use serde_json::json;
 use uuid::Uuid;
 
@@ -50,15 +50,6 @@ fn saida(l: Linha) -> ParceiroSaida {
         contatos: l.7,
         ativo: l.8,
     }
-}
-
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-pub struct FiltroParceiros {
-    /// Parte do nome ou do documento.
-    pub busca: Option<String>,
-    /// `fornecedor` ou `cliente`.
-    pub papel: Option<String>,
 }
 
 /// Valida a entrada e devolve (documento so com digitos, tipo, nome).
