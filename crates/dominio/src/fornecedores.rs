@@ -22,7 +22,7 @@ pub enum SituacaoFornecedor {
 /// |---------------|----------------|-----------|-----------|-----------|
 /// | em_homologacao| -              | editar    | bloquear  | -         |
 /// | ativo         | -              | -         | bloquear  | editar    |
-/// | bloqueado     | -              | bloquear  | -         | editar    |
+/// | bloqueado     | -              | bloquear  | -         | bloquear  |
 /// | inativo       | -              | editar    | -         | -         |
 #[must_use]
 pub fn transicao(de: SituacaoFornecedor, para: SituacaoFornecedor) -> Option<Permissao> {
