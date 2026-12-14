@@ -1,6 +1,7 @@
 //! Auditoria append-only encadeada por hash (SHA-256) por empresa.
 use crate::db::tenant::Contexto;
 use chrono::{DateTime, SecondsFormat, SubsecRound, Utc};
+use futures_util::TryStreamExt;
 use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, Row};
 use std::net::IpAddr;
@@ -124,15 +125,15 @@ pub async fn verificar(
     tx: &mut PgConnection,
     empresa_id: Uuid,
 ) -> Result<Option<i64>, sqlx::Error> {
-    let linhas = sqlx::query(
+    // Em fluxo: a trilha cresce sem limite e nao precisa caber inteira na memoria.
+    let mut linhas = sqlx::query(
         "SELECT id, usuario_id, filial_id, host(ip) AS ip, acao, entidade, entidade_id, antes::text AS antes, depois::text AS depois, \
          criado_em, hash_anterior, hash FROM auditoria WHERE empresa_id = $1 ORDER BY id",
     )
     .bind(empresa_id)
-    .fetch_all(&mut *tx)
-    .await?;
+    .fetch(&mut *tx);
     let mut esperado_anterior = vec![0u8; 32];
-    for l in linhas {
+    while let Some(l) = linhas.try_next().await? {
         let id: i64 = l.get("id");
         let hash_anterior: Vec<u8> = l.get("hash_anterior");
         let antes: Option<String> = l.get("antes");

@@ -273,6 +273,7 @@ dependencies = [
  "chrono",
  "dominio",
  "dotenvy",
+ "futures-util",
  "hex",
  "http-body-util",
  "rand 0.10.5",
