@@ -1873,10 +1873,6 @@ msgid "Saldos"
 msgstr "Balances"
 
 msgctxt "TelaEstoque"
-msgid "Selecione uma filial no cabeçalho"
-msgstr "Select a branch in the header"
-
-msgctxt "TelaEstoque"
 msgid "Saldos e ajustes são sempre de uma filial. Escolha uma no seletor do topo."
 msgstr "Balances and adjustments always belong to one branch. Choose one in the selector at the top."
 
@@ -1891,3 +1887,471 @@ msgstr "No product found"
 msgctxt "Mensagens"
 msgid "Esta unidade aceita só quantidades inteiras."
 msgstr "This unit only accepts whole quantities."
+
+#: crates/app/ui/telas/estoque.slint:406
+msgctxt "SemFilial"
+msgid "Selecione uma filial no cabeçalho"
+msgstr "Select a branch in the header"
+
+#: crates/app/ui/telas/notas.slint:75
+msgctxt "NotasUi"
+msgid "Todas"
+msgstr "All"
+
+#: crates/app/ui/telas/notas.slint:75
+msgctxt "NotasUi"
+msgid "Entrada"
+msgstr "Inbound"
+
+#: crates/app/ui/telas/notas.slint:75
+msgctxt "NotasUi"
+msgid "Saída"
+msgstr "Outbound"
+
+#: crates/app/ui/telas/notas.slint:119
+msgctxt "SeloTipo"
+msgid "Entrada"
+msgstr "Inbound"
+
+#: crates/app/ui/telas/notas.slint:119
+msgctxt "SeloTipo"
+msgid "Saída"
+msgstr "Outbound"
+
+#: crates/app/ui/telas/notas.slint:125
+msgctxt "SeloEstornada"
+msgid "Estornada"
+msgstr "Reversed"
+
+#: crates/app/ui/telas/notas.slint:140 crates/app/ui/telas/notas.slint:197
+msgctxt "Lista"
+msgid "Tipo"
+msgstr "Type"
+
+#: crates/app/ui/telas/notas.slint:148
+msgctxt "Lista"
+msgid "Emissão de"
+msgstr "Issued from"
+
+#: crates/app/ui/telas/notas.slint:149 crates/app/ui/telas/notas.slint:158
+msgctxt "Lista"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+#: crates/app/ui/telas/notas.slint:157
+msgctxt "Lista"
+msgid "Até"
+msgstr "To"
+
+#: crates/app/ui/telas/notas.slint:175
+msgctxt "Lista"
+msgid "Filtrar"
+msgstr "Filter"
+
+#: crates/app/ui/telas/notas.slint:179
+msgctxt "Lista"
+msgid "Limpar"
+msgstr "Clear"
+
+#: crates/app/ui/telas/notas.slint:198
+msgctxt "Lista"
+msgid "Número"
+msgstr "Number"
+
+#: crates/app/ui/telas/notas.slint:199
+msgctxt "Lista"
+msgid "Emissão"
+msgstr "Issue date"
+
+#: crates/app/ui/telas/notas.slint:200
+msgctxt "Lista"
+msgid "Parceiro"
+msgstr "Partner"
+
+#: crates/app/ui/telas/notas.slint:201
+msgctxt "Lista"
+msgid "Total"
+msgstr "Total"
+
+#: crates/app/ui/telas/notas.slint:205
+msgctxt "Lista"
+msgid "Nenhuma nota encontrada"
+msgstr "No invoices found"
+
+#: crates/app/ui/telas/notas.slint:209
+msgctxt "Lista"
+msgid "Nota {}"
+msgstr "Invoice {}"
+
+#: crates/app/ui/telas/notas.slint:261
+msgctxt "Lista"
+msgid "{n} nota carregada"
+msgid_plural "{n} notas carregadas"
+msgstr[0] "{n} invoice loaded"
+msgstr[1] "{n} invoices loaded"
+
+#: crates/app/ui/telas/notas.slint:268
+msgctxt "Lista"
+msgid "Carregar mais"
+msgstr "Load more"
+
+#: crates/app/ui/telas/notas.slint:375
+msgctxt "EditorItem"
+msgid "Lote e validade"
+msgstr "Batch and expiry"
+
+#: crates/app/ui/telas/notas.slint:375
+msgctxt "EditorItem"
+msgid "Número de série"
+msgstr "Serial number"
+
+#: crates/app/ui/telas/notas.slint:383 crates/app/ui/telas/notas.slint:392
+msgctxt "EditorItem"
+msgid "Qtd. ({})"
+msgstr "Qty. ({})"
+
+#: crates/app/ui/telas/notas.slint:398
+msgctxt "EditorItem"
+msgid "Valor unit. (R$)"
+msgstr "Unit price (R$)"
+
+#: crates/app/ui/telas/notas.slint:407
+msgctxt "EditorItem"
+msgid "Subtotal"
+msgstr "Subtotal"
+
+#: crates/app/ui/telas/notas.slint:417
+msgctxt "EditorItem"
+msgid "Remover item"
+msgstr "Remove item"
+
+#: crates/app/ui/telas/notas.slint:429
+msgctxt "EditorItem"
+msgid "Lote"
+msgstr "Batch"
+
+#: crates/app/ui/telas/notas.slint:430
+msgctxt "EditorItem"
+msgid "Código do lote"
+msgstr "Batch code"
+
+#: crates/app/ui/telas/notas.slint:437
+msgctxt "EditorItem"
+msgid "Validade (opcional)"
+msgstr "Expiry (optional)"
+
+#: crates/app/ui/telas/notas.slint:438
+msgctxt "EditorItem"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+#: crates/app/ui/telas/notas.slint:445
+msgctxt "EditorItem"
+msgid "Lote (vence primeiro no topo)"
+msgstr "Batch (earliest expiry first)"
+
+#: crates/app/ui/telas/notas.slint:452
+msgctxt "EditorItem"
+msgid "Nenhum lote com saldo nesta filial."
+msgstr "No batch with stock at this branch."
+
+#: crates/app/ui/telas/notas.slint:459
+msgctxt "EditorItem"
+msgid "Números de série"
+msgstr "Serial numbers"
+
+#: crates/app/ui/telas/notas.slint:460
+msgctxt "EditorItem"
+msgid "Separados por vírgula; a quantidade é o número de séries"
+msgstr "Comma-separated; the quantity is the number of serials"
+
+#: crates/app/ui/telas/notas.slint:469
+msgctxt "EditorItem"
+msgid "Séries que saem"
+msgstr "Outgoing serials"
+
+#: crates/app/ui/telas/notas.slint:472
+msgctxt "EditorItem"
+msgid "Nenhuma série em estoque nesta filial."
+msgstr "No serial in stock at this branch."
+
+#: crates/app/ui/telas/notas.slint:526
+msgctxt "Editor"
+msgid "Dados da nota"
+msgstr "Invoice details"
+
+#: crates/app/ui/telas/notas.slint:532
+msgctxt "Editor"
+msgid "Fornecedor"
+msgstr "Supplier"
+
+#: crates/app/ui/telas/notas.slint:532
+msgctxt "Editor"
+msgid "Cliente"
+msgstr "Customer"
+
+#: crates/app/ui/telas/notas.slint:540
+msgctxt "Editor"
+msgid "Número"
+msgstr "Number"
+
+#: crates/app/ui/telas/notas.slint:547
+msgctxt "Editor"
+msgid "Série"
+msgstr "Series"
+
+#: crates/app/ui/telas/notas.slint:554
+msgctxt "Editor"
+msgid "Emissão"
+msgstr "Issue date"
+
+#: crates/app/ui/telas/notas.slint:555
+msgctxt "Editor"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+#: crates/app/ui/telas/notas.slint:562
+msgctxt "Editor"
+msgid "Chave de acesso (opcional)"
+msgstr "Access key (optional)"
+
+#: crates/app/ui/telas/notas.slint:563
+msgctxt "Editor"
+msgid "44 dígitos"
+msgstr "44 digits"
+
+#: crates/app/ui/telas/notas.slint:572
+msgctxt "Editor"
+msgid "Itens"
+msgstr "Items"
+
+#: crates/app/ui/telas/notas.slint:578
+msgctxt "Editor"
+msgid "Buscar produto"
+msgstr "Search product"
+
+#: crates/app/ui/telas/notas.slint:579
+msgctxt "Editor"
+msgid "Código, EAN ou descrição"
+msgstr "Code, EAN or description"
+
+#: crates/app/ui/telas/notas.slint:588
+msgctxt "Editor"
+msgid "Produto"
+msgstr "Product"
+
+#: crates/app/ui/telas/notas.slint:596
+msgctxt "Editor"
+msgid "Adicionar"
+msgstr "Add"
+
+#: crates/app/ui/telas/notas.slint:610
+msgctxt "Editor"
+msgid "Adicione ao menos um item."
+msgstr "Add at least one item."
+
+#: crates/app/ui/telas/notas.slint:610
+msgctxt "Editor"
+msgid "Busque um produto e clique em Adicionar."
+msgstr "Search for a product and click Add."
+
+#: crates/app/ui/telas/notas.slint:639
+msgctxt "Editor"
+msgid "{n} item"
+msgid_plural "{n} itens"
+msgstr[0] "{n} item"
+msgstr[1] "{n} items"
+
+#: crates/app/ui/telas/notas.slint:646
+msgctxt "Editor"
+msgid "Total da nota"
+msgstr "Invoice total"
+
+#: crates/app/ui/telas/notas.slint:653
+msgctxt "Editor"
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: crates/app/ui/telas/notas.slint:662
+msgctxt "Editor"
+msgid "Registrar entrada"
+msgstr "Record inbound"
+
+#: crates/app/ui/telas/notas.slint:662
+msgctxt "Editor"
+msgid "Registrar saída"
+msgstr "Record outbound"
+
+#: crates/app/ui/telas/notas.slint:678
+msgctxt "TelaNotas"
+msgid "Notas"
+msgstr "Invoices"
+
+#: crates/app/ui/telas/notas.slint:678
+msgctxt "TelaNotas"
+msgid "Nova nota de entrada"
+msgstr "New inbound invoice"
+
+#: crates/app/ui/telas/notas.slint:678
+msgctxt "TelaNotas"
+msgid "Nova nota de saída"
+msgstr "New outbound invoice"
+
+#: crates/app/ui/telas/notas.slint:679
+msgctxt "TelaNotas"
+msgid "Notas de entrada e saída da filial ativa"
+msgstr "Inbound and outbound invoices of the active branch"
+
+#: crates/app/ui/telas/notas.slint:680
+msgctxt "TelaNotas"
+msgid "Mercadoria recebida de um fornecedor"
+msgstr "Goods received from a supplier"
+
+#: crates/app/ui/telas/notas.slint:680
+msgctxt "TelaNotas"
+msgid "Mercadoria entregue a um cliente"
+msgstr "Goods delivered to a customer"
+
+#: crates/app/ui/telas/notas.slint:687
+msgctxt "TelaNotas"
+msgid "Ver nota"
+msgstr "View invoice"
+
+#: crates/app/ui/telas/notas.slint:693
+msgctxt "TelaNotas"
+msgid "Nova saída"
+msgstr "New outbound"
+
+#: crates/app/ui/telas/notas.slint:698
+msgctxt "TelaNotas"
+msgid "Nova entrada"
+msgstr "New inbound"
+
+#: crates/app/ui/telas/notas.slint:707
+msgctxt "TelaNotas"
+msgid ""
+"Notas de entrada e saída são sempre de uma filial. Escolha uma no seletor do "
+"topo."
+msgstr "Inbound and outbound invoices always belong to a branch. Pick one in the selector at the top."
+
+#: crates/app/ui/telas/notas.slint:748
+msgctxt "DialogoNota"
+msgid "Nota de entrada {}"
+msgstr "Inbound invoice {}"
+
+#: crates/app/ui/telas/notas.slint:748
+msgctxt "DialogoNota"
+msgid "Nota de saída {}"
+msgstr "Outbound invoice {}"
+
+#: crates/app/ui/telas/notas.slint:749
+msgctxt "DialogoNota"
+msgid "Fechar"
+msgstr "Close"
+
+#: crates/app/ui/telas/notas.slint:760
+msgctxt "DialogoNota"
+msgid "Fornecedor"
+msgstr "Supplier"
+
+#: crates/app/ui/telas/notas.slint:760
+msgctxt "DialogoNota"
+msgid "Cliente"
+msgstr "Customer"
+
+#: crates/app/ui/telas/notas.slint:764
+msgctxt "DialogoNota"
+msgid "Emissão"
+msgstr "Issue date"
+
+#: crates/app/ui/telas/notas.slint:768
+msgctxt "DialogoNota"
+msgid "Registrada em"
+msgstr "Recorded at"
+
+#: crates/app/ui/telas/notas.slint:778
+msgctxt "DialogoNota"
+msgid "Estornar"
+msgstr "Reverse"
+
+#: crates/app/ui/telas/notas.slint:792
+msgctxt "DialogoNota"
+msgid "Chave de acesso"
+msgstr "Access key"
+
+#: crates/app/ui/telas/notas.slint:799
+msgctxt "DialogoNota"
+msgid "Produto"
+msgstr "Product"
+
+#: crates/app/ui/telas/notas.slint:800
+msgctxt "DialogoNota"
+msgid "Lote / séries"
+msgstr "Batch / serials"
+
+#: crates/app/ui/telas/notas.slint:801
+msgctxt "DialogoNota"
+msgid "Quantidade"
+msgstr "Quantity"
+
+#: crates/app/ui/telas/notas.slint:802
+msgctxt "DialogoNota"
+msgid "Valor unit."
+msgstr "Unit price"
+
+#: crates/app/ui/telas/notas.slint:803
+msgctxt "DialogoNota"
+msgid "Subtotal"
+msgstr "Subtotal"
+
+#: crates/app/ui/telas/notas.slint:842
+msgctxt "DialogoNota"
+msgid "Nota #{}"
+msgstr "Invoice #{}"
+
+#: crates/app/ui/telas/notas.slint:848
+msgctxt "DialogoNota"
+msgid "Total da nota"
+msgstr "Invoice total"
+
+#: crates/app/ui/telas/notas.slint:856
+msgctxt "DialogoEstorno"
+msgid "Estornar nota {}"
+msgstr "Reverse invoice {}"
+
+#: crates/app/ui/telas/notas.slint:857
+msgctxt "DialogoEstorno"
+msgid "Estornar nota"
+msgstr "Reverse invoice"
+
+#: crates/app/ui/telas/notas.slint:868
+msgctxt "DialogoEstorno"
+msgid ""
+"Todas as movimentações de estoque desta nota serão revertidas. A nota "
+"continua registrada, marcada como estornada. Esta ação não pode ser desfeita."
+msgstr "All stock movements of this invoice will be reversed. The invoice stays recorded, marked as reversed. This cannot be undone."
+
+#: crates/app/ui/telas/notas.slint:874
+msgctxt "DialogoEstorno"
+msgid "Justificativa"
+msgstr "Reason"
+
+#: crates/app/ui/telas/notas.slint:875
+msgctxt "DialogoEstorno"
+msgid "Ex.: nota lançada em duplicidade"
+msgstr "E.g.: invoice entered twice"
+
+#: crates/app/ui/tema.slint:47
+msgctxt "Mensagens"
+msgid "Nota registrada e estoque atualizado."
+msgstr "Invoice recorded and stock updated."
+
+#: crates/app/ui/tema.slint:48
+msgctxt "Mensagens"
+msgid "Nota estornada. As movimentações foram revertidas."
+msgstr "Invoice reversed. Its movements were undone."
+
+#: crates/app/ui/tema.slint:63
+msgctxt "Mensagens"
+msgid "Campo obrigatório."
+msgstr "Required field."

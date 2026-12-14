@@ -1,0 +1,882 @@
+import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
+import { Tema, Mensagens } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, Selo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+import { BarraFiltros, CampoCombo } from "produtos.slint";
+import { ItemSerie, Total, CelulaDupla, ErroBloco, Rotulo, SemFilial } from "estoque.slint";
+
+// Nota da lista; numeros ja formatados (`telas::notas`).
+export struct LinhaNota {
+    id: string,
+    entrada: bool,
+    numero: string, // "numero / serie"
+    emissao: string,
+    parceiro: string,
+    total: string,
+    estornada: bool,
+}
+
+// Item em edicao na nota nova. `rastreio`: 0 nenhum, 1 lote, 2 serie. Com serie a quantidade
+// e o numero de series (preenchida pelo Rust). `lote-ids` acompanha `opcoes-lote` (saida, FEFO).
+export struct ItemNotaUi {
+    produto-id: string,
+    produto: string,
+    sigla: string,
+    rastreio: int,
+    entrada: bool,
+    quantidade: string,
+    valor: string,
+    lote-codigo: string,
+    validade: string,
+    opcoes-lote: [string],
+    lote-ids: [string],
+    lote: int,
+    series: [ItemSerie],
+    series-texto: string,
+}
+
+export struct DetalheNota {
+    id: string, // curto
+    entrada: bool,
+    numero: string, // "numero / serie"
+    parceiro: string,
+    emissao: string,
+    registrada: string,
+    chave: string, // em blocos de 4; vazio = sem chave
+    total: string,
+    estornada: bool,
+}
+
+export struct LinhaItemNota {
+    produto: string,
+    quantidade: string,
+    valor-unitario: string,
+    subtotal: string,
+    lote: string, // codigo e validade; vazio = sem lote
+    series: string,
+}
+
+// Dados da tela Notas, do editor de nota nova e dos dialogos de detalhe e estorno (`telas::notas`).
+export global NotasUi {
+    in property <bool> sem-filial;
+    in property <bool> pode-entrada; // `estoque.entrada` na filial ativa
+    in property <bool> pode-saida;
+    in property <bool> pode-estornar; // `estoque.ajustar`
+    in property <[LinhaNota]> linhas;
+    in-out property <int> selecionada: -1;
+    in property <bool> tem-mais;
+    in-out property <int> tipo: 0; // 0 todas, 1 entrada, 2 saida
+    in-out property <string> de;
+    in-out property <string> ate;
+    out property <[string]> opcoes-tipo: [@tr("Todas"), @tr("Entrada"), @tr("Saída")];
+    callback filtrar();
+    callback carregar-mais();
+    callback abrir-detalhe();
+
+    // Editor (ocupa a tela no lugar da lista).
+    in-out property <bool> editando;
+    in property <bool> editor-entrada;
+    in property <[string]> opcoes-parceiro;
+    in-out property <int> parceiro: -1;
+    in-out property <string> numero;
+    in-out property <string> serie;
+    in-out property <string> emissao;
+    in-out property <string> chave;
+    in-out property <string> busca-produto;
+    in property <[string]> opcoes-produto;
+    in-out property <int> produto;
+    in property <[ItemNotaUi]> itens;
+    in property <[string]> subtotais; // um por item; "—" se incompleto
+    in property <string> total;
+    // Linha com erro (validacao local ou `itens[i].campo` da API) e o campo dentro dela.
+    in property <int> item-erro: -1;
+    in property <string> item-erro-campo;
+    callback nova(bool); // true = entrada
+    callback buscar-produto();
+    callback busca-produto-editada();
+    callback adicionar-item();
+    callback remover-item(int);
+    callback item-editado();
+    callback formatar-chave();
+    callback registrar();
+
+    in-out property <bool> detalhe-aberto;
+    in property <bool> detalhe-carregando;
+    in property <DetalheNota> detalhe;
+    in property <[LinhaItemNota]> detalhe-itens;
+    in-out property <bool> estorno-aberto;
+    in-out property <string> justificativa;
+    callback estornar();
+}
+
+// Selo do tipo da nota.
+component SeloTipo inherits Selo {
+    in property <bool> entrada;
+    texto: entrada ? @tr("Entrada") : @tr("Saída");
+    fundo: entrada ? Tema.sucesso-suave : Tema.primaria-suave;
+    cor: entrada ? Tema.sucesso : Tema.primaria;
+}
+
+component SeloEstornada inherits Selo {
+    texto: @tr("Estornada");
+    fundo: Tema.perigo-suave;
+    borda: Tema.perigo.transparentize(50%);
+    cor: Tema.perigo;
+}
+
+component Lista inherits VerticalLayout {
+    in property <bool> carregando;
+
+    spacing: 16px;
+
+    BarraFiltros {
+        CampoCombo {
+            min-width: 120px;
+            preferred-width: 150px;
+            rotulo: @tr("Tipo");
+            opcoes: NotasUi.opcoes-tipo;
+            indice <=> NotasUi.tipo;
+            selecionado => { NotasUi.filtrar(); }
+        }
+        CampoTexto {
+            min-width: 112px;
+            preferred-width: 150px;
+            rotulo: @tr("Emissão de");
+            dica: @tr("dd/mm/aaaa");
+            campo: "de";
+            texto <=> NotasUi.de;
+            confirmado => { NotasUi.filtrar(); }
+        }
+        CampoTexto {
+            min-width: 112px;
+            preferred-width: 150px;
+            rotulo: @tr("Até");
+            dica: @tr("dd/mm/aaaa");
+            campo: "ate";
+            texto <=> NotasUi.ate;
+            confirmado => { NotasUi.filtrar(); }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            alignment: start;
+            // Espaco do rotulo: os botoes alinham com os campos.
+            Text {
+                text: " ";
+                font-size: 13px;
+                font-weight: 600;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Filtrar");
+                    clicado => { NotasUi.filtrar(); }
+                }
+                Botao {
+                    texto: @tr("Limpar");
+                    estilo: EstiloBotao.fantasma;
+                    clicado => {
+                        NotasUi.tipo = 0;
+                        NotasUi.de = "";
+                        NotasUi.ate = "";
+                        ErroCampo.campo = "";
+                        NotasUi.filtrar();
+                    }
+                }
+            }
+        }
+        Rectangle { }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Tipo"), largura: 76px },
+            { titulo: @tr("Número"), largura: 96px },
+            { titulo: @tr("Emissão"), largura: 84px },
+            { titulo: @tr("Parceiro"), peso: 1 },
+            { titulo: @tr("Total"), largura: 104px, direita: true },
+        ];
+        vazia: NotasUi.linhas.length == 0;
+        carregando: root.carregando;
+        texto-vazio: @tr("Nenhuma nota encontrada");
+
+        for l[i] in NotasUi.linhas: LinhaTabela {
+            selecionada: i == NotasUi.selecionada;
+            rotulo: @tr("Nota {}", l.numero);
+            clicada => { NotasUi.selecionada = i; }
+            ativada => {
+                NotasUi.selecionada = i;
+                NotasUi.abrir-detalhe();
+            }
+            HorizontalLayout {
+                width: 76px;
+                alignment: start;
+                SeloTipo {
+                    entrada: l.entrada;
+                }
+            }
+            Celula {
+                largura: 96px;
+                text: l.numero;
+                font-weight: 600;
+            }
+            Celula {
+                largura: 84px;
+                text: l.emissao;
+                color: Tema.texto-suave;
+            }
+            // Parceiro e o selo "Estornada" dividem a coluna.
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                min-width: 0;
+                preferred-width: 0;
+                spacing: 8px;
+                Text {
+                    min-width: 56px;
+                    horizontal-stretch: 1;
+                    text: l.parceiro;
+                    color: Tema.texto;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if l.estornada: SeloEstornada { }
+            }
+            Celula {
+                largura: 104px;
+                text: l.total;
+                horizontal-alignment: right;
+                color: l.estornada ? Tema.texto-suave : Tema.texto;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("{n} nota carregada" | "{n} notas carregadas" % NotasUi.linhas.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if NotasUi.tem-mais: Botao {
+            texto: @tr("Carregar mais");
+            estilo: EstiloBotao.secundario;
+            habilitado: !root.carregando;
+            clicado => { NotasUi.carregar-mais(); }
+        }
+    }
+}
+
+// Bloco com borda: cabecalho ou itens do editor.
+component Secao inherits Rectangle {
+    in property <string> titulo;
+
+    background: Tema.superficie;
+    border-color: Tema.borda;
+    border-width: 1px;
+    border-radius: 10px;
+    height: i-conteudo.preferred-height;
+
+    i-conteudo := VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        Text {
+            text: root.titulo;
+            color: Tema.texto;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        @children
+    }
+}
+
+// Valor so de leitura alinhado com os campos ao lado (rotulo em cima).
+component ValorCampo inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+    in property <bool> destaque;
+    in property <TextHorizontalAlignment> alinhamento: right;
+
+    spacing: 6px;
+    alignment: start;
+    Rotulo {
+        text: root.rotulo;
+        horizontal-alignment: root.alinhamento;
+    }
+    Text {
+        height: 32px;
+        text: root.valor;
+        color: Tema.texto;
+        font-size: 14px;
+        font-weight: root.destaque ? 700 : 400;
+        horizontal-alignment: root.alinhamento;
+        vertical-alignment: center;
+    }
+}
+
+// Uma linha do editor de itens. Os campos editaveis vem por `<=>` do modelo.
+component EditorItem inherits Rectangle {
+    in property <int> indice;
+    in property <ItemNotaUi> item;
+    in property <string> subtotal;
+    in property <bool> livre;
+    in-out property <string> quantidade;
+    in-out property <string> valor;
+    in-out property <string> lote-codigo;
+    in-out property <string> validade;
+    in-out property <int> lote;
+    in-out property <string> series-texto;
+    callback marcar(int, bool);
+
+    property <string> prefixo: "itens[" + indice + "].";
+    property <bool> com-lote: item.rastreio == 1;
+    property <bool> com-serie: item.rastreio == 2;
+    property <bool> destacada: ErroCampo.campo != "" && NotasUi.item-erro == indice;
+    property <string> c: NotasUi.item-erro-campo;
+    // Campo com erro que nao tem `CampoTexto`/`CampoCombo` visivel: a mensagem vai no rodape.
+    property <bool> erro-solto: destacada && !(
+        (c == "quantidade" && !com-serie) || c == "valor_unitario"
+        || (com-lote && item.entrada && (c == "lote" || c == "validade"))
+        || (com-lote && !item.entrada && c == "lote_id" && item.opcoes-lote.length > 0)
+        || (com-serie && item.entrada && c == "series"));
+
+    background: Tema.superficie;
+    border-radius: 8px;
+    border-width: destacada ? 2px : 1px;
+    border-color: destacada ? Tema.perigo : Tema.borda;
+    height: i-layout.preferred-height;
+
+    i-layout := VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 120px;
+                alignment: start;
+                spacing: 4px;
+                Text {
+                    text: (root.indice + 1) + ". " + root.item.produto;
+                    color: Tema.texto;
+                    font-size: 14px;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.item.sigla
+                        + (root.com-lote ? " · " + @tr("Lote e validade") : root.com-serie ? " · " + @tr("Número de série") : "");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    overflow: elide;
+                }
+            }
+            if !root.com-serie: CampoTexto {
+                width: 104px;
+                rotulo: @tr("Qtd. ({})", root.item.sigla);
+                dica: "0";
+                campo: root.prefixo + "quantidade";
+                texto <=> root.quantidade;
+                habilitado: root.livre;
+                editado => { NotasUi.item-editado(); }
+            }
+            if root.com-serie: ValorCampo {
+                width: 104px;
+                rotulo: @tr("Qtd. ({})", root.item.sigla);
+                valor: root.item.quantidade == "" ? "0" : root.item.quantidade;
+                alinhamento: left;
+            }
+            CampoTexto {
+                width: 120px;
+                rotulo: @tr("Valor unit. (R$)");
+                dica: "0,00";
+                campo: root.prefixo + "valor_unitario";
+                texto <=> root.valor;
+                habilitado: root.livre;
+                editado => { NotasUi.item-editado(); }
+            }
+            ValorCampo {
+                width: 96px;
+                rotulo: @tr("Subtotal");
+                valor: root.subtotal;
+                destaque: true;
+            }
+            // Alinhado a linha dos campos (abaixo dos rotulos), mesmo com mensagem de erro.
+            VerticalLayout {
+                alignment: start;
+                padding-top: 23px;
+                BotaoIcone {
+                    comandos: Icones.fechar;
+                    dica: @tr("Remover item");
+                    clicado => { NotasUi.remover-item(root.indice); }
+                }
+            }
+        }
+
+        // Lote: a entrada informa codigo e validade; a saida escolhe um lote com saldo (FEFO).
+        if root.com-lote && root.item.entrada: HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            CampoTexto {
+                width: 200px;
+                rotulo: @tr("Lote");
+                dica: @tr("Código do lote");
+                campo: root.prefixo + "lote";
+                texto <=> root.lote-codigo;
+                habilitado: root.livre;
+            }
+            CampoTexto {
+                width: 160px;
+                rotulo: @tr("Validade (opcional)");
+                dica: @tr("dd/mm/aaaa");
+                campo: root.prefixo + "validade";
+                texto <=> root.validade;
+                habilitado: root.livre;
+            }
+        }
+        if root.com-lote && !root.item.entrada && root.item.opcoes-lote.length > 0: CampoCombo {
+            rotulo: @tr("Lote (vence primeiro no topo)");
+            campo: root.prefixo + "lote_id";
+            opcoes: root.item.opcoes-lote;
+            indice <=> root.lote;
+            habilitado: root.livre;
+        }
+        if root.com-lote && !root.item.entrada && root.item.opcoes-lote.length == 0: Text {
+            text: @tr("Nenhum lote com saldo nesta filial.");
+            color: Tema.texto-suave;
+            font-size: 13px;
+        }
+
+        // Series: a entrada digita os numeros; a saida marca os que estao em estoque.
+        if root.com-serie && root.item.entrada: CampoTexto {
+            rotulo: @tr("Números de série");
+            dica: @tr("Separados por vírgula; a quantidade é o número de séries");
+            campo: root.prefixo + "series";
+            texto <=> root.series-texto;
+            habilitado: root.livre;
+            editado => { NotasUi.item-editado(); }
+        }
+        if root.com-serie && !root.item.entrada: VerticalLayout {
+            spacing: 6px;
+            Rotulo {
+                text: @tr("Séries que saem");
+            }
+            if root.item.series.length == 0: Text {
+                text: @tr("Nenhuma série em estoque nesta filial.");
+                color: Tema.texto-suave;
+                font-size: 13px;
+            }
+            if root.item.series.length > 0: Rectangle {
+                height: min(i-lista.preferred-height + 12px, 96px);
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                clip: true;
+                ScrollView {
+                    VerticalLayout {
+                        padding: 6px;
+                        padding-left: 12px;
+                        i-lista := VerticalLayout {
+                            alignment: start;
+                            for s[k] in root.item.series: CheckBox {
+                                text: s.numero;
+                                checked: s.marcada;
+                                enabled: root.livre;
+                                toggled => {
+                                    ErroCampo.campo = "";
+                                    root.marcar(k, self.checked);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.erro-solto: ErroBloco { }
+    }
+}
+
+// Nota nova: cabecalho, itens e total ao vivo.
+component Editor inherits VerticalLayout {
+    in property <bool> ocupado;
+    in property <bool> carregando;
+
+    property <bool> entrada: NotasUi.editor-entrada;
+    property <bool> livre: !root.ocupado;
+
+    spacing: 16px;
+
+    ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            alignment: start;
+            spacing: 16px;
+            // Espaco para a barra de rolagem nao cobrir a borda dos blocos.
+            padding-right: 14px;
+
+            Secao {
+                titulo: @tr("Dados da nota");
+                HorizontalLayout {
+                    spacing: 12px;
+                    CampoCombo {
+                        horizontal-stretch: 1;
+                        min-width: 160px;
+                        rotulo: root.entrada ? @tr("Fornecedor") : @tr("Cliente");
+                        campo: "parceiro_id";
+                        opcoes: NotasUi.opcoes-parceiro;
+                        indice <=> NotasUi.parceiro;
+                        habilitado: root.livre;
+                    }
+                    CampoTexto {
+                        width: 104px;
+                        rotulo: @tr("Número");
+                        campo: "numero";
+                        texto <=> NotasUi.numero;
+                        habilitado: root.livre;
+                    }
+                    CampoTexto {
+                        width: 64px;
+                        rotulo: @tr("Série");
+                        campo: "serie";
+                        texto <=> NotasUi.serie;
+                        habilitado: root.livre;
+                    }
+                    CampoTexto {
+                        width: 120px;
+                        rotulo: @tr("Emissão");
+                        dica: @tr("dd/mm/aaaa");
+                        campo: "emissao";
+                        texto <=> NotasUi.emissao;
+                        habilitado: root.livre;
+                    }
+                }
+                CampoTexto {
+                    rotulo: @tr("Chave de acesso (opcional)");
+                    dica: @tr("44 dígitos");
+                    campo: "chave";
+                    texto <=> NotasUi.chave;
+                    habilitado: root.livre;
+                    saiu => { NotasUi.formatar-chave(); }
+                }
+            }
+
+            Secao {
+                titulo: @tr("Itens");
+                HorizontalLayout {
+                    spacing: 12px;
+                    CampoTexto {
+                        min-width: 140px;
+                        preferred-width: 220px;
+                        rotulo: @tr("Buscar produto");
+                        dica: @tr("Código, EAN ou descrição");
+                        texto <=> NotasUi.busca-produto;
+                        habilitado: root.livre;
+                        editado => { NotasUi.busca-produto-editada(); }
+                        confirmado => { NotasUi.buscar-produto(); }
+                    }
+                    CampoCombo {
+                        horizontal-stretch: 1;
+                        min-width: 160px;
+                        rotulo: @tr("Produto");
+                        opcoes: NotasUi.opcoes-produto;
+                        indice <=> NotasUi.produto;
+                        habilitado: root.livre && NotasUi.opcoes-produto.length > 0;
+                    }
+                    VerticalLayout {
+                        alignment: end;
+                        Botao {
+                            texto: @tr("Adicionar");
+                            estilo: EstiloBotao.secundario;
+                            habilitado: root.livre && !root.carregando && NotasUi.opcoes-produto.length > 0;
+                            clicado => { NotasUi.adicionar-item(); }
+                        }
+                    }
+                }
+
+                if NotasUi.itens.length == 0: Rectangle {
+                    height: 64px;
+                    border-radius: 8px;
+                    border-width: ErroCampo.campo == "itens" ? 2px : 1px;
+                    border-color: ErroCampo.campo == "itens" ? Tema.perigo : Tema.borda;
+                    Text {
+                        text: ErroCampo.campo == "itens" ? @tr("Adicione ao menos um item.") : @tr("Busque um produto e clique em Adicionar.");
+                        color: ErroCampo.campo == "itens" ? Tema.perigo : Tema.texto-suave;
+                        font-size: 13px;
+                    }
+                }
+
+                for it[i] in NotasUi.itens: EditorItem {
+                    indice: i;
+                    item: it;
+                    subtotal: NotasUi.subtotais[i];
+                    livre: root.livre;
+                    quantidade <=> it.quantidade;
+                    valor <=> it.valor;
+                    lote-codigo <=> it.lote-codigo;
+                    validade <=> it.validade;
+                    lote <=> it.lote;
+                    series-texto <=> it.series-texto;
+                    marcar(k, marcada) => {
+                        it.series[k] = { numero: it.series[k].numero, marcada: marcada };
+                        NotasUi.item-editado();
+                    }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("{n} item" | "{n} itens" % NotasUi.itens.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Total {
+            rotulo: @tr("Total da nota");
+            valor: NotasUi.total;
+        }
+        Rectangle {
+            width: 4px;
+        }
+        Botao {
+            texto: @tr("Cancelar");
+            estilo: EstiloBotao.secundario;
+            habilitado: root.livre;
+            clicado => {
+                NotasUi.editando = false;
+                ErroCampo.campo = "";
+            }
+        }
+        Botao {
+            texto: root.entrada ? @tr("Registrar entrada") : @tr("Registrar saída");
+            habilitado: root.livre;
+            clicado => { NotasUi.registrar(); }
+        }
+    }
+}
+
+export component TelaNotas inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+
+    property <bool> com-selecao: NotasUi.selecionada >= 0 && NotasUi.selecionada < NotasUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: !NotasUi.editando ? @tr("Notas") : NotasUi.editor-entrada ? @tr("Nova nota de entrada") : @tr("Nova nota de saída");
+        subtitulo: !NotasUi.editando ? @tr("Notas de entrada e saída da filial ativa")
+            : NotasUi.editor-entrada ? @tr("Mercadoria recebida de um fornecedor") : @tr("Mercadoria entregue a um cliente");
+
+        if !NotasUi.sem-filial && !NotasUi.editando: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Ver nota");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { NotasUi.abrir-detalhe(); }
+                }
+                if NotasUi.pode-saida: Botao {
+                    texto: @tr("Nova saída");
+                    estilo: NotasUi.pode-entrada ? EstiloBotao.secundario : EstiloBotao.primario;
+                    clicado => { NotasUi.nova(false); }
+                }
+                if NotasUi.pode-entrada: Botao {
+                    texto: @tr("Nova entrada");
+                    clicado => { NotasUi.nova(true); }
+                }
+            }
+        }
+    }
+
+    if NotasUi.sem-filial: SemFilial {
+        vertical-stretch: 1;
+        texto: @tr("Notas de entrada e saída são sempre de uma filial. Escolha uma no seletor do topo.");
+    }
+
+    if !NotasUi.sem-filial && !NotasUi.editando: Lista {
+        vertical-stretch: 1;
+        carregando: root.carregando;
+    }
+
+    if !NotasUi.sem-filial && NotasUi.editando: Editor {
+        vertical-stretch: 1;
+        ocupado: root.ocupado;
+        carregando: root.carregando;
+    }
+}
+
+// Rotulo pequeno + valor, no detalhe.
+component Metadado inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+
+    spacing: 2px;
+    alignment: start;
+    Text {
+        text: root.rotulo;
+        color: Tema.texto-suave;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.valor;
+        color: Tema.texto;
+        font-size: 13px;
+        overflow: elide;
+    }
+}
+
+// Nota com itens; "Estornar" com `estoque.ajustar` enquanto nao estornada.
+export component DialogoNota inherits Modal {
+    in property <bool> carregando;
+    property <DetalheNota> d: NotasUi.detalhe;
+
+    titulo: d.entrada ? @tr("Nota de entrada {}", d.numero) : @tr("Nota de saída {}", d.numero);
+    texto-confirmar: @tr("Fechar");
+    com-cancelar: false;
+    largura: 880px;
+    confirmar => { NotasUi.detalhe-aberto = false; }
+    cancelar => { NotasUi.detalhe-aberto = false; }
+
+    HorizontalLayout {
+        spacing: 24px;
+        Metadado {
+            horizontal-stretch: 1;
+            min-width: 120px;
+            rotulo: d.entrada ? @tr("Fornecedor") : @tr("Cliente");
+            valor: d.parceiro;
+        }
+        Metadado {
+            rotulo: @tr("Emissão");
+            valor: d.emissao;
+        }
+        Metadado {
+            rotulo: @tr("Registrada em");
+            valor: d.registrada;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            if d.estornada: SeloEstornada { }
+            if NotasUi.pode-estornar && !d.estornada && d.id != "": VerticalLayout {
+                alignment: center;
+                Botao {
+                    texto: @tr("Estornar");
+                    estilo: EstiloBotao.perigo;
+                    habilitado: !root.ocupado && !root.carregando;
+                    clicado => {
+                        NotasUi.justificativa = "";
+                        ErroCampo.campo = "";
+                        root.aviso = "";
+                        NotasUi.estorno-aberto = true;
+                    }
+                }
+            }
+        }
+    }
+    if d.chave != "": Metadado {
+        rotulo: @tr("Chave de acesso");
+        valor: d.chave;
+    }
+
+    Tabela {
+        height: 240px;
+        colunas: [
+            { titulo: @tr("Produto"), peso: 3 },
+            { titulo: @tr("Lote / séries"), peso: 2 },
+            { titulo: @tr("Quantidade"), largura: 84px, direita: true },
+            { titulo: @tr("Valor unit."), largura: 96px, direita: true },
+            { titulo: @tr("Subtotal"), largura: 96px, direita: true },
+        ];
+        vazia: NotasUi.detalhe-itens.length == 0;
+        carregando: root.carregando;
+
+        for i in NotasUi.detalhe-itens: LinhaTabela {
+            rotulo: i.produto;
+            Celula {
+                peso: 3;
+                text: i.produto;
+            }
+            Celula {
+                peso: 2;
+                text: i.lote != "" ? i.lote : i.series != "" ? i.series : "—";
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 84px;
+                text: i.quantidade;
+                horizontal-alignment: right;
+                font-weight: 600;
+            }
+            Celula {
+                largura: 96px;
+                text: i.valor-unitario;
+                horizontal-alignment: right;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 96px;
+                text: i.subtotal;
+                horizontal-alignment: right;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        Text {
+            horizontal-stretch: 1;
+            text: d.id == "" ? "" : @tr("Nota #{}", d.id);
+            color: Tema.texto-suave;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Total {
+            rotulo: @tr("Total da nota");
+            valor: d.total;
+        }
+    }
+}
+
+// Estorno da nota inteira: pede justificativa; o botao vermelho confirma.
+export component DialogoEstorno inherits Modal {
+    titulo: @tr("Estornar nota {}", NotasUi.detalhe.numero);
+    texto-confirmar: @tr("Estornar nota");
+    perigoso: true;
+    largura: 480px;
+    confirmar => { NotasUi.estornar(); }
+    cancelar => {
+        NotasUi.estorno-aberto = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("Todas as movimentações de estoque desta nota serão revertidas. A nota continua registrada, marcada como estornada. Esta ação não pode ser desfeita.");
+        color: Tema.texto-suave;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+    CampoTexto {
+        rotulo: @tr("Justificativa");
+        dica: @tr("Ex.: nota lançada em duplicidade");
+        campo: "justificativa";
+        texto <=> NotasUi.justificativa;
+        habilitado: !root.ocupado;
+        confirmado => { NotasUi.estornar(); }
+        init => { self.focar(); }
+    }
+}

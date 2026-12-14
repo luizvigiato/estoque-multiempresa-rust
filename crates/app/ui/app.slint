@@ -17,6 +17,7 @@ import { TelaAuditoria, AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferen
 import { TelaProdutos, DialogoProduto, ProdutosUi, LinhaProduto } from "telas/produtos.slint";
 import { TelaParceiros, DialogoParceiro, ParceirosUi, LinhaParceiro } from "telas/parceiros.slint";
 import { TelaEstoque, DialogoAjuste, DialogoLinhaDoTempo, EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie } from "telas/estoque.slint";
+import { TelaNotas, DialogoNota, DialogoEstorno, NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota } from "telas/notas.slint";
 import { ErroCampo } from "componentes/campo_texto.slint";
 
 export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
@@ -24,6 +25,7 @@ export { UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerf
 export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
 export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro }
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
+export { NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota }
 
 export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, usuarios, perfis, auditoria, sobre }
 
@@ -426,8 +428,14 @@ export component AppWindow inherits Window {
                     carregando: root.carregando;
                 }
 
-                // Telas das Tasks 10 e 11 substituem este marcador.
-                if tela-atual == Tela.notas || tela-atual == Tela.transferencias: Cartao {
+                if tela-atual == Tela.notas: TelaNotas {
+                    vertical-stretch: 1;
+                    carregando: root.carregando;
+                    ocupado: root.ocupado;
+                }
+
+                // Tela da Task 11 substitui este marcador.
+                if tela-atual == Tela.transferencias: Cartao {
                     vertical-stretch: 1;
                     Text {
                         text: @tr("Em construção");
@@ -435,7 +443,7 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque: Rectangle { }
+                if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque && tela-atual != Tela.notas: Rectangle { }
             }
         }
     }
@@ -472,6 +480,21 @@ export component AppWindow inherits Window {
         width: 100%;
         height: 100%;
         carregando: root.carregando;
+        aviso <=> root.aviso;
+    }
+
+    if NotasUi.detalhe-aberto && !autenticacao: DialogoNota {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        carregando: NotasUi.detalhe-carregando;
+        aviso <=> root.aviso;
+    }
+
+    if NotasUi.estorno-aberto && !autenticacao: DialogoEstorno {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
         aviso <=> root.aviso;
     }
 

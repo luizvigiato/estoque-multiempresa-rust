@@ -74,11 +74,11 @@ fn quantidade(q: Decimal, u: Unidade) -> String {
 }
 
 /// Id curto para exibir (8 primeiros caracteres).
-fn curto(id: Uuid) -> String {
+pub(crate) fn curto(id: Uuid) -> String {
     id.simple().to_string()[..8].to_owned()
 }
 
-fn data_hora(t: DateTime<Utc>) -> String {
+pub(crate) fn data_hora(t: DateTime<Utc>) -> String {
     t.with_timezone(&Local).format("%d/%m/%Y %H:%M").to_string()
 }
 
@@ -148,7 +148,7 @@ fn linha_do_movimento(m: &MovimentacaoSaida, u: Unidade) -> LinhaMovimento {
 
 /// Series digitadas (virgula ou quebra de linha), aparadas e sem vazias; `Err` com a chave da
 /// mensagem se houver repetida.
-fn series_de_texto(t: &str) -> Result<Vec<String>, &'static str> {
+pub(crate) fn series_de_texto(t: &str) -> Result<Vec<String>, &'static str> {
     let series: Vec<String> = t
         .split([',', '\n'])
         .map(str::trim)
@@ -344,24 +344,13 @@ fn abrir_ajuste(s: &Shell, j: &AppWindow) {
                     return s.aviso_de_erro(j, &erro);
                 }
             };
-            let (sigla, unidade) = (
-                g.get_ajuste_sigla(),
-                e.estoque.produto.as_ref().map(|p| p.unidade),
-            );
-            let sem_validade = g.get_rotulo_sem_validade();
-            let opcoes = lotes
-                .iter()
-                .map(|l| {
-                    let validade = l.validade.map_or_else(
-                        || sem_validade.to_string(),
-                        |d| d.format("%d/%m/%Y").to_string(),
-                    );
-                    let saldo = unidade
-                        .map(|u| quantidade(l.quantidade, u))
-                        .unwrap_or_default();
-                    SharedString::from(format!("{} · {validade} · {saldo} {sigla}", l.codigo))
-                })
-                .collect();
+            let opcoes = match e.estoque.produto.as_ref() {
+                Some(produto) => lotes
+                    .iter()
+                    .map(|lote| opcao_lote(j, lote, produto.unidade))
+                    .collect(),
+                None => Vec::new(),
+            };
             g.set_ajuste_rastreio(indice(&RASTREIOS, &rastreio));
             g.set_ajuste_opcoes_lote(modelo(opcoes));
             g.set_ajuste_lote(0);
@@ -378,6 +367,20 @@ fn abrir_ajuste(s: &Shell, j: &AppWindow) {
             e.estoque.lotes = lotes;
         },
     );
+}
+
+/// Opcao do combo de lote: `codigo · validade · saldo UN`.
+pub(crate) fn opcao_lote(j: &AppWindow, l: &LoteSaldo, u: Unidade) -> SharedString {
+    let validade = l.validade.map_or_else(
+        || {
+            j.global::<EstoqueUi>()
+                .get_rotulo_sem_validade()
+                .to_string()
+        },
+        |d| d.format("%d/%m/%Y").to_string(),
+    );
+    let saldo = quantidade(l.quantidade, u);
+    format!("{} · {validade} · {saldo} {}", l.codigo, sigla(u)).into()
 }
 
 /// Monta o ajuste a partir do dialogo; `Err((campo, chave))` na primeira validacao local.

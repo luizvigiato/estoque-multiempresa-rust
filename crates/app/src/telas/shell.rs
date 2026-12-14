@@ -3,7 +3,7 @@
 //! O estado vive na thread da UI (`Rc<RefCell<_>>`); so dados `Send` (cliente, DTOs) vao
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
-use super::{auditoria, empresa, estoque, filiais, parceiros, perfis, produtos, usuarios};
+use super::{auditoria, empresa, estoque, filiais, notas, parceiros, perfis, produtos, usuarios};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
 use crate::estado::{
@@ -43,6 +43,7 @@ pub(crate) struct Estado {
     pub(crate) produtos: produtos::Consulta,
     pub(crate) parceiros: parceiros::Consulta,
     pub(crate) estoque: estoque::Consulta,
+    pub(crate) notas: notas::Consulta,
 }
 
 impl Estado {
@@ -109,6 +110,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             produtos: produtos::Consulta::default(),
             parceiros: parceiros::Consulta::default(),
             estoque: estoque::Consulta::default(),
+            notas: notas::Consulta::default(),
         })),
     };
 
@@ -181,6 +183,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
     produtos::conectar(&s, janela);
     parceiros::conectar(&s, janela);
     estoque::conectar(&s, janela);
+    notas::conectar(&s, janela);
 }
 
 impl Shell {
@@ -366,6 +369,7 @@ impl Shell {
             crate::Tela::Produtos => produtos::carregar(self, j),
             crate::Tela::Parceiros => parceiros::carregar(self, j),
             crate::Tela::Estoque => estoque::carregar(self, j),
+            crate::Tela::Notas => notas::carregar(self, j),
             _ => {}
         }
     }
@@ -436,6 +440,7 @@ impl Shell {
         e.produtos = produtos::Consulta::default();
         e.parceiros = parceiros::Consulta::default();
         e.estoque = estoque::Consulta::default();
+        e.notas = notas::Consulta::default();
         drop(e);
         j.set_ocupado(false);
         j.set_carregando(false);
@@ -448,6 +453,7 @@ impl Shell {
         produtos::limpar(j);
         parceiros::limpar(j);
         estoque::limpar(j);
+        notas::limpar(j);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));

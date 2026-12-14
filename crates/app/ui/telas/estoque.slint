@@ -159,7 +159,7 @@ component Aba inherits Rectangle {
 }
 
 // Rotulo pequeno com o total, alinhado a direita no rodape.
-component Total inherits HorizontalLayout {
+export component Total inherits HorizontalLayout {
     in property <string> rotulo;
     in property <string> valor;
 
@@ -302,7 +302,7 @@ component Saldos inherits VerticalLayout {
 }
 
 // Duas linhas numa celula de tabela: destaque em cima, detalhe suave embaixo.
-component CelulaDupla inherits VerticalLayout {
+export component CelulaDupla inherits VerticalLayout {
     in property <string> titulo;
     in property <string> detalhe;
     in property <int> peso-titulo: 600;
@@ -383,6 +383,42 @@ component EmTransito inherits VerticalLayout {
     }
 }
 
+// Estado vazio das telas que agem na filial ativa quando "Todas as filiais" esta selecionada.
+export component SemFilial inherits Cartao {
+    in property <string> texto;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 12px;
+        HorizontalLayout {
+            alignment: center;
+            Path {
+                width: 40px;
+                height: 40px;
+                commands: Icones.filiais;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: Tema.texto-suave;
+                stroke-width: 1.5px;
+            }
+        }
+        Text {
+            text: @tr("Selecione uma filial no cabeçalho");
+            color: Tema.texto;
+            font-size: 16px;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.texto;
+            color: Tema.texto-suave;
+            font-size: 13px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
 export component TelaEstoque inherits VerticalLayout {
     in property <bool> carregando;
 
@@ -413,38 +449,9 @@ export component TelaEstoque inherits VerticalLayout {
         }
     }
 
-    if EstoqueUi.sem-filial: Cartao {
+    if EstoqueUi.sem-filial: SemFilial {
         vertical-stretch: 1;
-        VerticalLayout {
-            alignment: center;
-            spacing: 12px;
-            HorizontalLayout {
-                alignment: center;
-                Path {
-                    width: 40px;
-                    height: 40px;
-                    commands: Icones.filiais;
-                    viewbox-width: 24;
-                    viewbox-height: 24;
-                    stroke: Tema.texto-suave;
-                    stroke-width: 1.5px;
-                }
-            }
-            Text {
-                text: @tr("Selecione uma filial no cabeçalho");
-                color: Tema.texto;
-                font-size: 16px;
-                font-weight: 700;
-                horizontal-alignment: center;
-            }
-            Text {
-                text: @tr("Saldos e ajustes são sempre de uma filial. Escolha uma no seletor do topo.");
-                color: Tema.texto-suave;
-                font-size: 13px;
-                horizontal-alignment: center;
-                wrap: word-wrap;
-            }
-        }
+        texto: @tr("Saldos e ajustes são sempre de uma filial. Escolha uma no seletor do topo.");
     }
 
     if !EstoqueUi.sem-filial: VerticalLayout {
@@ -515,14 +522,14 @@ component Opcao inherits Rectangle {
 }
 
 // Mensagem de erro sob um bloco que nao e `CampoTexto`.
-component ErroBloco inherits Text {
+export component ErroBloco inherits Text {
     color: Tema.perigo;
     font-size: 12px;
     wrap: word-wrap;
     text: Mensagens.campo(ErroCampo.chave);
 }
 
-component Rotulo inherits Text {
+export component Rotulo inherits Text {
     in property <bool> com-erro;
     color: com-erro ? Tema.perigo : Tema.texto;
     font-size: 13px;
