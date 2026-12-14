@@ -39,11 +39,6 @@ pub fn app(estado: Estado) -> Router {
         .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })
         // Explicito (igual ao padrao do axum): uma nota com 500 itens e series cabe com folga.
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
-        // Cliente lento ou consulta presa nao seguram conexao e transacao para sempre.
-        .layer(TimeoutLayer::with_status_code(
-            StatusCode::REQUEST_TIMEOUT,
-            Duration::from_secs(30),
-        ))
         .layer(erro::camada_panico())
         // Navegador nao reinterpreta o JSON como HTML/script.
         .layer(SetResponseHeaderLayer::overriding(
@@ -114,13 +109,7 @@ fn roteador() -> Router<Estado> {
         )
         .route("/notas/{id}", get(rotas::notas::obter))
         .route("/notas/{id}/estornar", post(rotas::notas::estornar))
-        .route(
-            "/documentos",
-            // Unico corpo grande da API: arquivo de ate 10 MB mais os campos.
-            post(rotas::documentos::criar)
-                .layer(DefaultBodyLimit::max(11 * 1024 * 1024))
-                .get(rotas::documentos::listar),
-        )
+        .route("/documentos", get(rotas::documentos::listar))
         .route("/documentos/vencendo", get(rotas::documentos::vencendo))
         .route("/documentos/{id}", delete(rotas::documentos::remover))
         .route(
@@ -170,4 +159,18 @@ fn roteador() -> Router<Estado> {
         )
         .route("/usuarios/{id}/desativar", post(rotas::usuarios::desativar))
         .route("/usuarios/{id}/reativar", post(rotas::usuarios::reativar))
+        // Cliente lento ou consulta presa nao seguram conexao e transacao para sempre.
+        // So vale para as rotas acima: o envio de documento tem prazo proprio.
+        .route_layer(prazo(30))
+        .route(
+            "/documentos",
+            // Unico corpo grande da API: arquivo de ate 10 MB mais os campos, em link lento.
+            post(rotas::documentos::criar)
+                .route_layer(DefaultBodyLimit::max(11 * 1024 * 1024))
+                .route_layer(prazo(120)),
+        )
+}
+
+fn prazo(segundos: u64) -> TimeoutLayer {
+    TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, Duration::from_secs(segundos))
 }
