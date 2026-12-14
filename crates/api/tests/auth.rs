@@ -261,3 +261,49 @@ async fn sem_vaga_para_argon2_503(pool: PgPool) {
         .unwrap();
     assert_eq!(falhas, 0);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn excesso_de_logins_429(pool: PgPool) {
+    let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(&pool, empresa, EMAIL, SENHA, &[], None).await;
+    let estado = Estado {
+        limite_login: std::sync::Arc::new(api::auth::limite::LimiteLogin::novo(
+            2,
+            std::time::Duration::from_secs(60),
+        )),
+        ..Estado::novo(pool.clone())
+    };
+    let a = app(estado);
+    assert_eq!(
+        tentar(&a, EMAIL, "errada").await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(tentar(&a, EMAIL, SENHA).await.0, StatusCode::OK);
+    let (s, v) = tentar(&a, EMAIL, SENHA).await;
+    assert_eq!(s, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(v["codigo"], "MUITAS_TENTATIVAS");
+    // Barrado antes de tocar no banco: nem auditoria nem contador.
+    assert_eq!(auditados(&pool, "login_falha", None).await, 1);
+    assert_eq!(auditados(&pool, "login", None).await, 1);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn bloqueio_audita_uma_vez(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    for _ in 0..5 {
+        tentar(&a, EMAIL, "errada").await;
+    }
+    for _ in 0..3 {
+        assert_eq!(tentar(&a, EMAIL, SENHA).await.0, StatusCode::LOCKED);
+    }
+    // Tentativas durante o bloqueio nao enchem a trilha; a que bloqueou fica marcada.
+    assert_eq!(auditados(&pool, "login_falha", None).await, 5);
+    let bloqueou: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM auditoria WHERE acao = 'login_falha' \
+         AND (depois->>'bloqueou')::boolean",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(bloqueou, 1);
+}

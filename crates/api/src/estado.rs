@@ -1,14 +1,18 @@
 //! Estado compartilhado entre os handlers.
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use sqlx::PgPool;
 use tokio::sync::Semaphore;
+
+use crate::auth::limite::LimiteLogin;
 
 #[derive(Clone)]
 pub struct Estado {
     pub pool: PgPool,
     /// Vagas para verificar senha: cada Argon2 ocupa um nucleo e ~19 MiB.
     pub argon2: Arc<Semaphore>,
+    /// Pedidos de `/auth/login` por IP (10 por minuto em `novo`).
+    pub limite_login: Arc<LimiteLogin>,
 }
 
 impl Estado {
@@ -18,6 +22,7 @@ impl Estado {
         Self {
             pool,
             argon2: Arc::new(Semaphore::new(nucleos)),
+            limite_login: Arc::new(LimiteLogin::novo(10, Duration::from_secs(60))),
         }
     }
 }

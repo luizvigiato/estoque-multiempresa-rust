@@ -18,6 +18,8 @@ pub enum CodigoErro {
     FilialObrigatoria,
     /// Sem vaga para verificar senha agora; o cliente pode repetir.
     ServidorOcupado,
+    /// Excesso de pedidos de login vindos do mesmo IP.
+    MuitasTentativas,
 }
 
 #[cfg(test)]

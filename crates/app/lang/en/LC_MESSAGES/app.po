@@ -1144,6 +1144,11 @@ msgctxt "Mensagens"
 msgid "Servidor ocupado. Tente novamente em instantes."
 msgstr "Server busy. Please try again in a moment."
 
+#: crates/app/ui/tema.slint:33
+msgctxt "Mensagens"
+msgid "Muitas tentativas de login. Aguarde um minuto e tente de novo."
+msgstr "Too many login attempts. Wait a minute and try again."
+
 #: crates/app/ui/tema.slint:32
 msgctxt "Mensagens"
 msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."

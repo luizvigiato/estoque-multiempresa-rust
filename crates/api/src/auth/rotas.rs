@@ -65,21 +65,24 @@ fn evento<'a>(
     }
 }
 
-/// Conta a falha; a 5a bloqueia por 15 min e zera o contador.
-async fn contar_falha(conn: &mut sqlx::PgConnection, usuario_id: Uuid) -> Result<(), sqlx::Error> {
-    sqlx::query(
+/// Conta a falha; a 5a bloqueia por 15 min e zera o contador. `true` se bloqueou.
+async fn contar_falha(
+    conn: &mut sqlx::PgConnection,
+    usuario_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
         "UPDATE usuario SET \
            bloqueado_ate = CASE WHEN tentativas_falhas + 1 >= $2 \
              THEN now() + interval '15 minutes' ELSE bloqueado_ate END, \
            tentativas_falhas = CASE WHEN tentativas_falhas + 1 >= $2 \
              THEN 0 ELSE tentativas_falhas + 1 END \
-         WHERE id = $1",
+         WHERE id = $1 \
+         RETURNING coalesce(bloqueado_ate > now(), false)",
     )
     .bind(usuario_id)
     .bind(MAX_TENTATIVAS)
-    .execute(conn)
-    .await?;
-    Ok(())
+    .fetch_one(conn)
+    .await
 }
 
 /// Autentica por e-mail e senha e abre uma sessao.
@@ -87,6 +90,7 @@ async fn contar_falha(conn: &mut sqlx::PgConnection, usuario_id: Uuid) -> Result
     (status = 200, body = RespostaLogin),
     (status = 401, description = "CREDENCIAIS_INVALIDAS"),
     (status = 423, description = "USUARIO_BLOQUEADO"),
+    (status = 429, description = "MUITAS_TENTATIVAS"),
     (status = 503, description = "SERVIDOR_OCUPADO"),
 ))]
 pub async fn login(
@@ -95,6 +99,12 @@ pub async fn login(
     Json(pedido): Json<PedidoLogin>,
 ) -> Result<axum::Json<RespostaLogin>, ErroApi> {
     let credenciais_invalidas = || ErroApi::novo(CodigoErro::CredenciaisInvalidas);
+    let ip_origem = ip.as_ref().map(|Extension(ConnectInfo(a))| a.ip());
+    // Antes de banco e Argon2: barra adivinhacao de senha e consumo de CPU por IP.
+    if !estado.limite_login.permitir(ip_origem) {
+        tracing::warn!(ip = ?ip_origem, "login: excesso de tentativas do IP");
+        return Err(ErroApi::novo(CodigoErro::MuitasTentativas));
+    }
 
     let mut tx = iniciar_sem_empresa(&estado.pool).await?;
     let achado: Option<(Uuid, Uuid, String, bool, bool)> = sqlx::query_as(
@@ -129,18 +139,22 @@ pub async fn login(
     .bind(usuario_id)
     .fetch_one(&mut *tx)
     .await?;
-    let bloqueado = bloqueado || bloqueado_atual;
+    if bloqueado || bloqueado_atual {
+        // A falha que aplicou o bloqueio ja esta auditada (`bloqueou`); auditar cada
+        // tentativa durante o bloqueio so encheria a trilha.
+        tracing::warn!(%usuario_id, "login de usuario bloqueado");
+        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
+    }
 
-    let motivo = if bloqueado {
-        Some("bloqueado")
-    } else if !(ativo && ativo_atual) {
+    let mut bloqueou = false;
+    let motivo = if !(ativo && ativo_atual) {
         Some("inativo")
     } else if hash_atual != hash {
         Some("senha_alterada")
     } else if senha_ok {
         None
     } else {
-        contar_falha(&mut tx, usuario_id).await?;
+        bloqueou = contar_falha(&mut tx, usuario_id).await?;
         Some("senha")
     };
     if let Some(motivo) = motivo {
@@ -153,16 +167,12 @@ pub async fn login(
             "login_falha",
             usuario_id,
             &ip,
-            Some(json!({ "motivo": motivo })),
+            Some(json!({ "motivo": motivo, "bloqueou": bloqueou })),
         );
         auditoria::registrar(&mut tx, &ctx_falha, ev).await?;
         // Commit antes do erro: contador e auditoria precisam persistir.
         tx.commit().await?;
-        return Err(if bloqueado {
-            ErroApi::novo(CodigoErro::UsuarioBloqueado)
-        } else {
-            credenciais_invalidas()
-        });
+        return Err(credenciais_invalidas());
     }
 
     sqlx::query(
