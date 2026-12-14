@@ -421,6 +421,16 @@ impl Shell {
         self.erro(j, e, Modo::Carga);
     }
 
+    /// Erro de envio tratado pela propria tela: no campo, se for um de `campos`.
+    pub(crate) fn erro_de_envio(
+        &self,
+        j: &AppWindow,
+        e: &ErroCliente,
+        campos: &'static [&'static str],
+    ) {
+        self.erro(j, e, Modo::Envio(campos));
+    }
+
     fn erro(&self, j: &AppWindow, e: &ErroCliente, modo: Modo) {
         let (chave, campo, efeito) = tratar_erro(e);
         if efeito == Efeito::EncerrarSessao && self.estado.borrow_mut().sessao.take().is_some() {

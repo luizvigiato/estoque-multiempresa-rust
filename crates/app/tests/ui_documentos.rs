@@ -173,10 +173,15 @@ async fn envia_baixa_e_remove_documento(pool: PgPool) {
         assert!(d.get_pode_ver() && d.get_pode_enviar() && d.get_pode_remover());
         assert_eq!(d.get_linhas().row_count(), 0);
 
-        // Arquivo de mais de 10 MB: recusado no app, antes de ler e de enviar.
+        // Arquivo de mais de 10 MB: recusado no app, antes de ler e de enviar, e esquece o
+        // escolhido antes (Enviar nao manda o arquivo velho).
         d.invoke_novo_envio();
         assert!(d.get_envio_aberto());
         assert_eq!(d.get_tipo(), 0, "fornecedor: certidao");
+        escolher(&pdf);
+        d.invoke_escolher_arquivo();
+        ocioso(&j);
+        assert_eq!(d.get_arquivo(), "certidao.pdf");
         escolher(&grande);
         d.invoke_escolher_arquivo();
         ocioso(&j);

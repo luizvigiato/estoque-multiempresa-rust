@@ -38,6 +38,8 @@ pub trait Arquivos: Send + Sync {
 }
 
 /// Dialogos nativos (`rfd`; no Linux, o portal do desktop).
+// shortcut: sem portal XDG o dialogo devolve None e o clique nao faz nada, avisar o usuario
+// (ou cair para outro backend do rfd) se aparecer desktop Linux sem portal.
 pub struct ArquivosNativos;
 
 impl Arquivos for ArquivosNativos {
@@ -273,13 +275,13 @@ fn escolher_arquivo(s: &Shell) {
         &["arquivo"],
         async move {
             tokio::task::spawn_blocking(move || {
-                arquivos
-                    .escolher()
-                    .map(|c| tamanho_aceito(&c).map(|t| (c, t)))
-                    .transpose()
+                arquivos.escolher().map(|c| {
+                    let tamanho = tamanho_aceito(&c);
+                    (c, tamanho)
+                })
             })
             .await
-            .map_err(|_| ErroCliente::Arquivo)?
+            .map_err(|_| ErroCliente::Arquivo)
         },
         move |s, j, escolhido| {
             let Some((caminho, tamanho)) = escolhido else {
@@ -290,9 +292,21 @@ fn escolher_arquivo(s: &Shell) {
                 return;
             }
             let g = j.global::<DocumentosUi>();
-            g.set_arquivo(nome_do_arquivo(&caminho).into());
-            g.set_arquivo_tamanho(tamanho_legivel(tamanho).into());
-            e.documentos.arquivo = Some(caminho);
+            // Recusado: esquece tambem o anterior, para Enviar nao mandar o arquivo velho.
+            match tamanho {
+                Ok(t) => {
+                    g.set_arquivo(nome_do_arquivo(&caminho).into());
+                    g.set_arquivo_tamanho(tamanho_legivel(t).into());
+                    e.documentos.arquivo = Some(caminho);
+                }
+                Err(erro) => {
+                    e.documentos.arquivo = None;
+                    drop(e);
+                    g.set_arquivo(SharedString::new());
+                    g.set_arquivo_tamanho(SharedString::new());
+                    s.erro_de_envio(j, &erro, &["arquivo"]);
+                }
+            }
         },
     );
 }
@@ -373,6 +387,8 @@ fn baixar(s: &Shell, id: &str) {
                 return Ok(false);
             };
             let bytes = cliente.baixar_documento(id).await?;
+            // shortcut: grava direto no destino (falha no meio deixa arquivo parcial), gravar em
+            // temporario e renomear se aparecer arquivo grande ou disco instavel.
             tokio::task::spawn_blocking(move || std::fs::write(destino, bytes))
                 .await
                 .map_err(|_| ErroCliente::Arquivo)?
