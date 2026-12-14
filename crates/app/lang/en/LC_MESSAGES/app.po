@@ -1233,3 +1233,323 @@ msgstr "Invalid date."
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr "Before the start date."
+
+msgctxt "ParceirosUi"
+msgid "Todos"
+msgstr "All"
+
+msgctxt "ParceirosUi"
+msgid "Fornecedores"
+msgstr "Suppliers"
+
+msgctxt "ParceirosUi"
+msgid "Clientes"
+msgstr "Customers"
+
+msgctxt "TelaParceiros"
+msgid "Parceiros"
+msgstr "Partners"
+
+msgctxt "TelaParceiros"
+msgid "Fornecedores e clientes num cadastro único"
+msgstr "Suppliers and customers in a single registry"
+
+msgctxt "TelaParceiros"
+msgid "Editar"
+msgstr "Edit"
+
+msgctxt "TelaParceiros"
+msgid "Novo parceiro"
+msgstr "New partner"
+
+msgctxt "TelaParceiros"
+msgid "Buscar"
+msgstr "Search"
+
+msgctxt "TelaParceiros"
+msgid "Nome ou documento"
+msgstr "Name or document"
+
+msgctxt "TelaParceiros"
+msgid "Papel"
+msgstr "Role"
+
+msgctxt "TelaParceiros"
+msgid "Nome"
+msgstr "Name"
+
+msgctxt "TelaParceiros"
+msgid "CPF/CNPJ"
+msgstr "CPF/CNPJ"
+
+msgctxt "TelaParceiros"
+msgid "Papéis"
+msgstr "Roles"
+
+msgctxt "TelaParceiros"
+msgid "Ativo"
+msgstr "Active"
+
+msgctxt "TelaParceiros"
+msgid "Fornecedor"
+msgstr "Supplier"
+
+msgctxt "TelaParceiros"
+msgid "Cliente"
+msgstr "Customer"
+
+msgctxt "TelaParceiros"
+msgid "Sim"
+msgstr "Yes"
+
+msgctxt "TelaParceiros"
+msgid "Não"
+msgstr "No"
+
+msgctxt "DialogoParceiro"
+msgid "Novo parceiro"
+msgstr "New partner"
+
+msgctxt "DialogoParceiro"
+msgid "Editar parceiro"
+msgstr "Edit partner"
+
+msgctxt "DialogoParceiro"
+msgid "Salvar"
+msgstr "Save"
+
+msgctxt "DialogoParceiro"
+msgid "Nome ou razão social"
+msgstr "Name or legal name"
+
+msgctxt "DialogoParceiro"
+msgid "CPF ou CNPJ"
+msgstr "CPF or CNPJ"
+
+msgctxt "DialogoParceiro"
+msgid "Papéis"
+msgstr "Roles"
+
+msgctxt "DialogoParceiro"
+msgid "Fornecedor"
+msgstr "Supplier"
+
+msgctxt "DialogoParceiro"
+msgid "Cliente"
+msgstr "Customer"
+
+msgctxt "DialogoParceiro"
+msgid "Marque ao menos um papel."
+msgstr "Select at least one role."
+
+msgctxt "DialogoParceiro"
+msgid "Parceiro ativo"
+msgstr "Active partner"
+
+msgctxt "ProdutosUi"
+msgid "Unidade (UN)"
+msgstr "Unit (UN)"
+
+msgctxt "ProdutosUi"
+msgid "Caixa (CX)"
+msgstr "Box (CX)"
+
+msgctxt "ProdutosUi"
+msgid "Peça (PC)"
+msgstr "Piece (PC)"
+
+msgctxt "ProdutosUi"
+msgid "Quilograma (KG)"
+msgstr "Kilogram (KG)"
+
+msgctxt "ProdutosUi"
+msgid "Grama (G)"
+msgstr "Gram (G)"
+
+msgctxt "ProdutosUi"
+msgid "Litro (L)"
+msgstr "Liter (L)"
+
+msgctxt "ProdutosUi"
+msgid "Mililitro (ML)"
+msgstr "Milliliter (ML)"
+
+msgctxt "ProdutosUi"
+msgid "Metro (M)"
+msgstr "Meter (M)"
+
+msgctxt "ProdutosUi"
+msgid "Sem rastreio"
+msgstr "No tracking"
+
+msgctxt "ProdutosUi"
+msgid "Lote e validade"
+msgstr "Batch and expiry"
+
+msgctxt "ProdutosUi"
+msgid "Número de série"
+msgstr "Serial number"
+
+msgctxt "ProdutosUi"
+msgid "Nenhum"
+msgstr "None"
+
+msgctxt "ProdutosUi"
+msgid "Fornecedor atual (sem acesso à lista)"
+msgstr "Current supplier (no access to the list)"
+
+msgctxt "TelaProdutos"
+msgid "Produtos"
+msgstr "Products"
+
+msgctxt "TelaProdutos"
+msgid "Cadastro de produtos da empresa"
+msgstr "Company product catalog"
+
+msgctxt "TelaProdutos"
+msgid "Editar"
+msgstr "Edit"
+
+msgctxt "TelaProdutos"
+msgid "Novo produto"
+msgstr "New product"
+
+msgctxt "TelaProdutos"
+msgid "Estoque mínimo"
+msgstr "Minimum stock"
+
+msgctxt "TelaProdutos"
+msgid "Buscar"
+msgstr "Search"
+
+msgctxt "TelaProdutos"
+msgid "Código, EAN ou descrição"
+msgstr "Code, EAN or description"
+
+msgctxt "TelaProdutos"
+msgid "Somente ativos"
+msgstr "Active only"
+
+msgctxt "TelaProdutos"
+msgid "Código"
+msgstr "Code"
+
+msgctxt "TelaProdutos"
+msgid "Descrição"
+msgstr "Description"
+
+msgctxt "TelaProdutos"
+msgid "EAN"
+msgstr "EAN"
+
+msgctxt "TelaProdutos"
+msgid "Unidade"
+msgstr "Unit"
+
+msgctxt "TelaProdutos"
+msgid "Rastreio"
+msgstr "Tracking"
+
+msgctxt "TelaProdutos"
+msgid "Ativo"
+msgstr "Active"
+
+msgctxt "TelaProdutos"
+msgid "Sim"
+msgstr "Yes"
+
+msgctxt "TelaProdutos"
+msgid "Não"
+msgstr "No"
+
+msgctxt "TelaProdutos"
+msgid "Carregar mais"
+msgstr "Load more"
+
+msgctxt "DialogoProduto"
+msgid "Novo produto"
+msgstr "New product"
+
+msgctxt "DialogoProduto"
+msgid "Editar produto"
+msgstr "Edit product"
+
+msgctxt "DialogoProduto"
+msgid "Estoque mínimo de {}"
+msgstr "Minimum stock for {}"
+
+msgctxt "DialogoProduto"
+msgid "Salvar"
+msgstr "Save"
+
+msgctxt "DialogoProduto"
+msgid "Código"
+msgstr "Code"
+
+msgctxt "DialogoProduto"
+msgid "Descrição"
+msgstr "Description"
+
+msgctxt "DialogoProduto"
+msgid "EAN (código de barras)"
+msgstr "EAN (barcode)"
+
+msgctxt "DialogoProduto"
+msgid "13 dígitos"
+msgstr "13 digits"
+
+msgctxt "DialogoProduto"
+msgid "NCM"
+msgstr "NCM"
+
+msgctxt "DialogoProduto"
+msgid "8 dígitos"
+msgstr "8 digits"
+
+msgctxt "DialogoProduto"
+msgid "Categoria"
+msgstr "Category"
+
+msgctxt "DialogoProduto"
+msgid "Unidade"
+msgstr "Unit"
+
+msgctxt "DialogoProduto"
+msgid "Rastreio"
+msgstr "Tracking"
+
+msgctxt "DialogoProduto"
+msgid "Produto já movimentado: o rastreio não pode mais mudar."
+msgstr "This product already has stock movements: tracking can no longer change."
+
+msgctxt "DialogoProduto"
+msgid "Fornecedor principal"
+msgstr "Main supplier"
+
+msgctxt "DialogoProduto"
+msgid "Estoque mínimo nesta filial"
+msgstr "Minimum stock at this branch"
+
+msgctxt "DialogoProduto"
+msgid "Vazio ou 0 = sem mínimo"
+msgstr "Empty or 0 = no minimum"
+
+msgctxt "DialogoProduto"
+msgid "Produto ativo"
+msgstr "Active product"
+
+msgctxt "DialogoProduto"
+msgid "Selecione uma filial no topo para definir o estoque mínimo."
+msgstr "Select a branch at the top to set the minimum stock."
+
+msgctxt "TelaParceiros"
+msgid "{n} parceiro"
+msgid_plural "{n} parceiros"
+msgstr[0] "{n} partner"
+msgstr[1] "{n} partners"
+
+msgctxt "TelaProdutos"
+msgid "{n} produto carregado"
+msgid_plural "{n} produtos carregados"
+msgstr[0] "{n} product loaded"
+msgstr[1] "{n} products loaded"

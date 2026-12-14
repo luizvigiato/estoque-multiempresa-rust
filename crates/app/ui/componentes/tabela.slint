@@ -23,7 +23,31 @@ export component Celula inherits Text {
     overflow: elide;
 }
 
-// Selo (pill) para valores sim/nao; `destaque` usa a cor de sucesso.
+// Selo (pill) com texto curto; cores padrao em tom neutro.
+export component Selo inherits VerticalLayout {
+    in property <string> texto;
+    in property <color> fundo: Tema.realce;
+    in property <color> cor: Tema.texto-suave;
+    in property <color> borda: transparent;
+
+    alignment: center;
+    Rectangle {
+        width: i-texto.preferred-width + 16px;
+        height: 22px;
+        border-radius: 11px;
+        border-width: 1px;
+        border-color: root.borda;
+        background: root.fundo;
+        i-texto := Text {
+            text: root.texto;
+            color: root.cor;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    }
+}
+
+// Celula com um selo para valores sim/nao; `destaque` usa a cor de sucesso.
 export component CelulaSelo inherits HorizontalLayout {
     in property <float> peso: 1;
     in property <string> texto;
@@ -34,20 +58,10 @@ export component CelulaSelo inherits HorizontalLayout {
     preferred-width: 0;
     alignment: start;
 
-    VerticalLayout {
-        alignment: center;
-        Rectangle {
-            width: i-texto.preferred-width + 16px;
-            height: 22px;
-            border-radius: 11px;
-            background: root.destaque ? Tema.sucesso-suave : Tema.realce;
-            i-texto := Text {
-                text: root.texto;
-                color: root.destaque ? Tema.sucesso : Tema.texto-suave;
-                font-size: 12px;
-                font-weight: 600;
-            }
-        }
+    Selo {
+        texto: root.texto;
+        fundo: root.destaque ? Tema.sucesso-suave : Tema.realce;
+        cor: root.destaque ? Tema.sucesso : Tema.texto-suave;
     }
 }
 

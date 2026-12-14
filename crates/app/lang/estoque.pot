@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 15:35+0000\n"
+"POT-Creation-Date: 2026-12-14 15:54+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,153 +12,153 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: crates/app/ui/app.slint:27
+#: crates/app/ui/app.slint:30
 msgctxt "Navegacao"
 msgid "Início"
 msgstr ""
 
-#: crates/app/ui/app.slint:28
+#: crates/app/ui/app.slint:31
 msgctxt "Navegacao"
 msgid "Empresa"
 msgstr ""
 
-#: crates/app/ui/app.slint:29
+#: crates/app/ui/app.slint:32
 msgctxt "Navegacao"
 msgid "Filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:30
+#: crates/app/ui/app.slint:33
 msgctxt "Navegacao"
 msgid "Produtos"
 msgstr ""
 
-#: crates/app/ui/app.slint:31
+#: crates/app/ui/app.slint:34
 msgctxt "Navegacao"
 msgid "Parceiros"
 msgstr ""
 
-#: crates/app/ui/app.slint:32
-msgctxt "Navegacao"
-msgid "Estoque"
-msgstr ""
-
-#: crates/app/ui/app.slint:33
-msgctxt "Navegacao"
-msgid "Notas"
-msgstr ""
-
-#: crates/app/ui/app.slint:34
-msgctxt "Navegacao"
-msgid "Transferências"
-msgstr ""
-
 #: crates/app/ui/app.slint:35
 msgctxt "Navegacao"
-msgid "Usuários"
+msgid "Estoque"
 msgstr ""
 
 #: crates/app/ui/app.slint:36
 msgctxt "Navegacao"
-msgid "Perfis"
+msgid "Notas"
 msgstr ""
 
 #: crates/app/ui/app.slint:37
 msgctxt "Navegacao"
-msgid "Auditoria"
+msgid "Transferências"
 msgstr ""
 
 #: crates/app/ui/app.slint:38
 msgctxt "Navegacao"
+msgid "Usuários"
+msgstr ""
+
+#: crates/app/ui/app.slint:39
+msgctxt "Navegacao"
+msgid "Perfis"
+msgstr ""
+
+#: crates/app/ui/app.slint:40
+msgctxt "Navegacao"
+msgid "Auditoria"
+msgstr ""
+
+#: crates/app/ui/app.slint:41
+msgctxt "Navegacao"
 msgid "Sobre"
 msgstr ""
 
-#: crates/app/ui/app.slint:137
+#: crates/app/ui/app.slint:140
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:155 crates/app/ui/app.slint:236
+#: crates/app/ui/app.slint:158 crates/app/ui/app.slint:239
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/app.slint:208 crates/app/ui/app.slint:339
+#: crates/app/ui/app.slint:211 crates/app/ui/app.slint:342
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr ""
 
-#: crates/app/ui/app.slint:208 crates/app/ui/app.slint:339
+#: crates/app/ui/app.slint:211 crates/app/ui/app.slint:342
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr ""
 
-#: crates/app/ui/app.slint:253
+#: crates/app/ui/app.slint:256
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr ""
 
-#: crates/app/ui/app.slint:296
+#: crates/app/ui/app.slint:299
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:347 crates/app/ui/app.slint:482
-#: crates/app/ui/app.slint:347 crates/app/ui/app.slint:482
+#: crates/app/ui/app.slint:350 crates/app/ui/app.slint:509
+#: crates/app/ui/app.slint:350 crates/app/ui/app.slint:509
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:413
+#: crates/app/ui/app.slint:426
 msgctxt "AppWindow"
 msgid "Em construção"
 msgstr ""
 
-#: crates/app/ui/app.slint:451
+#: crates/app/ui/app.slint:478
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:451
+#: crates/app/ui/app.slint:478
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:453
+#: crates/app/ui/app.slint:480
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr ""
 
-#: crates/app/ui/app.slint:454
+#: crates/app/ui/app.slint:481
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:455
+#: crates/app/ui/app.slint:482
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:455
+#: crates/app/ui/app.slint:482
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:469
+#: crates/app/ui/app.slint:496
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:470
+#: crates/app/ui/app.slint:497
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:471
+#: crates/app/ui/app.slint:498
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
-#: crates/app/ui/app.slint:483
+#: crates/app/ui/app.slint:510
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""
@@ -178,12 +178,12 @@ msgctxt "Modal"
 msgid "Cancelar"
 msgstr ""
 
-#: crates/app/ui/componentes/tabela.slint:179
+#: crates/app/ui/componentes/tabela.slint:193
 msgctxt "Tabela"
 msgid "Carregando…"
 msgstr ""
 
-#: crates/app/ui/componentes/tabela.slint:179
+#: crates/app/ui/componentes/tabela.slint:193
 msgctxt "Tabela"
 msgid "Nenhum registro"
 msgstr ""
@@ -689,6 +689,153 @@ msgctxt "TelaLogin"
 msgid "Configurar servidor"
 msgstr ""
 
+#: crates/app/ui/telas/parceiros.slint:29
+msgctxt "ParceirosUi"
+msgid "Todos"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:29
+msgctxt "ParceirosUi"
+msgid "Fornecedores"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:29
+msgctxt "ParceirosUi"
+msgid "Clientes"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:72
+msgctxt "TelaParceiros"
+msgid "Parceiros"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:73
+msgctxt "TelaParceiros"
+msgid "Fornecedores e clientes num cadastro único"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:80
+msgctxt "TelaParceiros"
+msgid "Editar"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:86
+msgctxt "TelaParceiros"
+msgid "Novo parceiro"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:97
+msgctxt "TelaParceiros"
+msgid "Buscar"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:98
+msgctxt "TelaParceiros"
+msgid "Nome ou documento"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:106
+msgctxt "TelaParceiros"
+msgid "Papel"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:117
+msgctxt "TelaParceiros"
+msgid "Nome"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:118
+msgctxt "TelaParceiros"
+msgid "CPF/CNPJ"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:119
+msgctxt "TelaParceiros"
+msgid "Papéis"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:120
+msgctxt "TelaParceiros"
+msgid "Ativo"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:152
+msgctxt "TelaParceiros"
+msgid "Fornecedor"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:159
+msgctxt "TelaParceiros"
+msgid "Cliente"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:168
+msgctxt "TelaParceiros"
+msgid "Sim"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:168
+msgctxt "TelaParceiros"
+msgid "Não"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:175
+msgctxt "TelaParceiros"
+msgid "{n} parceiro"
+msgid_plural "{n} parceiros"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/ui/telas/parceiros.slint:186
+msgctxt "DialogoParceiro"
+msgid "Novo parceiro"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:186
+msgctxt "DialogoParceiro"
+msgid "Editar parceiro"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:187
+msgctxt "DialogoParceiro"
+msgid "Salvar"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:196
+msgctxt "DialogoParceiro"
+msgid "Nome ou razão social"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:204
+msgctxt "DialogoParceiro"
+msgid "CPF ou CNPJ"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:216
+msgctxt "DialogoParceiro"
+msgid "Papéis"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:225
+msgctxt "DialogoParceiro"
+msgid "Fornecedor"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:231
+msgctxt "DialogoParceiro"
+msgid "Cliente"
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:238
+msgctxt "DialogoParceiro"
+msgid "Marque ao menos um papel."
+msgstr ""
+
+#: crates/app/ui/telas/parceiros.slint:245
+msgctxt "DialogoParceiro"
+msgid "Parceiro ativo"
+msgstr ""
+
 #: crates/app/ui/telas/perfis.slint:12
 msgctxt "Rotulos"
 msgid "Editar empresa e filiais"
@@ -879,6 +1026,261 @@ msgstr ""
 #: crates/app/ui/telas/perfis.slint:200
 msgctxt "DialogoPerfil"
 msgid "Você não pode retirar de si a gestão de usuários em todas as filiais."
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:37
+msgctxt "ProdutosUi"
+msgid "Unidade (UN)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:38
+msgctxt "ProdutosUi"
+msgid "Caixa (CX)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:39
+msgctxt "ProdutosUi"
+msgid "Peça (PC)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:40
+msgctxt "ProdutosUi"
+msgid "Quilograma (KG)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:41
+msgctxt "ProdutosUi"
+msgid "Grama (G)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:42
+msgctxt "ProdutosUi"
+msgid "Litro (L)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:43
+msgctxt "ProdutosUi"
+msgid "Mililitro (ML)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:44
+msgctxt "ProdutosUi"
+msgid "Metro (M)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:46
+msgctxt "ProdutosUi"
+msgid "Sem rastreio"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:46
+msgctxt "ProdutosUi"
+msgid "Lote e validade"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:46
+msgctxt "ProdutosUi"
+msgid "Número de série"
+msgstr ""
+
+#. Rotulos usados pelo Rust ao montar `opcoes-fornecedores`.
+#: crates/app/ui/telas/produtos.slint:48
+msgctxt "ProdutosUi"
+msgid "Nenhum"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:49
+msgctxt "ProdutosUi"
+msgid "Fornecedor atual (sem acesso à lista)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:145
+msgctxt "TelaProdutos"
+msgid "Produtos"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:146
+msgctxt "TelaProdutos"
+msgid "Cadastro de produtos da empresa"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:153
+msgctxt "TelaProdutos"
+msgid "Editar"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:159
+msgctxt "TelaProdutos"
+msgid "Novo produto"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:168
+msgctxt "TelaProdutos"
+msgid "Estoque mínimo"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:180
+msgctxt "TelaProdutos"
+msgid "Buscar"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:181
+msgctxt "TelaProdutos"
+msgid "Código, EAN ou descrição"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:190
+msgctxt "TelaProdutos"
+msgid "Somente ativos"
+msgstr ""
+
+Colunas curtas fixas: nao cortam a 960 px; codigo e descricao dividem o 
+resto.
+#: crates/app/ui/telas/produtos.slint:202
+msgctxt "TelaProdutos"
+msgid "Código"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:203
+msgctxt "TelaProdutos"
+msgid "Descrição"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:204
+msgctxt "TelaProdutos"
+msgid "EAN"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:205
+msgctxt "TelaProdutos"
+msgid "Unidade"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:206
+msgctxt "TelaProdutos"
+msgid "Rastreio"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:207
+msgctxt "TelaProdutos"
+msgid "Ativo"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:248
+msgctxt "TelaProdutos"
+msgid "Sim"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:248
+msgctxt "TelaProdutos"
+msgid "Não"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:257
+msgctxt "TelaProdutos"
+msgid "{n} produto carregado"
+msgid_plural "{n} produtos carregados"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/ui/telas/produtos.slint:264
+msgctxt "TelaProdutos"
+msgid "Carregar mais"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:278
+msgctxt "DialogoProduto"
+msgid "Novo produto"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:278
+msgctxt "DialogoProduto"
+msgid "Editar produto"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:278
+msgctxt "DialogoProduto"
+msgid "Estoque mínimo de {}"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:279
+msgctxt "DialogoProduto"
+msgid "Salvar"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:292
+msgctxt "DialogoProduto"
+msgid "Código"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:299
+msgctxt "DialogoProduto"
+msgid "Descrição"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:311
+msgctxt "DialogoProduto"
+msgid "EAN (código de barras)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:312
+msgctxt "DialogoProduto"
+msgid "13 dígitos"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:320
+msgctxt "DialogoProduto"
+msgid "NCM"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:321
+msgctxt "DialogoProduto"
+msgid "8 dígitos"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:329
+msgctxt "DialogoProduto"
+msgid "Categoria"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:340
+msgctxt "DialogoProduto"
+msgid "Unidade"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:349
+msgctxt "DialogoProduto"
+msgid "Rastreio"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:356
+msgctxt "DialogoProduto"
+msgid "Produto já movimentado: o rastreio não pode mais mudar."
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:368
+msgctxt "DialogoProduto"
+msgid "Fornecedor principal"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:376
+msgctxt "DialogoProduto"
+msgid "Estoque mínimo nesta filial"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:377
+msgctxt "DialogoProduto"
+msgid "Vazio ou 0 = sem mínimo"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:391
+msgctxt "DialogoProduto"
+msgid "Produto ativo"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:397
+msgctxt "DialogoProduto"
+msgid "Selecione uma filial no topo para definir o estoque mínimo."
 msgstr ""
 
 #: crates/app/ui/telas/sobre.slint:24

@@ -17,6 +17,7 @@ export component CampoTexto inherits VerticalLayout {
     in-out property <string> texto;
     callback confirmado();
     callback saiu();
+    callback editado();
 
     property <bool> com-erro: campo != "" && ErroCampo.campo == campo;
     property <bool> focado: i-edicao.has-focus;
@@ -54,6 +55,7 @@ export component CampoTexto inherits VerticalLayout {
                 if root.com-erro {
                     ErroCampo.campo = "";
                 }
+                root.editado();
             }
         }
 

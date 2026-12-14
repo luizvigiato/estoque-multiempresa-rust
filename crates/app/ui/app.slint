@@ -14,11 +14,14 @@ import { TelaFiliais, DialogoFilial, FiliaisUi, LinhaFilial } from "telas/filiai
 import { TelaUsuarios, DialogoUsuario, UsuariosUi, LinhaUsuario, LinhaAtribuicao } from "telas/usuarios.slint";
 import { TelaPerfis, DialogoPerfil, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao } from "telas/perfis.slint";
 import { TelaAuditoria, AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca } from "telas/auditoria.slint";
+import { TelaProdutos, DialogoProduto, ProdutosUi, LinhaProduto } from "telas/produtos.slint";
+import { TelaParceiros, DialogoParceiro, ParceirosUi, LinhaParceiro } from "telas/parceiros.slint";
 import { ErroCampo } from "componentes/campo_texto.slint";
 
 export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
 export { UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
 export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
+export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro }
 
 export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, usuarios, perfis, auditoria, sobre }
 
@@ -406,8 +409,18 @@ export component AppWindow inherits Window {
                     ocupado: root.ocupado;
                 }
 
-                // Telas das Tasks 8 a 11 substituem este marcador.
-                if tela-atual == Tela.produtos || tela-atual == Tela.parceiros || tela-atual == Tela.estoque || tela-atual == Tela.notas || tela-atual == Tela.transferencias: Cartao {
+                if tela-atual == Tela.produtos: TelaProdutos {
+                    vertical-stretch: 1;
+                    carregando: root.carregando;
+                }
+
+                if tela-atual == Tela.parceiros: TelaParceiros {
+                    vertical-stretch: 1;
+                    carregando: root.carregando;
+                }
+
+                // Telas das Tasks 9 a 11 substituem este marcador.
+                if tela-atual == Tela.estoque || tela-atual == Tela.notas || tela-atual == Tela.transferencias: Cartao {
                     vertical-stretch: 1;
                     Text {
                         text: @tr("Em construção");
@@ -415,12 +428,26 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria: Rectangle { }
+                if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros: Rectangle { }
             }
         }
     }
 
     if FiliaisUi.dialogo-aberto && !autenticacao: DialogoFilial {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if ProdutosUi.dialogo-aberto && !autenticacao: DialogoProduto {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if ParceirosUi.dialogo-aberto && !autenticacao: DialogoParceiro {
         width: 100%;
         height: 100%;
         ocupado: root.ocupado;

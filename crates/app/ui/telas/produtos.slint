@@ -1,0 +1,408 @@
+import { CheckBox, ComboBox } from "std-widgets.slint";
+import { Tema, Mensagens } from "../tema.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, CelulaSelo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+
+// `unidade` e `rastreio` sao indices em `opcoes-unidades` / `opcoes-rastreio` (ordem de
+// `telas::produtos::{UNIDADES, RASTREIOS}`); `sigla` e o codigo da unidade na API.
+export struct LinhaProduto {
+    id: string,
+    codigo: string,
+    descricao: string,
+    ean: string,
+    sigla: string,
+    unidade: int,
+    rastreio: int,
+    ativo: bool,
+}
+
+// Dados da tela Produtos e do dialogo (lidos e preenchidos por `telas::produtos`).
+export global ProdutosUi {
+    in property <[LinhaProduto]> linhas;
+    in-out property <int> selecionada: -1;
+    in property <bool> tem-mais;
+    in-out property <string> busca;
+    in-out property <bool> so-ativos: true;
+    // Cadastro: `produto.editar` global. Minimo: `produto.editar` na filial ativa.
+    in property <bool> pode-editar;
+    in property <bool> pode-minimo;
+    callback buscar(); // Enter ou filtro: agora
+    callback busca-editada(); // digitando: depois de uma pausa
+    callback carregar-mais();
+
+    out property <[string]> opcoes-unidades: [
+        @tr("Unidade (UN)"),
+        @tr("Caixa (CX)"),
+        @tr("Peça (PC)"),
+        @tr("Quilograma (KG)"),
+        @tr("Grama (G)"),
+        @tr("Litro (L)"),
+        @tr("Mililitro (ML)"),
+        @tr("Metro (M)"),
+    ];
+    out property <[string]> opcoes-rastreio: [@tr("Sem rastreio"), @tr("Lote e validade"), @tr("Número de série")];
+    // Rotulos usados pelo Rust ao montar `opcoes-fornecedores`.
+    out property <string> rotulo-nenhum: @tr("Nenhum");
+    out property <string> rotulo-fornecedor-atual: @tr("Fornecedor atual (sem acesso à lista)");
+
+    in-out property <bool> dialogo-aberto;
+    in-out property <string> id; // vazio = novo produto
+    in-out property <string> codigo;
+    in-out property <string> descricao;
+    in-out property <string> ean;
+    in-out property <string> ncm;
+    in-out property <string> categoria;
+    in-out property <int> unidade;
+    in-out property <int> rastreio;
+    in-out property <int> fornecedor; // indice em `opcoes-fornecedores` (0 = nenhum)
+    in-out property <bool> ativo: true;
+    in-out property <string> minimo;
+    // A API recusou trocar o rastreio (produto ja movimentado).
+    in-out property <bool> rastreio-travado;
+    in property <[string]> opcoes-fornecedores;
+    callback novo();
+    callback editar(LinhaProduto);
+    callback salvar();
+}
+
+// Rotulo + ComboBox no estilo de `CampoTexto`; `campo` destaca o erro da API.
+export component CampoCombo inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> campo;
+    in property <[string]> opcoes;
+    in property <bool> habilitado: true;
+    in-out property <int> indice;
+    callback selecionado();
+
+    property <bool> com-erro: campo != "" && ErroCampo.campo == campo;
+
+    spacing: 6px;
+    alignment: start;
+
+    Text {
+        text: root.rotulo;
+        color: root.com-erro ? Tema.perigo : Tema.texto;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    Rectangle {
+        min-height: i-combo.min-height;
+        preferred-height: i-combo.preferred-height;
+        i-combo := ComboBox {
+            width: parent.width;
+            height: parent.height;
+            model: root.opcoes;
+            current-index <=> root.indice;
+            enabled: root.habilitado;
+            accessible-label: root.rotulo;
+            selected => {
+                if root.com-erro {
+                    ErroCampo.campo = "";
+                }
+                root.selecionado();
+            }
+        }
+        if root.com-erro: Rectangle {
+            border-radius: 4px;
+            border-width: 2px;
+            border-color: Tema.perigo;
+        }
+    }
+    if root.com-erro: Text {
+        text: Mensagens.campo(ErroCampo.chave);
+        color: Tema.perigo;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+// Faixa de filtros (busca + opcoes), igual a da Auditoria.
+export component BarraFiltros inherits Rectangle {
+    background: Tema.superficie;
+    border-color: Tema.borda;
+    border-width: 1px;
+    border-radius: 10px;
+    height: i-filtros.preferred-height;
+
+    i-filtros := HorizontalLayout {
+        padding: 16px;
+        spacing: 16px;
+        @children
+    }
+}
+
+export component TelaProdutos inherits VerticalLayout {
+    in property <bool> carregando;
+
+    property <bool> com-selecao: ProdutosUi.selecionada >= 0 && ProdutosUi.selecionada < ProdutosUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Produtos");
+        subtitulo: @tr("Cadastro de produtos da empresa");
+
+        if ProdutosUi.pode-editar: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Editar");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { ProdutosUi.editar(ProdutosUi.linhas[ProdutosUi.selecionada]); }
+                }
+                Botao {
+                    texto: @tr("Novo produto");
+                    clicado => { ProdutosUi.novo(); }
+                }
+            }
+        }
+        // Sem cadastro global, mas com permissao na filial: so o minimo.
+        if !ProdutosUi.pode-editar && ProdutosUi.pode-minimo: VerticalLayout {
+            alignment: center;
+            Botao {
+                texto: @tr("Estoque mínimo");
+                estilo: EstiloBotao.secundario;
+                habilitado: root.com-selecao;
+                clicado => { ProdutosUi.editar(ProdutosUi.linhas[ProdutosUi.selecionada]); }
+            }
+        }
+    }
+
+    BarraFiltros {
+        CampoTexto {
+            horizontal-stretch: 1;
+            max-width: 420px;
+            rotulo: @tr("Buscar");
+            dica: @tr("Código, EAN ou descrição");
+            texto <=> ProdutosUi.busca;
+            editado => { ProdutosUi.busca-editada(); }
+            confirmado => { ProdutosUi.buscar(); }
+        }
+        VerticalLayout {
+            alignment: end;
+            padding-bottom: 6px;
+            CheckBox {
+                text: @tr("Somente ativos");
+                checked <=> ProdutosUi.so-ativos;
+                toggled => { ProdutosUi.buscar(); }
+            }
+        }
+        Rectangle { }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            // Colunas curtas fixas: nao cortam a 960 px; codigo e descricao dividem o resto.
+            { titulo: @tr("Código"), peso: 2 },
+            { titulo: @tr("Descrição"), peso: 5 },
+            { titulo: @tr("EAN"), largura: 116px },
+            { titulo: @tr("Unidade"), largura: 56px },
+            { titulo: @tr("Rastreio"), largura: 124px },
+            { titulo: @tr("Ativo"), largura: 48px },
+        ];
+        vazia: ProdutosUi.linhas.length == 0;
+        carregando: root.carregando;
+
+        for l[i] in ProdutosUi.linhas: LinhaTabela {
+            selecionada: i == ProdutosUi.selecionada;
+            rotulo: l.codigo + " " + l.descricao;
+            clicada => { ProdutosUi.selecionada = i; }
+            ativada => {
+                ProdutosUi.selecionada = i;
+                if ProdutosUi.pode-editar || ProdutosUi.pode-minimo {
+                    ProdutosUi.editar(l);
+                }
+            }
+            Celula {
+                peso: 2;
+                text: l.codigo;
+                font-weight: 600;
+            }
+            Celula {
+                peso: 5;
+                text: l.descricao;
+            }
+            Celula {
+                largura: 116px;
+                text: l.ean == "" ? "—" : l.ean;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 56px;
+                text: l.sigla;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 124px;
+                text: ProdutosUi.opcoes-rastreio[l.rastreio];
+                color: l.rastreio == 0 ? Tema.texto-suave : Tema.texto;
+            }
+            CelulaSelo {
+                width: 48px;
+                texto: l.ativo ? @tr("Sim") : @tr("Não");
+                destaque: l.ativo;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("{n} produto carregado" | "{n} produtos carregados" % ProdutosUi.linhas.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if ProdutosUi.tem-mais: Botao {
+            texto: @tr("Carregar mais");
+            estilo: EstiloBotao.secundario;
+            habilitado: !root.carregando;
+            clicado => { ProdutosUi.carregar-mais(); }
+        }
+    }
+}
+
+// Novo produto ou edicao; sem `pode-editar`, so o estoque minimo da filial ativa.
+export component DialogoProduto inherits Modal {
+    property <bool> novo: ProdutosUi.id == "";
+    property <bool> cadastro: ProdutosUi.pode-editar && !root.ocupado;
+    property <length> espaco: 16px;
+
+    titulo: novo ? @tr("Novo produto") : ProdutosUi.pode-editar ? @tr("Editar produto") : @tr("Estoque mínimo de {}", ProdutosUi.codigo);
+    texto-confirmar: @tr("Salvar");
+    largura: 640px;
+    confirmar => { ProdutosUi.salvar(); }
+    cancelar => {
+        ProdutosUi.dialogo-aberto = false;
+        root.aviso = "";
+    }
+
+    HorizontalLayout {
+        spacing: root.espaco;
+        i-codigo := CampoTexto {
+            // Mesma largura do EAN abaixo: as colunas alinham.
+            width: (parent.width - 2 * root.espaco) / 3;
+            rotulo: @tr("Código");
+            campo: "codigo";
+            texto <=> ProdutosUi.codigo;
+            habilitado: root.cadastro;
+            confirmado => { ProdutosUi.salvar(); }
+        }
+        CampoTexto {
+            rotulo: @tr("Descrição");
+            campo: "descricao";
+            texto <=> ProdutosUi.descricao;
+            habilitado: root.cadastro;
+            confirmado => { ProdutosUi.salvar(); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: root.espaco;
+        CampoTexto {
+            width: (parent.width - 2 * root.espaco) / 3;
+            rotulo: @tr("EAN (código de barras)");
+            dica: @tr("13 dígitos");
+            campo: "ean";
+            texto <=> ProdutosUi.ean;
+            habilitado: root.cadastro;
+            confirmado => { ProdutosUi.salvar(); }
+        }
+        CampoTexto {
+            width: (parent.width - 2 * root.espaco) / 3;
+            rotulo: @tr("NCM");
+            dica: @tr("8 dígitos");
+            campo: "ncm";
+            texto <=> ProdutosUi.ncm;
+            habilitado: root.cadastro;
+            confirmado => { ProdutosUi.salvar(); }
+        }
+        CampoTexto {
+            width: (parent.width - 2 * root.espaco) / 3;
+            rotulo: @tr("Categoria");
+            texto <=> ProdutosUi.categoria;
+            habilitado: root.cadastro;
+            confirmado => { ProdutosUi.salvar(); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: root.espaco;
+        CampoCombo {
+            width: (parent.width - root.espaco) / 2;
+            rotulo: @tr("Unidade");
+            opcoes: ProdutosUi.opcoes-unidades;
+            indice <=> ProdutosUi.unidade;
+            habilitado: root.cadastro;
+        }
+        VerticalLayout {
+            width: (parent.width - root.espaco) / 2;
+            spacing: 4px;
+            CampoCombo {
+                rotulo: @tr("Rastreio");
+                campo: "rastreio";
+                opcoes: ProdutosUi.opcoes-rastreio;
+                indice <=> ProdutosUi.rastreio;
+                habilitado: root.cadastro && !ProdutosUi.rastreio-travado;
+            }
+            if ProdutosUi.rastreio-travado: Text {
+                text: @tr("Produto já movimentado: o rastreio não pode mais mudar.");
+                color: Tema.texto-suave;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: root.espaco;
+        CampoCombo {
+            width: (parent.width - root.espaco) / 2;
+            rotulo: @tr("Fornecedor principal");
+            campo: "fornecedor_principal_id";
+            opcoes: ProdutosUi.opcoes-fornecedores;
+            indice <=> ProdutosUi.fornecedor;
+            habilitado: root.cadastro;
+        }
+        if ProdutosUi.pode-minimo: CampoTexto {
+            width: (parent.width - root.espaco) / 2;
+            rotulo: @tr("Estoque mínimo nesta filial");
+            dica: @tr("Vazio ou 0 = sem mínimo");
+            campo: "quantidade";
+            texto <=> ProdutosUi.minimo;
+            habilitado: !root.ocupado;
+            confirmado => { ProdutosUi.salvar(); }
+            init => {
+                if !ProdutosUi.pode-editar {
+                    self.focar();
+                }
+            }
+        }
+    }
+
+    if !root.novo: CheckBox {
+        text: @tr("Produto ativo");
+        checked <=> ProdutosUi.ativo;
+        enabled: root.cadastro;
+    }
+
+    if !ProdutosUi.pode-minimo: Text {
+        text: @tr("Selecione uma filial no topo para definir o estoque mínimo.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    init => {
+        if ProdutosUi.pode-editar {
+            i-codigo.focar();
+        }
+    }
+}

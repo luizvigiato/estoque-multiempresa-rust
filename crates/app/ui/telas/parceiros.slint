@@ -1,0 +1,251 @@
+import { CheckBox } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, CelulaSelo, Selo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+import { CampoCombo, BarraFiltros } from "produtos.slint";
+
+export struct LinhaParceiro {
+    id: string,
+    nome: string,
+    documento: string, // ja formatado (CPF ou CNPJ)
+    fornecedor: bool,
+    cliente: bool,
+    ativo: bool,
+}
+
+// Dados da tela Parceiros e do dialogo (lidos e preenchidos por `telas::parceiros`).
+export global ParceirosUi {
+    in property <[LinhaParceiro]> linhas;
+    in-out property <int> selecionada: -1;
+    in-out property <string> busca;
+    in-out property <int> papel: 0; // indice em `opcoes-papel`
+    in property <bool> pode-editar; // `fornecedor.editar` global
+    callback buscar();
+    callback busca-editada();
+
+    out property <[string]> opcoes-papel: [@tr("Todos"), @tr("Fornecedores"), @tr("Clientes")];
+
+    in-out property <bool> dialogo-aberto;
+    in-out property <string> id; // vazio = novo parceiro
+    in-out property <string> nome;
+    in-out property <string> documento;
+    in-out property <bool> fornecedor: true;
+    in-out property <bool> cliente;
+    in-out property <bool> ativo: true;
+    callback salvar();
+    pure callback formatar-documento(string) -> string;
+
+    public function novo() {
+        ErroCampo.campo = "";
+        id = "";
+        nome = "";
+        documento = "";
+        fornecedor = true;
+        cliente = false;
+        ativo = true;
+        dialogo-aberto = true;
+    }
+
+    public function editar(l: LinhaParceiro) {
+        ErroCampo.campo = "";
+        id = l.id;
+        nome = l.nome;
+        documento = l.documento;
+        fornecedor = l.fornecedor;
+        cliente = l.cliente;
+        ativo = l.ativo;
+        dialogo-aberto = true;
+    }
+}
+
+export component TelaParceiros inherits VerticalLayout {
+    in property <bool> carregando;
+
+    property <bool> com-selecao: ParceirosUi.selecionada >= 0 && ParceirosUi.selecionada < ParceirosUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Parceiros");
+        subtitulo: @tr("Fornecedores e clientes num cadastro único");
+
+        if ParceirosUi.pode-editar: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Editar");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { ParceirosUi.editar(ParceirosUi.linhas[ParceirosUi.selecionada]); }
+                }
+                Botao {
+                    texto: @tr("Novo parceiro");
+                    clicado => { ParceirosUi.novo(); }
+                }
+            }
+        }
+    }
+
+    BarraFiltros {
+        CampoTexto {
+            horizontal-stretch: 1;
+            max-width: 420px;
+            rotulo: @tr("Buscar");
+            dica: @tr("Nome ou documento");
+            texto <=> ParceirosUi.busca;
+            editado => { ParceirosUi.busca-editada(); }
+            confirmado => { ParceirosUi.buscar(); }
+        }
+        CampoCombo {
+            min-width: 140px;
+            preferred-width: 180px;
+            rotulo: @tr("Papel");
+            opcoes: ParceirosUi.opcoes-papel;
+            indice <=> ParceirosUi.papel;
+            selecionado => { ParceirosUi.buscar(); }
+        }
+        Rectangle { }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Nome"), peso: 4 },
+            { titulo: @tr("CPF/CNPJ"), peso: 3 },
+            { titulo: @tr("Papéis"), peso: 3 },
+            { titulo: @tr("Ativo"), peso: 1 },
+        ];
+        vazia: ParceirosUi.linhas.length == 0;
+        carregando: root.carregando;
+
+        for l[i] in ParceirosUi.linhas: LinhaTabela {
+            selecionada: i == ParceirosUi.selecionada;
+            rotulo: l.nome;
+            clicada => { ParceirosUi.selecionada = i; }
+            ativada => {
+                ParceirosUi.selecionada = i;
+                if ParceirosUi.pode-editar {
+                    ParceirosUi.editar(l);
+                }
+            }
+            Celula {
+                peso: 4;
+                text: l.nome;
+                font-weight: 600;
+            }
+            Celula {
+                peso: 3;
+                text: l.documento;
+                color: Tema.texto-suave;
+            }
+            HorizontalLayout {
+                horizontal-stretch: 3;
+                min-width: 0;
+                preferred-width: 0;
+                alignment: start;
+                spacing: 6px;
+                if l.fornecedor: Selo {
+                    texto: @tr("Fornecedor");
+                    // Contorno: visivel tambem sobre a linha selecionada (primaria-suave).
+                    fundo: Tema.superficie;
+                    borda: Tema.primaria.transparentize(50%);
+                    cor: Tema.primaria;
+                }
+                if l.cliente: Selo {
+                    texto: @tr("Cliente");
+                    // Contorno: visivel tambem sobre a linha selecionada (primaria-suave).
+                    fundo: Tema.superficie;
+                    borda: Tema.primaria.transparentize(50%);
+                    cor: Tema.primaria;
+                }
+            }
+            CelulaSelo {
+                peso: 1;
+                texto: l.ativo ? @tr("Sim") : @tr("Não");
+                destaque: l.ativo;
+            }
+        }
+    }
+
+    Text {
+        text: @tr("{n} parceiro" | "{n} parceiros" % ParceirosUi.linhas.length);
+        color: Tema.texto-suave;
+        font-size: 13px;
+    }
+}
+
+// Novo parceiro ou edicao (endereco e contatos sao preservados pelo Rust).
+export component DialogoParceiro inherits Modal {
+    property <bool> novo: ParceirosUi.id == "";
+    property <bool> sem-papel: ErroCampo.campo == "fornecedor";
+
+    titulo: novo ? @tr("Novo parceiro") : @tr("Editar parceiro");
+    texto-confirmar: @tr("Salvar");
+    largura: 520px;
+    confirmar => { ParceirosUi.salvar(); }
+    cancelar => {
+        ParceirosUi.dialogo-aberto = false;
+        root.aviso = "";
+    }
+
+    i-nome := CampoTexto {
+        rotulo: @tr("Nome ou razão social");
+        campo: "nome";
+        texto <=> ParceirosUi.nome;
+        habilitado: !root.ocupado;
+        confirmado => { ParceirosUi.salvar(); }
+    }
+
+    CampoTexto {
+        rotulo: @tr("CPF ou CNPJ");
+        dica: "000.000.000-00 / 00.000.000/0000-00";
+        campo: "documento";
+        texto <=> ParceirosUi.documento;
+        habilitado: !root.ocupado;
+        saiu => { ParceirosUi.documento = ParceirosUi.formatar-documento(ParceirosUi.documento); }
+        confirmado => { ParceirosUi.salvar(); }
+    }
+
+    VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: @tr("Papéis");
+            color: root.sem-papel ? Tema.perigo : Tema.texto;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            alignment: start;
+            CheckBox {
+                text: @tr("Fornecedor");
+                checked <=> ParceirosUi.fornecedor;
+                enabled: !root.ocupado;
+                toggled => { ErroCampo.campo = ""; }
+            }
+            CheckBox {
+                text: @tr("Cliente");
+                checked <=> ParceirosUi.cliente;
+                enabled: !root.ocupado;
+                toggled => { ErroCampo.campo = ""; }
+            }
+        }
+        if root.sem-papel: Text {
+            text: @tr("Marque ao menos um papel.");
+            color: Tema.perigo;
+            font-size: 12px;
+        }
+    }
+
+    if !root.novo: CheckBox {
+        text: @tr("Parceiro ativo");
+        checked <=> ParceirosUi.ativo;
+        enabled: !root.ocupado;
+    }
+
+    init => { i-nome.focar(); }
+}
