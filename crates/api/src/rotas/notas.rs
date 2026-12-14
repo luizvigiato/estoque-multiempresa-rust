@@ -137,11 +137,11 @@ async fn carregar(tx: &mut PgConnection, id: Uuid, filial: Uuid) -> Result<NotaS
 type MovNota = (Uuid, Uuid, Option<Uuid>, Decimal, Vec<String>);
 
 /// Item validado, com o indice da requisicao para apontar erros.
-struct Item<'a> {
-    indice: usize,
-    e: &'a ItemNotaEntrada,
-    lote_id: Option<Uuid>,
-    series: Vec<String>,
+pub(super) struct Item<'a> {
+    pub(super) indice: usize,
+    pub(super) e: &'a ItemNotaEntrada,
+    pub(super) lote_id: Option<Uuid>,
+    pub(super) series: Vec<String>,
 }
 
 /// Limites de `numeric(18,4)` (quantidade) e `numeric(18,6)` (valor unitario).
@@ -194,7 +194,7 @@ fn validar_item(
 }
 
 /// Produtos ativos da empresa e regras de cada item, na ordem da requisicao.
-async fn validar_itens<'a>(
+pub(super) async fn validar_itens<'a>(
     tx: &mut PgConnection,
     entrada_itens: &'a [ItemNotaEntrada],
     entrada: bool,
@@ -239,7 +239,7 @@ async fn validar_itens<'a>(
 }
 
 /// Entrada cria ou reusa o lote pelo codigo; saida confere que o lote e do produto.
-async fn resolver_lotes(
+pub(super) async fn resolver_lotes(
     tx: &mut PgConnection,
     empresa_id: Uuid,
     itens: &mut [Item<'_>],

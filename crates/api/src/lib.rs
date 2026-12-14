@@ -62,6 +62,14 @@ pub fn app(estado: Estado) -> Router {
         )
         .route("/notas/{id}", get(rotas::notas::obter))
         .route("/notas/{id}/estornar", post(rotas::notas::estornar))
+        .route("/estoque/saldos", get(rotas::estoque::saldos))
+        .route("/estoque/lotes", get(rotas::estoque::lotes))
+        .route("/estoque/series", get(rotas::estoque::series))
+        .route("/estoque/ajustes", post(rotas::estoque::ajustar))
+        .route(
+            "/produtos/{id}/linha-do-tempo",
+            get(rotas::estoque::linha_do_tempo),
+        )
         .route(
             "/perfis",
             get(rotas::perfis::listar).post(rotas::perfis::criar),

@@ -1,5 +1,6 @@
 pub mod auditoria;
 pub mod empresa;
+pub mod estoque;
 pub mod filiais;
 pub mod notas;
 pub mod parceiros;
