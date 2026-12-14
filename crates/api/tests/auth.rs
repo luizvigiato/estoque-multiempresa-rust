@@ -6,7 +6,7 @@ use axum::{
     body::Body,
     http::{Method, Request, StatusCode},
 };
-use comum::{chamar, criar_empresa_teste, criar_usuario_teste, login};
+use comum::{auditados, chamar, criar_empresa_teste, criar_usuario_teste, login};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -44,10 +44,11 @@ async fn login_ok(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn senha_errada_401(pool: PgPool) {
-    let a = preparar(pool).await;
+    let a = preparar(pool.clone()).await;
     let (s, v) = tentar(&a, EMAIL, "errada").await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
     assert_eq!(v["codigo"], "CREDENCIAIS_INVALIDAS");
+    assert_eq!(auditados(&pool, "login_falha", None).await, 1);
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -73,10 +74,11 @@ async fn bloqueia_apos_5_falhas(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn logout_invalida_token(pool: PgPool) {
-    let a = preparar(pool).await;
+    let a = preparar(pool.clone()).await;
     let token = login(&a, EMAIL, SENHA).await;
     let (s, _) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
     assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(auditados(&pool, "logout", None).await, 1);
     let (s, v) = chamar(&a, Method::POST, "/auth/logout", Some(&token), None, None).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
     assert_eq!(v["codigo"], "NAO_AUTENTICADO");

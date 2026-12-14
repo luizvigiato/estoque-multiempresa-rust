@@ -176,6 +176,18 @@ fn recebido(t: &Value, q: &str) -> Value {
     json!({"item_id": t["itens"][0]["item_id"], "quantidade_recebida": q})
 }
 
+/// Situacao antes/depois na (unica) linha de auditoria da acao sobre transferencia.
+async fn situacoes_auditadas(pool: &PgPool, acao: &str) -> (Value, Value) {
+    let (antes, depois): (Value, Value) = sqlx::query_as(
+        "SELECT antes, depois FROM auditoria WHERE entidade = 'transferencia' AND acao = $1",
+    )
+    .bind(acao)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    (antes["situacao"].clone(), depois["situacao"].clone())
+}
+
 #[sqlx::test(migrations = "./migrations")]
 async fn transferencia_some_da_origem_e_fica_em_transito(pool: PgPool) {
     let a = ambiente(&pool).await;
@@ -238,6 +250,10 @@ async fn receber_total_leva_custo_da_origem(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["situacao"], "recebida");
     assert_eq!(v["itens"][0]["quantidade_recebida"], "4.0000");
+    assert_eq!(
+        situacoes_auditadas(&pool, "receber").await,
+        (json!("pendente"), json!("recebida"))
+    );
     assert_eq!(
         a.saldo(p, a.destino).await,
         Some(("4.0000".into(), "6.000000".into()))
@@ -345,6 +361,10 @@ async fn cancelar_estorna_origem(pool: PgPool) {
     assert_eq!(
         a.saldo(p, a.origem).await,
         Some(("10.0000".into(), "6.000000".into()))
+    );
+    assert_eq!(
+        situacoes_auditadas(&pool, "cancelar").await,
+        (json!("pendente"), json!("cancelada"))
     );
     let (s, _) = a.cancelar(&t).await;
     assert_eq!(s, StatusCode::CONFLICT);

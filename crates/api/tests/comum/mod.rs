@@ -3,6 +3,18 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
+/// Linhas de auditoria com a acao dada (e a entidade, se informada).
+pub async fn auditados(pool: &PgPool, acao: &str, entidade: Option<&str>) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM auditoria WHERE acao = $1 AND ($2::text IS NULL OR entidade = $2)",
+    )
+    .bind(acao)
+    .bind(entidade)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
 /// Insere empresa e filial matriz como superusuario (fora do RLS).
 pub async fn criar_empresa_teste(pool: &PgPool, cnpj: &str) -> (Uuid, Uuid) {
     let empresa: Uuid = sqlx::query_scalar(

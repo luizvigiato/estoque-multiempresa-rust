@@ -2,7 +2,7 @@ mod comum;
 
 use api::{app, estado::Estado};
 use axum::http::{Method, StatusCode};
-use comum::{chamar, criar_empresa_teste, criar_usuario_teste, login};
+use comum::{auditados, chamar, criar_empresa_teste, criar_usuario_teste, login};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -168,6 +168,9 @@ async fn desativar_revoga_sessao(pool: PgPool) {
     assert_eq!(s, StatusCode::OK);
     let (s, _) = chamar(&a, Method::GET, "/auth/eu", Some(&tb), None, None).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
+    for acao in ["desativar", "reativar"] {
+        assert_eq!(auditados(&pool, acao, Some("usuario")).await, 1, "{acao}");
+    }
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -224,6 +227,7 @@ async fn substitui_atribuicoes_de_outro(pool: PgPool) {
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["atribuicoes"].as_array().unwrap().len(), 1);
     assert_eq!(v["atribuicoes"][0]["perfil_nome"], "Vendedor");
+    assert_eq!(auditados(&pool, "atualizar_atribuicoes", None).await, 1);
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -326,6 +330,9 @@ async fn perfil_crud_e_exclusao(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::NO_CONTENT);
+    for acao in ["criar", "atualizar", "excluir"] {
+        assert_eq!(auditados(&pool, acao, Some("perfil")).await, 1, "{acao}");
+    }
 }
 
 #[sqlx::test(migrations = "./migrations")]
