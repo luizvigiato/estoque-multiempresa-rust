@@ -1,7 +1,7 @@
 //! Tela Parceiros: lista com busca e papel (`GET /parceiros`), cadastro (`POST`) e edicao
 //! (`PUT /parceiros/{id}`, preservando endereco e contatos).
 use super::{
-    formatar_documento,
+    busca_com_pausa, formatar_documento,
     shell::{Shell, erro_campo, modelo},
 };
 use crate::{AppWindow, LinhaParceiro, ParceirosUi};
@@ -11,12 +11,10 @@ use dominio::{
     produtos::{FiltroParceiros, ParceiroEntrada, ParceiroSaida},
 };
 use serde_json::json;
-use slint::{ComponentHandle, SharedString, Timer, TimerMode};
-use std::{rc::Rc, time::Duration};
+use slint::{ComponentHandle, SharedString};
 
 /// Ordem de `ParceirosUi.opcoes-papel` (None = todos).
 const PAPEIS: [Option<&str>; 3] = [None, Some("fornecedor"), Some("cliente")];
-const PAUSA_BUSCA: Duration = Duration::from_millis(400);
 
 /// Lista carregada e numero de sequencia (so a resposta mais recente e aceita).
 #[derive(Default)]
@@ -47,24 +45,9 @@ fn documento(s: &str) -> Option<String> {
 
 pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<ParceirosUi>();
-    let pausa = Rc::new(Timer::default());
-    // A pausa pode vencer depois de sair da tela.
-    let buscar = Rc::new(s.com(|s, j, ()| {
-        if j.get_tela_atual() == crate::Tela::Parceiros {
-            carregar(s, j);
-        }
-    }));
-    g.on_buscar({
-        let (pausa, buscar) = (pausa.clone(), buscar.clone());
-        move || {
-            pausa.stop();
-            buscar(());
-        }
-    });
-    g.on_busca_editada(move || {
-        let buscar = buscar.clone();
-        pausa.start(TimerMode::SingleShot, PAUSA_BUSCA, move || buscar(()));
-    });
+    let (agora, pausada) = busca_com_pausa(s, crate::Tela::Parceiros, carregar);
+    g.on_buscar(agora);
+    g.on_busca_editada(pausada);
     let salvar = s.com(|s, j, ()| salvar(s, j));
     g.on_salvar(move || salvar(()));
     g.on_formatar_documento(|t| formatar_documento(&t).into());

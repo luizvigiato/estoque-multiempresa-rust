@@ -8,7 +8,41 @@ pub mod produtos;
 pub mod shell;
 pub mod usuarios;
 
+use crate::{AppWindow, Tela};
 use dominio::documentos::{Cnpj, Cpf};
+use shell::Shell;
+use slint::{Timer, TimerMode};
+use std::{rc::Rc, time::Duration};
+
+const PAUSA_BUSCA: Duration = Duration::from_millis(400);
+
+/// Callbacks da busca de uma tela: `(agora, pausada)`. `agora` (Enter ou filtro) cancela a
+/// pausa e chama `carregar`; `pausada` (digitando) chama depois de uma pausa. So carrega se
+/// `tela` ainda for a atual (a pausa pode vencer depois de sair dela).
+pub(crate) fn busca_com_pausa(
+    s: &Shell,
+    tela: Tela,
+    carregar: fn(&Shell, &AppWindow),
+) -> (impl Fn() + 'static, impl Fn() + 'static) {
+    let pausa = Rc::new(Timer::default());
+    let buscar = Rc::new(s.com(move |s, j, ()| {
+        if j.get_tela_atual() == tela {
+            carregar(s, j);
+        }
+    }));
+    let agora = {
+        let (pausa, buscar) = (pausa.clone(), buscar.clone());
+        move || {
+            pausa.stop();
+            buscar(());
+        }
+    };
+    let pausada = move || {
+        let buscar = buscar.clone();
+        pausa.start(TimerMode::SingleShot, PAUSA_BUSCA, move || buscar(()));
+    };
+    (agora, pausada)
+}
 
 /// CNPJ com mascara se valido; senao o texto como veio.
 #[must_use]

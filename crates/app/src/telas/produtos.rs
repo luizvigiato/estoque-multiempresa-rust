@@ -1,5 +1,6 @@
 //! Tela Produtos: busca paginada por codigo (`GET /produtos`, cursor `apos_codigo`), cadastro
 //! (`POST`/`PUT /produtos`) e estoque minimo na filial ativa (`PUT /produtos/{id}/minimo`).
+use super::busca_com_pausa;
 use super::shell::{Shell, erro_campo, modelo};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::estado::erros::tratar_erro;
@@ -16,8 +17,7 @@ use dominio::{
     },
 };
 use rust_decimal::Decimal;
-use slint::{ComponentHandle, Model, SharedString, Timer, TimerMode, VecModel};
-use std::{rc::Rc, time::Duration};
+use slint::{ComponentHandle, Model, SharedString, VecModel};
 use uuid::Uuid;
 
 /// Ordem de `ProdutosUi.opcoes-unidades`.
@@ -36,7 +36,6 @@ pub const UNIDADES: [Unidade; 8] = [
 pub const RASTREIOS: [Rastreio; 3] = [Rastreio::Nenhum, Rastreio::Lote, Rastreio::Serie];
 
 const PAGINA: i64 = 50;
-const PAUSA_BUSCA: Duration = Duration::from_millis(400);
 
 /// Campos do dialogo que a API pode apontar.
 const CAMPOS: &[&str] = &[
@@ -142,24 +141,9 @@ fn pedido(g: &ProdutosUi<'_>, fornecedor: Option<Uuid>) -> Result<ProdutoEntrada
 
 pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<ProdutosUi>();
-    let pausa = Rc::new(Timer::default());
-    // A pausa pode vencer depois de sair da tela.
-    let buscar = Rc::new(s.com(|s, j, ()| {
-        if j.get_tela_atual() == crate::Tela::Produtos {
-            carregar(s, j);
-        }
-    }));
-    g.on_buscar({
-        let (pausa, buscar) = (pausa.clone(), buscar.clone());
-        move || {
-            pausa.stop();
-            buscar(());
-        }
-    });
-    g.on_busca_editada(move || {
-        let buscar = buscar.clone();
-        pausa.start(TimerMode::SingleShot, PAUSA_BUSCA, move || buscar(()));
-    });
+    let (agora, pausada) = busca_com_pausa(s, crate::Tela::Produtos, carregar);
+    g.on_buscar(agora);
+    g.on_busca_editada(pausada);
     let mais = s.com(|s, _, ()| {
         let filtro = s.estado.borrow().produtos.filtro.clone();
         if filtro.apos_codigo.is_some() {
@@ -342,7 +326,10 @@ fn abrir(s: &Shell, j: &AppWindow, id: Option<&str>) {
                 .and_then(|l| l.minimo)
                 .unwrap_or_default();
             s.estado.borrow_mut().produtos.minimo_gravado = q;
-            g.set_minimo(minimo_para_texto(q).into());
+            // Resposta tardia: nao apaga o que o usuario ja digitou.
+            if g.get_minimo().is_empty() {
+                g.set_minimo(minimo_para_texto(q).into());
+            }
         },
     );
 }
