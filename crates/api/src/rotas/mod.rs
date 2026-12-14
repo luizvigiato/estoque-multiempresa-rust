@@ -1,7 +1,9 @@
 pub mod auditoria;
 pub mod empresa;
 pub mod filiais;
+pub mod parceiros;
 pub mod perfis;
+pub mod produtos;
 pub mod saude;
 pub mod usuarios;
 

@@ -38,6 +38,15 @@ impl Autenticado {
 }
 
 impl Autenticado {
+    /// Filial ativa (`X-Filial-Id`).
+    ///
+    /// # Errors
+    /// `FilialObrigatoria` se o cabecalho nao veio.
+    pub fn filial(&self) -> Result<Uuid, ErroApi> {
+        self.filial_ativa
+            .ok_or(ErroApi::novo(CodigoErro::FilialObrigatoria))
+    }
+
     /// Permissao de nivel empresa: exige atribuicao global, nao so da filial ativa.
     ///
     /// # Errors

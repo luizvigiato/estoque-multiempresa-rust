@@ -39,6 +39,23 @@ pub fn app(estado: Estado) -> Router {
         )
         .route("/filiais/{id}", put(rotas::filiais::atualizar))
         .route(
+            "/produtos",
+            get(rotas::produtos::listar).post(rotas::produtos::criar),
+        )
+        .route(
+            "/produtos/{id}",
+            get(rotas::produtos::obter).put(rotas::produtos::atualizar),
+        )
+        .route("/produtos/{id}/minimo", put(rotas::produtos::minimo))
+        .route(
+            "/parceiros",
+            get(rotas::parceiros::listar).post(rotas::parceiros::criar),
+        )
+        .route(
+            "/parceiros/{id}",
+            get(rotas::parceiros::obter).put(rotas::parceiros::atualizar),
+        )
+        .route(
             "/perfis",
             get(rotas::perfis::listar).post(rotas::perfis::criar),
         )
