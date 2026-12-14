@@ -4,6 +4,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::fornecedores::{ConferenciaEntrada, ConferenciaSaida};
 use crate::produtos::Unidade;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +69,9 @@ pub struct NotaEntrada {
     pub emissao: NaiveDate,
     pub parceiro_id: Uuid,
     pub observacao: Option<String>,
+    /// Obrigatoria em nota de entrada, proibida em saida.
+    #[serde(default)]
+    pub conferencia: Option<ConferenciaEntrada>,
     pub itens: Vec<ItemNotaEntrada>,
 }
 
@@ -104,6 +108,7 @@ pub struct NotaSaida {
     pub total: Decimal,
     pub estornada: bool,
     pub criado_em: DateTime<Utc>,
+    pub conferencia: Option<ConferenciaSaida>,
     pub itens: Vec<ItemNotaSaida>,
 }
 

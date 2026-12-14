@@ -20,6 +20,10 @@ pub enum CodigoErro {
     ServidorOcupado,
     /// Excesso de pedidos de login vindos do mesmo IP.
     MuitasTentativas,
+    /// Nota de entrada de fornecedor que nao esta ativo.
+    FornecedorIndisponivel,
+    /// Arquivo acima do limite de tamanho.
+    ArquivoGrandeDemais,
 }
 
 #[cfg(test)]

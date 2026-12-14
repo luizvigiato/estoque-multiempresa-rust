@@ -1,4 +1,5 @@
 //! Produtos, parceiros e regras de quantidade.
+use crate::fornecedores::SituacaoFornecedor;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -101,6 +102,12 @@ pub struct ParceiroEntrada {
     pub endereco: Value,
     pub contatos: Value,
     pub ativo: bool,
+    /// 0-365.
+    #[serde(default)]
+    pub prazo_entrega_dias: Option<i32>,
+    /// 0-365.
+    #[serde(default)]
+    pub prazo_pagamento_dias: Option<i32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -116,6 +123,11 @@ pub struct ParceiroSaida {
     pub endereco: Value,
     pub contatos: Value,
     pub ativo: bool,
+    pub prazo_entrega_dias: Option<i32>,
+    pub prazo_pagamento_dias: Option<i32>,
+    /// So fornecedor.
+    pub situacao: Option<SituacaoFornecedor>,
+    pub motivo_bloqueio: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

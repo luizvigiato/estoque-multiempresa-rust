@@ -202,6 +202,8 @@ async fn cliente_cria_produto_e_nota(pool: PgPool) {
             endereco: json!({}),
             contatos: json!({}),
             ativo: true,
+            prazo_entrega_dias: None,
+            prazo_pagamento_dias: None,
         })
         .await
         .unwrap();
@@ -222,6 +224,7 @@ async fn cliente_cria_produto_e_nota(pool: PgPool) {
             emissao: chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
             parceiro_id: parceiro.id,
             observacao: None,
+            conferencia: None,
             itens: vec![ItemNotaEntrada {
                 produto_id: produto.id,
                 quantidade: dec!(10),

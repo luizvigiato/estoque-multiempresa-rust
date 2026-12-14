@@ -117,6 +117,7 @@ async fn carregar(tx: &mut PgConnection, id: Uuid, filial: Uuid) -> Result<NotaS
         total: r.total,
         estornada: r.estornada,
         criado_em: r.criado_em,
+        conferencia: None,
         itens: itens
             .into_iter()
             .map(|i| ItemNotaSaida {

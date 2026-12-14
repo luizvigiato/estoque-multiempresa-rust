@@ -130,6 +130,7 @@ async fn erro_no_item_destaca_linha(pool: PgPool) {
             emissao: "2026-12-01".parse().unwrap(),
             parceiro_id: fornecedor,
             observacao: None,
+            conferencia: None,
             itens: vec![ItemNotaEntrada {
                 produto_id: p1,
                 quantidade: dec!(1),

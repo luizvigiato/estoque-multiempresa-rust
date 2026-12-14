@@ -149,6 +149,7 @@ fn nota_da_ui(
         emissao,
         parceiro_id,
         observacao: None,
+        conferencia: None,
         itens,
     })
 }

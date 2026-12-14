@@ -49,6 +49,10 @@ fn saida(l: Linha) -> ParceiroSaida {
         endereco: l.6,
         contatos: l.7,
         ativo: l.8,
+        prazo_entrega_dias: None,
+        prazo_pagamento_dias: None,
+        situacao: None,
+        motivo_bloqueio: None,
     }
 }
 

@@ -127,7 +127,9 @@ fn todas_mensagens_de_erro_cobertas() {
         | EstoqueSaldoInsuficiente
         | FilialObrigatoria
         | ServidorOcupado
-        | MuitasTentativas => (),
+        | MuitasTentativas
+        | FornecedorIndisponivel
+        | ArquivoGrandeDemais => (),
     };
     let j = janela();
     let m = j.global::<app::Mensagens>();
@@ -146,6 +148,8 @@ fn todas_mensagens_de_erro_cobertas() {
         FilialObrigatoria,
         ServidorOcupado,
         MuitasTentativas,
+        FornecedorIndisponivel,
+        ArquivoGrandeDemais,
     ]
     .map(chave)
     .into();

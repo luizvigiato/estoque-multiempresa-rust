@@ -355,6 +355,7 @@ mod testes {
             total: dec!(1234.5),
             estornada: true,
             criado_em: Utc::now(),
+            conferencia: None,
             itens: vec![ItemNotaSaida {
                 produto_id: Uuid::nil(),
                 produto_descricao: "Farinha".into(),

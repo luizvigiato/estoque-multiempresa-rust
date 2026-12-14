@@ -124,6 +124,8 @@ fn salvar(s: &Shell, j: &AppWindow) {
             .as_ref()
             .map_or_else(|| json!({}), |p| p.contatos.clone()),
         ativo: g.get_ativo(),
+        prazo_entrega_dias: None,
+        prazo_pagamento_dias: None,
     };
     s.enviar(
         &["documento", "nome", "fornecedor"],
@@ -167,6 +169,10 @@ mod testes {
             endereco: json!({}),
             contatos: json!({}),
             ativo: true,
+            prazo_entrega_dias: None,
+            prazo_pagamento_dias: None,
+            situacao: None,
+            motivo_bloqueio: None,
         }
     }
 

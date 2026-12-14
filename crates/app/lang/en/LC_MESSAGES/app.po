@@ -1149,6 +1149,16 @@ msgctxt "Mensagens"
 msgid "Muitas tentativas de login. Aguarde um minuto e tente de novo."
 msgstr "Too many login attempts. Wait a minute and try again."
 
+#: crates/app/ui/tema.slint:34
+msgctxt "Mensagens"
+msgid "Fornecedor não está ativo para receber notas de entrada."
+msgstr "Supplier is not active to receive incoming invoices."
+
+#: crates/app/ui/tema.slint:35
+msgctxt "Mensagens"
+msgid "O arquivo passa do limite de 10 MB."
+msgstr "The file exceeds the 10 MB limit."
+
 #: crates/app/ui/tema.slint:32
 msgctxt "Mensagens"
 msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
