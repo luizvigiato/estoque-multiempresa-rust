@@ -76,6 +76,8 @@ impl Cliente {
         Cliente {
             http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(10))
+                // Redirecionamento poderia levar o token para outro host ou para http.
+                .redirect(reqwest::redirect::Policy::none())
                 .build()
                 .expect("cliente reqwest"),
             base: url_api.trim_end_matches('/').to_owned(),

@@ -441,6 +441,11 @@ msgctxt "TelaConfiguracao"
 msgid "Exemplo: http://localhost:8080"
 msgstr "Example: http://localhost:8080"
 
+#: crates/app/ui/telas/configuracao.slint:35
+msgctxt "TelaConfiguracao"
+msgid "Servidores remotos exigem https://."
+msgstr "Remote servers require https://."
+
 #: crates/app/ui/telas/configuracao.slint:45
 msgctxt "TelaConfiguracao"
 msgid "Voltar"
@@ -1146,8 +1151,8 @@ msgstr "An unexpected error occurred."
 
 #: crates/app/ui/tema.slint:34
 msgctxt "Mensagens"
-msgid "Endereço inválido. Use http:// ou https://."
-msgstr "Invalid address. Use http:// or https://."
+msgid "Endereço inválido. Use https:// (http:// só para este computador)."
+msgstr "Invalid address. Use https:// (http:// only for this computer)."
 
 #: crates/app/ui/tema.slint:35
 msgctxt "Mensagens"

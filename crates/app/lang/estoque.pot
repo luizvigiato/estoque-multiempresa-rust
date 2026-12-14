@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 17:39+0000\n"
+"POT-Creation-Date: 2026-12-14 18:37+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -514,17 +514,22 @@ msgctxt "TelaConfiguracao"
 msgid "Exemplo: http://localhost:8080"
 msgstr ""
 
-#: crates/app/ui/telas/configuracao.slint:45
+#: crates/app/ui/telas/configuracao.slint:35
+msgctxt "TelaConfiguracao"
+msgid "Servidores remotos exigem https://."
+msgstr ""
+
+#: crates/app/ui/telas/configuracao.slint:52
 msgctxt "TelaConfiguracao"
 msgid "Voltar"
 msgstr ""
 
-#: crates/app/ui/telas/configuracao.slint:51
+#: crates/app/ui/telas/configuracao.slint:58
 msgctxt "TelaConfiguracao"
 msgid "Testar conexão"
 msgstr ""
 
-#: crates/app/ui/telas/configuracao.slint:57
+#: crates/app/ui/telas/configuracao.slint:64
 msgctxt "TelaConfiguracao"
 msgid "Salvar"
 msgstr ""
@@ -2780,7 +2785,7 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:34
 msgctxt "Mensagens"
-msgid "Endereço inválido. Use http:// ou https://."
+msgid "Endereço inválido. Use https:// (http:// só para este computador)."
 msgstr ""
 
 #: crates/app/ui/tema.slint:35

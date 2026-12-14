@@ -41,11 +41,15 @@ impl Config {
         std::fs::write(caminho, serde_json::to_string_pretty(self)?)
     }
 
-    /// So `http://` ou `https://` com host (ex.: "localhost:8080" sem esquema e invalido).
+    /// `https://` com host; `http://` so no loopback (senha e token nao trafegam em texto
+    /// puro pela rede). Ex.: "localhost:8080" sem esquema e invalido.
     #[must_use]
     pub fn url_valida(&self) -> bool {
-        reqwest::Url::parse(&self.url_api)
-            .is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.has_host())
+        reqwest::Url::parse(&self.url_api).is_ok_and(|u| match u.scheme() {
+            "https" => u.has_host(),
+            "http" => matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")),
+            _ => false,
+        })
     }
 
     #[must_use]
@@ -101,13 +105,20 @@ mod testes {
     }
 
     #[test]
-    fn url_valida_exige_http_ou_https() {
+    fn url_valida_exige_https_fora_do_loopback() {
         let com = |u: &str| Config {
             url_api: u.into(),
             ..Config::default()
         };
         assert!(com("http://localhost:8080").url_valida());
+        assert!(com("http://127.0.0.1:8080").url_valida());
+        assert!(com("http://[::1]:8080").url_valida());
         assert!(com("https://api.exemplo.com/").url_valida());
+        assert!(com("https://localhost").url_valida());
+        // Senha e token nao trafegam em texto puro fora do proprio computador.
+        assert!(!com("http://api.exemplo.com").url_valida());
+        assert!(!com("http://192.168.0.10:8080").url_valida());
+        assert!(!com("http://localhost.exemplo.com").url_valida());
         assert!(!com("localhost:8080").url_valida());
         assert!(!com("ftp://x.com").url_valida());
         assert!(!com("").url_valida());
