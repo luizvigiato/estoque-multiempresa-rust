@@ -4,4 +4,6 @@ pub mod auth;
 pub mod cadastros;
 pub mod documentos;
 pub mod erros;
+pub mod estoque;
 pub mod permissoes;
+pub mod produtos;

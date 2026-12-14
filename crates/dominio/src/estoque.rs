@@ -1,0 +1,326 @@
+//! Notas, saldos, movimentacoes e transferencias.
+use chrono::{DateTime, NaiveDate, Utc};
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::produtos::Unidade;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum TipoNota {
+    Entrada,
+    Saida,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum TipoMovimentacao {
+    Entrada,
+    Saida,
+    Ajuste,
+    TransferenciaSaida,
+    TransferenciaEntrada,
+    PerdaTransito,
+    Estorno,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum SituacaoTransferencia {
+    Pendente,
+    Recebida,
+    Cancelada,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct LoteEntrada {
+    pub codigo: String,
+    pub validade: Option<NaiveDate>,
+}
+
+/// Em entrada usa `lote` (cria/acha o lote); em saida usa `lote_id`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ItemNotaEntrada {
+    pub produto_id: Uuid,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub valor_unitario: Decimal,
+    pub lote: Option<LoteEntrada>,
+    pub lote_id: Option<Uuid>,
+    #[serde(default)]
+    pub series: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct NotaEntrada {
+    pub tipo: TipoNota,
+    pub numero: String,
+    pub serie: String,
+    pub chave: Option<String>,
+    pub emissao: NaiveDate,
+    pub parceiro_id: Uuid,
+    pub observacao: Option<String>,
+    pub itens: Vec<ItemNotaEntrada>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ItemNotaSaida {
+    pub produto_id: Uuid,
+    pub produto_descricao: String,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub valor_unitario: Decimal,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub custo_unitario: Decimal,
+    pub lote_codigo: Option<String>,
+    pub validade: Option<NaiveDate>,
+    pub series: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct NotaSaida {
+    pub id: Uuid,
+    pub tipo: TipoNota,
+    pub numero: String,
+    pub serie: String,
+    pub chave: Option<String>,
+    pub emissao: NaiveDate,
+    pub parceiro_id: Uuid,
+    pub parceiro_nome: String,
+    pub filial_id: Uuid,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub total: Decimal,
+    pub estornada: bool,
+    pub criado_em: DateTime<Utc>,
+    pub itens: Vec<ItemNotaSaida>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct NotaResumo {
+    pub id: Uuid,
+    pub tipo: TipoNota,
+    pub numero: String,
+    pub serie: String,
+    pub chave: Option<String>,
+    pub emissao: NaiveDate,
+    pub parceiro_id: Uuid,
+    pub parceiro_nome: String,
+    pub filial_id: Uuid,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub total: Decimal,
+    pub estornada: bool,
+    pub criado_em: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct PaginaNotas {
+    pub itens: Vec<NotaResumo>,
+    pub proximo: Option<Uuid>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct FiltroNotas {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tipo: Option<TipoNota>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub de: Option<NaiveDate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ate: Option<NaiveDate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub antes_de_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limite: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct EstornoEntrada {
+    pub justificativa: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct SaldoSaida {
+    pub produto_id: Uuid,
+    pub codigo: String,
+    pub descricao: String,
+    pub unidade: Unidade,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub custo_medio: Decimal,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub valor: Decimal,
+    #[serde(with = "rust_decimal::serde::str_option")]
+    #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
+    pub minimo: Option<Decimal>,
+    pub abaixo_minimo: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct LoteSaldo {
+    pub lote_id: Uuid,
+    pub codigo: String,
+    pub validade: Option<NaiveDate>,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct AjusteEntrada {
+    pub produto_id: Uuid,
+    /// Com sinal, diferente de zero.
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+    #[serde(default, with = "rust_decimal::serde::str_option")]
+    #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
+    pub custo_unitario: Option<Decimal>,
+    pub lote_id: Option<Uuid>,
+    pub lote: Option<LoteEntrada>,
+    #[serde(default)]
+    pub series: Vec<String>,
+    pub justificativa: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct MovimentacaoSaida {
+    pub id: Uuid,
+    pub tipo: TipoMovimentacao,
+    pub filial_id: Uuid,
+    pub filial_nome: String,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub custo_unitario: Decimal,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub valor: Decimal,
+    pub lote_codigo: Option<String>,
+    pub series: Vec<String>,
+    pub nota_id: Option<Uuid>,
+    pub transferencia_id: Option<Uuid>,
+    pub justificativa: Option<String>,
+    pub usuario_email: Option<String>,
+    pub criado_em: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ItemTransferenciaEntrada {
+    pub produto_id: Uuid,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+    pub lote_id: Option<Uuid>,
+    #[serde(default)]
+    pub series: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct TransferenciaEntrada {
+    pub destino_id: Uuid,
+    pub itens: Vec<ItemTransferenciaEntrada>,
+    pub observacao: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ItemTransferenciaSaida {
+    pub item_id: Uuid,
+    pub produto_id: Uuid,
+    pub produto_descricao: String,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade: Decimal,
+    #[serde(with = "rust_decimal::serde::str_option")]
+    #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
+    pub quantidade_recebida: Option<Decimal>,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub custo_unitario: Decimal,
+    pub lote_codigo: Option<String>,
+    pub series: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct TransferenciaSaida {
+    pub id: Uuid,
+    pub origem_id: Uuid,
+    pub origem_nome: String,
+    pub destino_id: Uuid,
+    pub destino_nome: String,
+    pub situacao: SituacaoTransferencia,
+    pub criado_em: DateTime<Utc>,
+    pub recebido_em: Option<DateTime<Utc>>,
+    pub itens: Vec<ItemTransferenciaSaida>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ItemRecebimento {
+    pub item_id: Uuid,
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub quantidade_recebida: Decimal,
+    #[serde(default)]
+    pub series_recebidas: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct RecebimentoEntrada {
+    pub itens: Vec<ItemRecebimento>,
+    pub justificativa_perda: Option<String>,
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use rust_decimal_macros::dec;
+
+    #[test]
+    fn decimal_trafega_como_string() {
+        let s = SaldoSaida {
+            produto_id: Uuid::nil(),
+            codigo: "A".into(),
+            descricao: "A".into(),
+            unidade: Unidade::Kg,
+            quantidade: dec!(10.5),
+            custo_medio: dec!(1),
+            valor: dec!(10.5),
+            minimo: None,
+            abaixo_minimo: false,
+        };
+        let v = serde_json::to_value(&s).unwrap();
+        assert_eq!(v["quantidade"], "10.5");
+        assert!(v["minimo"].is_null());
+        let volta: SaldoSaida = serde_json::from_value(v).unwrap();
+        assert_eq!(volta.quantidade, dec!(10.5));
+    }
+
+    #[test]
+    fn tipo_movimentacao_snake_case() {
+        let v = serde_json::to_value(TipoMovimentacao::TransferenciaSaida).unwrap();
+        assert_eq!(v, "transferencia_saida");
+    }
+
+    #[test]
+    fn filtro_omite_vazios() {
+        let v = serde_json::to_value(FiltroNotas::default()).unwrap();
+        assert_eq!(v, serde_json::json!({}));
+    }
+}

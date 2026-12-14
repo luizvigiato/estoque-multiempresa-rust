@@ -1079,6 +1079,14 @@ msgstr "Operation not allowed."
 
 #: crates/app/ui/tema.slint:27
 msgctxt "Mensagens"
+msgid "Saldo insuficiente para esta saída."
+msgstr "Insufficient stock for this withdrawal."
+
+msgctxt "Mensagens"
+msgid "Selecione uma filial para esta operação."
+msgstr "Select a branch for this operation."
+
+msgctxt "Mensagens"
 msgid "Já existe um registro com estes dados."
 msgstr "A record with this data already exists."
 

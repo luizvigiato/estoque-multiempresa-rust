@@ -27,6 +27,8 @@ export global Mensagens {
         if codigo == "CONFLITO" { return @tr("Já existe um registro com estes dados."); }
         if codigo == "DADOS_INVALIDOS" { return @tr("Dados inválidos. Revise os campos."); }
         if codigo == "INTERNO" { return @tr("Erro interno do servidor. Tente novamente."); }
+        if codigo == "ESTOQUE_SALDO_INSUFICIENTE" { return @tr("Saldo insuficiente para esta saída."); }
+        if codigo == "FILIAL_OBRIGATORIA" { return @tr("Selecione uma filial para esta operação."); }
         if codigo == "REDE" { return @tr("Não foi possível conectar ao servidor. Verifique o endereço e a rede."); }
         if codigo == "INESPERADO" { return @tr("Ocorreu um erro inesperado."); }
         if codigo == "URL_INVALIDA" { return @tr("Endereço inválido. Use http:// ou https://."); }

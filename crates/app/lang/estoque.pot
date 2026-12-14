@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-11 21:06+0000\n"
+"POT-Creation-Date: 2026-12-14 14:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,88 +47,88 @@ msgctxt "Navegacao"
 msgid "Sobre"
 msgstr ""
 
-#: crates/app/ui/app.slint:126
+#: crates/app/ui/app.slint:127
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:144 crates/app/ui/app.slint:225
+#: crates/app/ui/app.slint:145 crates/app/ui/app.slint:226
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/app.slint:197 crates/app/ui/app.slint:328
+#: crates/app/ui/app.slint:198 crates/app/ui/app.slint:329
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr ""
 
-#: crates/app/ui/app.slint:197 crates/app/ui/app.slint:328
+#: crates/app/ui/app.slint:198 crates/app/ui/app.slint:329
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr ""
 
-#: crates/app/ui/app.slint:242
+#: crates/app/ui/app.slint:243
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr ""
 
-#: crates/app/ui/app.slint:285
+#: crates/app/ui/app.slint:286
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:462
-#: crates/app/ui/app.slint:336 crates/app/ui/app.slint:462
+#: crates/app/ui/app.slint:337 crates/app/ui/app.slint:463
+#: crates/app/ui/app.slint:337 crates/app/ui/app.slint:463
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:431
+#: crates/app/ui/app.slint:432
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:431
+#: crates/app/ui/app.slint:432
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:433
+#: crates/app/ui/app.slint:434
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr ""
 
-#: crates/app/ui/app.slint:434
+#: crates/app/ui/app.slint:435
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:435
+#: crates/app/ui/app.slint:436
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:435
+#: crates/app/ui/app.slint:436
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:449
+#: crates/app/ui/app.slint:450
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:450
+#: crates/app/ui/app.slint:451
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:451
+#: crates/app/ui/app.slint:452
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
-#: crates/app/ui/app.slint:463
+#: crates/app/ui/app.slint:464
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""
@@ -1027,27 +1027,27 @@ msgctxt "DialogoUsuario"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:308
+#: crates/app/ui/telas/usuarios.slint:309
 msgctxt "DialogoUsuario"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:317
+#: crates/app/ui/telas/usuarios.slint:318
 msgctxt "DialogoUsuario"
 msgid "CPF"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:331
+#: crates/app/ui/telas/usuarios.slint:332
 msgctxt "DialogoUsuario"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:342
+#: crates/app/ui/telas/usuarios.slint:343
 msgctxt "DialogoUsuario"
 msgid "Senha inicial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:350
+#: crates/app/ui/telas/usuarios.slint:351
 msgctxt "DialogoUsuario"
 msgid "{} de no mínimo 10 caracteres"
 msgstr ""
@@ -1104,90 +1104,100 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:30
 msgctxt "Mensagens"
-msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
+msgid "Saldo insuficiente para esta saída."
 msgstr ""
 
 #: crates/app/ui/tema.slint:31
 msgctxt "Mensagens"
-msgid "Ocorreu um erro inesperado."
+msgid "Selecione uma filial para esta operação."
 msgstr ""
 
 #: crates/app/ui/tema.slint:32
 msgctxt "Mensagens"
-msgid "Endereço inválido. Use http:// ou https://."
+msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
 msgstr ""
 
 #: crates/app/ui/tema.slint:33
+msgctxt "Mensagens"
+msgid "Ocorreu um erro inesperado."
+msgstr ""
+
+#: crates/app/ui/tema.slint:34
+msgctxt "Mensagens"
+msgid "Endereço inválido. Use http:// ou https://."
+msgstr ""
+
+#: crates/app/ui/tema.slint:35
 msgctxt "Mensagens"
 msgid ""
 "Este perfil está atribuído a usuários e não pode ser excluído. Remova "
 "as atribuições antes."
 msgstr ""
 
-#: crates/app/ui/tema.slint:34
+#: crates/app/ui/tema.slint:36
 msgctxt "Mensagens"
 msgid "Não foi possível salvar a configuração."
 msgstr ""
 
-#: crates/app/ui/tema.slint:35
+#: crates/app/ui/tema.slint:37
 msgctxt "Mensagens"
 msgid "Erro inesperado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:40
+#: crates/app/ui/tema.slint:42
 msgctxt "Mensagens"
 msgid "Conexão com o servidor estabelecida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:41
+#: crates/app/ui/tema.slint:43
 msgctxt "Mensagens"
 msgid "Configuração salva."
 msgstr ""
 
-#: crates/app/ui/tema.slint:42
+#: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
 msgid "Alterações salvas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:43
+#: crates/app/ui/tema.slint:45
 msgctxt "Mensagens"
 msgid "Registro excluído."
 msgstr ""
 
-#: crates/app/ui/tema.slint:44
+#: crates/app/ui/tema.slint:46
 msgctxt "Mensagens"
 msgid ""
 "Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
 "mudou de filial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:54
+#: crates/app/ui/tema.slint:56
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:55
+#: crates/app/ui/tema.slint:57
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr ""
 
-#: crates/app/ui/tema.slint:56
+#: crates/app/ui/tema.slint:58
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:57
+#: crates/app/ui/tema.slint:59
 msgctxt "Mensagens"
 msgid ""
 "Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
-#: crates/app/ui/tema.slint:58
+#: crates/app/ui/tema.slint:60
 msgctxt "Mensagens"
 msgid "Data inválida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:59
+#: crates/app/ui/tema.slint:61
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr ""

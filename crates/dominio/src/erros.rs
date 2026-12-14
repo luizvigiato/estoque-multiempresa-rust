@@ -14,11 +14,21 @@ pub enum CodigoErro {
     Conflito,
     DadosInvalidos,
     Interno,
+    EstoqueSaldoInsuficiente,
+    FilialObrigatoria,
 }
 
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn novos_codigos() {
+        let v = serde_json::to_string(&CodigoErro::EstoqueSaldoInsuficiente).unwrap();
+        assert_eq!(v, "\"ESTOQUE_SALDO_INSUFICIENTE\"");
+        let v = serde_json::to_string(&CodigoErro::FilialObrigatoria).unwrap();
+        assert_eq!(v, "\"FILIAL_OBRIGATORIA\"");
+    }
 
     #[test]
     fn serializa_em_screaming_snake_case() {

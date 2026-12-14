@@ -114,9 +114,18 @@ fn todas_mensagens_de_erro_cobertas() {
     use dominio::erros::CodigoErro::{self, *};
     // Exaustivo: uma variante nova quebra a compilacao ate entrar na lista abaixo.
     let _ = |c: CodigoErro| match c {
-        NaoAutenticado | CredenciaisInvalidas | UsuarioBloqueado | PermissaoNegada
-        | FilialSemAcesso | NaoEncontrado | MetodoNaoPermitido | Conflito | DadosInvalidos
-        | Interno => (),
+        NaoAutenticado
+        | CredenciaisInvalidas
+        | UsuarioBloqueado
+        | PermissaoNegada
+        | FilialSemAcesso
+        | NaoEncontrado
+        | MetodoNaoPermitido
+        | Conflito
+        | DadosInvalidos
+        | Interno
+        | EstoqueSaldoInsuficiente
+        | FilialObrigatoria => (),
     };
     let j = janela();
     let m = j.global::<app::Mensagens>();
@@ -131,6 +140,8 @@ fn todas_mensagens_de_erro_cobertas() {
         Conflito,
         DadosInvalidos,
         Interno,
+        EstoqueSaldoInsuficiente,
+        FilialObrigatoria,
     ]
     .map(chave)
     .into();

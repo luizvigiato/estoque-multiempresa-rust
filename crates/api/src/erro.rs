@@ -40,7 +40,9 @@ impl ErroApi {
             CodigoErro::NaoEncontrado => StatusCode::NOT_FOUND,
             CodigoErro::MetodoNaoPermitido => StatusCode::METHOD_NOT_ALLOWED,
             CodigoErro::Conflito => StatusCode::CONFLICT,
-            CodigoErro::DadosInvalidos => StatusCode::UNPROCESSABLE_ENTITY,
+            CodigoErro::DadosInvalidos
+            | CodigoErro::EstoqueSaldoInsuficiente
+            | CodigoErro::FilialObrigatoria => StatusCode::UNPROCESSABLE_ENTITY,
             CodigoErro::Interno => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
