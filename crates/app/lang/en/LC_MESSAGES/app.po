@@ -2695,3 +2695,53 @@ msgstr "More than was sent."
 #~ msgctxt "AppWindow"
 #~ msgid "Em construção"
 #~ msgstr "Under construction"
+
+#: crates/app/ui/telas/auditoria.slint:51
+msgctxt "AuditoriaUi"
+msgid "Estorno"
+msgstr "Reversed"
+
+#: crates/app/ui/telas/auditoria.slint:52
+msgctxt "AuditoriaUi"
+msgid "Ajuste"
+msgstr "Adjusted"
+
+#: crates/app/ui/telas/auditoria.slint:53
+msgctxt "AuditoriaUi"
+msgid "Recebimento"
+msgstr "Received"
+
+#: crates/app/ui/telas/auditoria.slint:54
+msgctxt "AuditoriaUi"
+msgid "Cancelamento"
+msgstr "Canceled"
+
+#: crates/app/ui/telas/auditoria.slint:72
+msgctxt "AuditoriaUi"
+msgid "Produto"
+msgstr "Product"
+
+#: crates/app/ui/telas/auditoria.slint:73
+msgctxt "AuditoriaUi"
+msgid "Parceiro"
+msgstr "Partner"
+
+#: crates/app/ui/telas/auditoria.slint:74
+msgctxt "AuditoriaUi"
+msgid "Estoque mínimo"
+msgstr "Minimum stock"
+
+#: crates/app/ui/telas/auditoria.slint:75
+msgctxt "AuditoriaUi"
+msgid "Nota"
+msgstr "Invoice"
+
+#: crates/app/ui/telas/auditoria.slint:76
+msgctxt "AuditoriaUi"
+msgid "Movimentação"
+msgstr "Stock movement"
+
+#: crates/app/ui/telas/auditoria.slint:77
+msgctxt "AuditoriaUi"
+msgid "Transferência"
+msgstr "Transfer"
