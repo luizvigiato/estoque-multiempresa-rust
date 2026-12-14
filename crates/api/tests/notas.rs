@@ -640,6 +640,16 @@ async fn estorno_de_entrada_e_dupla_tentativa(pool: PgPool) {
         .contar("SELECT count(*) FROM auditoria WHERE entidade = 'nota' AND acao = 'estornar'")
         .await;
     assert_eq!(auditados, 1);
+    let (antes, depois): (Value, Value) = sqlx::query_as(
+        "SELECT antes, depois FROM auditoria WHERE entidade = 'nota' AND acao = 'estornar'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (&antes["estornada"], &depois["estornada"]),
+        (&json!(false), &json!(true))
+    );
     let (s, _) = a
         .estornar(&json!(Uuid::from_u128(1).to_string()), "x")
         .await;

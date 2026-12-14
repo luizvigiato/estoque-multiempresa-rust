@@ -559,6 +559,7 @@ pub async fn estornar(
     if estornada {
         return Err(ErroApi::novo(CodigoErro::Conflito));
     }
+    let antes = carregar(&mut tx, id, filial).await?;
     // Mesma ordem de (produto, lote) da criacao (NULLS FIRST como `Option` em Rust).
     let movs: Vec<MovNota> = sqlx::query_as(
         "SELECT m.id, m.produto_id, m.lote_id, m.quantidade, \
@@ -621,7 +622,7 @@ pub async fn estornar(
             acao: "estornar",
             entidade: "nota",
             entidade_id: id.to_string(),
-            antes: None,
+            antes: Some(json!(antes)),
             depois: Some(json!(depois)),
             filial_id: Some(filial),
             ip: ip_de(&ip),
