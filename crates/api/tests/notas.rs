@@ -61,8 +61,10 @@ async fn parceiro(
     cliente: bool,
 ) -> Uuid {
     sqlx::query_scalar(
-        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor, cliente) \
-         VALUES ($1, $2, CASE WHEN length($2) = 11 THEN 'cpf' ELSE 'cnpj' END, 'Parceiro', $3, $4) \
+        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor, cliente, \
+                               situacao_fornecedor) \
+         VALUES ($1, $2, CASE WHEN length($2) = 11 THEN 'cpf' ELSE 'cnpj' END, 'Parceiro', $3, $4, \
+                 CASE WHEN $3 THEN 'ativo' END) \
          RETURNING id",
     )
     .bind(empresa)

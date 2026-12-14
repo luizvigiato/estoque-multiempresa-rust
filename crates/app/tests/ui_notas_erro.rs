@@ -96,8 +96,9 @@ async fn erro_no_item_destaca_linha(pool: PgPool) {
     .await;
     let fornecedor = id(
         &pool,
-        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor) \
-         VALUES ($1, '11444777000161', 'cnpj', 'Fornecedor A', true) RETURNING id",
+        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor, \
+                               situacao_fornecedor) \
+         VALUES ($1, '11444777000161', 'cnpj', 'Fornecedor A', true, 'ativo') RETURNING id",
         emp,
     )
     .await;

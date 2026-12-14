@@ -604,8 +604,9 @@ async fn estorno_invalido_barrado(pool: PgPool) {
 async fn estorno_de_nota_irreversivel(pool: PgPool) {
     let c = cenario(&pool, CNPJ_A, "nenhum").await;
     let parceiro: Uuid = sqlx::query_scalar(
-        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor) \
-         VALUES ($1, '11144477735', 'cpf', 'F', true) RETURNING id",
+        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor, \
+                               situacao_fornecedor) \
+         VALUES ($1, '11144477735', 'cpf', 'F', true, 'ativo') RETURNING id",
     )
     .bind(c.empresa)
     .fetch_one(&pool)

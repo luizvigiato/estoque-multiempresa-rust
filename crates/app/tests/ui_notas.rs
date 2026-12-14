@@ -75,8 +75,9 @@ async fn produto(pool: &PgPool, emp: Uuid, codigo: &str, unidade: &str, rastreio
 
 async fn parceiro(pool: &PgPool, emp: Uuid, nome: &str, documento: &str, papel: &str) {
     sqlx::query(&format!(
-        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, {papel}) \
-         VALUES ($1, $2, 'cnpj', $3, true)"
+        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, {papel}, \
+                               situacao_fornecedor) \
+         VALUES ($1, $2, 'cnpj', $3, true, CASE '{papel}' WHEN 'fornecedor' THEN 'ativo' END)"
     ))
     .bind(emp)
     .bind(documento)

@@ -87,8 +87,9 @@ pub async fn cenario(pool: PgPool) -> Cenario {
     let s1 = produto(&pool, emp, "S-1", "UN", "serie").await;
     let fornecedor = id(
         &pool,
-        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor) \
-         VALUES ($1, '11444777000161', 'cnpj', 'Fornecedor A', true) RETURNING id",
+        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor, \
+                               situacao_fornecedor) \
+         VALUES ($1, '11444777000161', 'cnpj', 'Fornecedor A', true, 'ativo') RETURNING id",
         emp,
     )
     .await;

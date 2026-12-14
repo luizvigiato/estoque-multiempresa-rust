@@ -151,9 +151,11 @@ pub async fn criar(
     let (doc, tipo, nome) = validar(&e)?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let l: Linha = sqlx::query_as(&format!(
+        // Task 3: nasce em_homologacao.
         "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor, cliente, \
-                               endereco, contatos, ativo) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING {COLUNAS}"
+                               endereco, contatos, ativo, situacao_fornecedor) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $5 THEN 'ativo' END) \
+         RETURNING {COLUNAS}"
     ))
     .bind(auth.ctx.empresa_id)
     .bind(doc)
@@ -214,7 +216,9 @@ pub async fn atualizar(
     let antes = saida(antes);
     let l: Linha = sqlx::query_as(&format!(
         "UPDATE parceiro SET documento = $2, tipo_documento = $3, nome = $4, fornecedor = $5, \
-                cliente = $6, endereco = $7, contatos = $8, ativo = $9 \
+                cliente = $6, endereco = $7, contatos = $8, ativo = $9, \
+                situacao_fornecedor = CASE WHEN $5 THEN coalesce(situacao_fornecedor, 'ativo') END, \
+                motivo_bloqueio = CASE WHEN $5 THEN motivo_bloqueio END \
          WHERE id = $1 RETURNING {COLUNAS}"
     ))
     .bind(id)
