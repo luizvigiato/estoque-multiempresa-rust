@@ -28,10 +28,10 @@ pub enum SituacaoFornecedor {
 pub fn transicao(de: SituacaoFornecedor, para: SituacaoFornecedor) -> Option<Permissao> {
     use SituacaoFornecedor::{Ativo, Bloqueado, EmHomologacao, Inativo};
     match (de, para) {
-        (EmHomologacao | Inativo, Ativo) | (Ativo | Bloqueado, Inativo) => {
-            Some(Permissao::FornecedorEditar)
-        }
-        (EmHomologacao | Ativo, Bloqueado) | (Bloqueado, Ativo) => {
+        (EmHomologacao | Inativo, Ativo) | (Ativo, Inativo) => Some(Permissao::FornecedorEditar),
+        // Sair do bloqueio (para ativo ou inativo) exige a mesma permissao de bloquear:
+        // senao bloqueado -> inativo -> ativo contornaria o bloqueio so com `fornecedor.editar`.
+        (EmHomologacao | Ativo, Bloqueado) | (Bloqueado, Ativo | Inativo) => {
             Some(Permissao::FornecedorBloquear)
         }
         _ => None,
@@ -305,6 +305,10 @@ mod testes {
         assert_eq!(transicao(Inativo, Bloqueado), None);
         assert_eq!(transicao(Ativo, EmHomologacao), None);
         assert_eq!(transicao(Ativo, Ativo), None);
+        assert_eq!(
+            transicao(Bloqueado, Inativo),
+            Some(Permissao::FornecedorBloquear)
+        );
     }
 
     #[test]
