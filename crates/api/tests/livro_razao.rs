@@ -82,6 +82,7 @@ struct Mov {
     tipo: &'static str,
     quantidade: Decimal,
     custo: Option<Decimal>,
+    estorna: Option<Uuid>,
 }
 
 impl Mov {
@@ -94,19 +95,20 @@ impl Mov {
             tipo,
             quantidade,
             custo,
+            estorna: None,
         }
     }
 }
 
-/// Insere a movimentacao (`usuario_id` fica a cargo do trigger); devolve `(custo_unitario, valor)`.
+/// Insere a movimentacao (`usuario_id` fica a cargo do trigger); devolve `(custo_unitario, valor, id)`.
 async fn mover(
     tx: &mut Transaction<'static, Postgres>,
     m: &Mov,
-) -> Result<(Decimal, Decimal), sqlx::Error> {
+) -> Result<(Decimal, Decimal, Uuid), sqlx::Error> {
     sqlx::query_as(
         "INSERT INTO movimentacao \
-         (empresa_id, filial_id, produto_id, lote_id, tipo, quantidade, custo_unitario) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING custo_unitario, valor",
+         (empresa_id, filial_id, produto_id, lote_id, tipo, quantidade, custo_unitario, estorna_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING custo_unitario, valor, id",
     )
     .bind(m.empresa)
     .bind(m.filial)
@@ -115,6 +117,7 @@ async fn mover(
     .bind(m.tipo)
     .bind(m.quantidade)
     .bind(m.custo)
+    .bind(m.estorna)
     .fetch_one(&mut **tx)
     .await
 }
@@ -147,14 +150,14 @@ fn sqlstate(e: &sqlx::Error) -> Option<String> {
 async fn custo_medio_ponderado(pool: PgPool) {
     let c = cenario(&pool, CNPJ_A, "nenhum").await;
     let mut t = tx(&pool, &c).await;
-    let (custo, valor) = mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(5.00))))
+    let (custo, valor, _) = mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(5.00))))
         .await
         .unwrap();
     assert_eq!((custo, valor), (dec!(5), dec!(50)));
     mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(7.00))))
         .await
         .unwrap();
-    let (custo, valor) = mover(&mut t, &Mov::de(&c, "saida", dec!(-5), None))
+    let (custo, valor, _) = mover(&mut t, &Mov::de(&c, "saida", dec!(-5), None))
         .await
         .unwrap();
     assert_eq!(custo.to_string(), "6.000000");
@@ -189,7 +192,7 @@ async fn custo_medio_arredonda_e_sobrevive_ao_zerar(pool: PgPool) {
         .await
         .unwrap();
     // Entrada sem custo com saldo zerado entra pelo ultimo custo medio.
-    let (custo, _) = mover(&mut t, &Mov::de(&c, "ajuste", dec!(1), None))
+    let (custo, _, _) = mover(&mut t, &Mov::de(&c, "ajuste", dec!(1), None))
         .await
         .unwrap();
     t.commit().await.unwrap();
@@ -371,6 +374,7 @@ async fn livro_razao_imutavel(pool: PgPool) {
         "DELETE FROM nota",
         "UPDATE nota_item SET quantidade = 1",
         "DELETE FROM nota_item",
+        "UPDATE serie SET numero = 'x'",
     ];
     for sql in comandos {
         let mut t = tx(&pool, &c).await;
@@ -430,4 +434,185 @@ async fn usuario_da_movimentacao_e_o_do_contexto(pool: PgPool) {
     .await
     .unwrap_err();
     assert_eq!(sqlstate(&erro).as_deref(), Some("42501"), "{erro}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn saida_sempre_sai_pelo_custo_medio(pool: PgPool) {
+    let c = cenario(&pool, CNPJ_A, "nenhum").await;
+    let mut t = tx(&pool, &c).await;
+    mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(5))))
+        .await
+        .unwrap();
+    let (custo, valor, _) = mover(&mut t, &Mov::de(&c, "ajuste", dec!(-1), Some(dec!(99))))
+        .await
+        .unwrap();
+    assert_eq!((custo, valor), (dec!(5), dec!(5)));
+    t.commit().await.unwrap();
+    assert_eq!(saldo(&pool, &c).await, (dec!(9), dec!(5)));
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn estorno_de_entrada_recalcula_custo_medio(pool: PgPool) {
+    let c = cenario(&pool, CNPJ_A, "nenhum").await;
+    let mut t = tx(&pool, &c).await;
+    mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(5))))
+        .await
+        .unwrap();
+    let (_, _, entrada) = mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(7))))
+        .await
+        .unwrap();
+    let estorno = Mov {
+        estorna: Some(entrada),
+        ..Mov::de(&c, "estorno", dec!(-10), None)
+    };
+    let (custo, valor, _) = mover(&mut t, &estorno).await.unwrap();
+    assert_eq!((custo, valor), (dec!(7), dec!(70)));
+    t.commit().await.unwrap();
+    let (q, cm) = saldo(&pool, &c).await;
+    assert_eq!(q, dec!(10));
+    assert_eq!(cm.to_string(), "5.000000");
+    // Valor do saldo bate com o livro-razao: 50 + 70 - 70.
+    let valor: Decimal =
+        sqlx::query_scalar("SELECT sum(sign(quantidade) * valor) FROM movimentacao")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(valor, q * cm);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn estorno_invalido_barrado(pool: PgPool) {
+    let c = cenario(&pool, CNPJ_A, "nenhum").await;
+    let outra_filial: Uuid = sqlx::query_scalar(
+        "INSERT INTO filial (empresa_id, nome, cnpj) VALUES ($1, 'F2', '99999999000191') RETURNING id",
+    )
+    .bind(c.empresa)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let mut t = tx(&pool, &c).await;
+    let (_, _, entrada) = mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(5))))
+        .await
+        .unwrap();
+    let mut filial2 = Mov::de(&c, "entrada", dec!(10), Some(dec!(5)));
+    filial2.filial = outra_filial;
+    mover(&mut t, &filial2).await.unwrap();
+    t.commit().await.unwrap();
+
+    let estorno = |filial, q| Mov {
+        filial,
+        estorna: Some(entrada),
+        ..Mov::de(&c, "estorno", q, None)
+    };
+    let casos = [
+        estorno(outra_filial, dec!(-10)),
+        estorno(c.filial, dec!(-4)),
+        estorno(c.filial, dec!(10)),
+    ];
+    for m in &casos {
+        let mut t = tx(&pool, &c).await;
+        let erro = mover(&mut t, m).await.unwrap_err();
+        assert_eq!(
+            constraint(&erro).as_deref(),
+            Some("estorno_invalido"),
+            "{erro}"
+        );
+    }
+
+    // Estorno de estorno e estorno duplo tambem sao barrados.
+    let mut t = tx(&pool, &c).await;
+    let (_, _, primeiro) = mover(&mut t, &estorno(c.filial, dec!(-10))).await.unwrap();
+    let erro = mover(
+        &mut t,
+        &Mov {
+            estorna: Some(primeiro),
+            ..Mov::de(&c, "estorno", dec!(10), None)
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(
+        constraint(&erro).as_deref(),
+        Some("estorno_invalido"),
+        "{erro}"
+    );
+    drop(t);
+    let mut t = tx(&pool, &c).await;
+    mover(&mut t, &estorno(c.filial, dec!(-10))).await.unwrap();
+    // Repoe o saldo para que so o indice unico barre o segundo estorno.
+    mover(&mut t, &Mov::de(&c, "entrada", dec!(10), Some(dec!(5))))
+        .await
+        .unwrap();
+    let erro = mover(&mut t, &estorno(c.filial, dec!(-10)))
+        .await
+        .unwrap_err();
+    assert_eq!(sqlstate(&erro).as_deref(), Some("23505"), "{erro}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn estorno_de_nota_irreversivel(pool: PgPool) {
+    let c = cenario(&pool, CNPJ_A, "nenhum").await;
+    let parceiro: Uuid = sqlx::query_scalar(
+        "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor) \
+         VALUES ($1, '11144477735', 'cpf', 'F', true) RETURNING id",
+    )
+    .bind(c.empresa)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let nota: Uuid = sqlx::query_scalar(
+        "INSERT INTO nota (empresa_id, filial_id, tipo, numero, serie, emissao, parceiro_id, total, criado_por) \
+         VALUES ($1, $2, 'entrada', '1', '1', current_date, $3, 0, $4) RETURNING id",
+    )
+    .bind(c.empresa)
+    .bind(c.filial)
+    .bind(parceiro)
+    .bind(c.usuario)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let mut t = tx(&pool, &c).await;
+    sqlx::query("UPDATE nota SET estornada = true WHERE id = $1")
+        .bind(nota)
+        .execute(&mut *t)
+        .await
+        .unwrap();
+    let erro = sqlx::query("UPDATE nota SET estornada = false WHERE id = $1")
+        .bind(nota)
+        .execute(&mut *t)
+        .await
+        .unwrap_err();
+    assert_eq!(sqlstate(&erro).as_deref(), Some("23514"), "{erro}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn serie_da_movimentacao_e_do_mesmo_produto(pool: PgPool) {
+    let c = cenario(&pool, CNPJ_A, "nenhum").await;
+    let outro = criar_produto(&pool, c.empresa, "P2", "serie").await;
+    let serie: Uuid = sqlx::query_scalar(
+        "INSERT INTO serie (empresa_id, produto_id, numero, filial_id, situacao) \
+         VALUES ($1, $2, 'S1', $3, 'em_estoque') RETURNING id",
+    )
+    .bind(c.empresa)
+    .bind(outro)
+    .bind(c.filial)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let mut t = tx(&pool, &c).await;
+    let (_, _, mov) = mover(&mut t, &Mov::de(&c, "entrada", dec!(1), Some(dec!(1))))
+        .await
+        .unwrap();
+    let erro = sqlx::query(
+        "INSERT INTO movimentacao_serie (empresa_id, produto_id, movimentacao_id, serie_id) \
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(c.empresa)
+    .bind(c.produto)
+    .bind(mov)
+    .bind(serie)
+    .execute(&mut *t)
+    .await
+    .unwrap_err();
+    assert_eq!(sqlstate(&erro).as_deref(), Some("23503"), "{erro}");
 }

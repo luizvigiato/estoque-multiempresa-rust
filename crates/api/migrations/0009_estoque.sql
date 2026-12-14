@@ -23,6 +23,7 @@ CREATE TABLE serie (
     situacao text NOT NULL CHECK (situacao IN ('em_estoque', 'em_transito', 'baixada')),
     UNIQUE (empresa_id, produto_id, numero),
     UNIQUE (empresa_id, id),
+    UNIQUE (empresa_id, produto_id, id),
     CHECK (situacao <> 'em_estoque' OR filial_id IS NOT NULL),
     FOREIGN KEY (empresa_id, produto_id) REFERENCES produto (empresa_id, id),
     FOREIGN KEY (empresa_id, filial_id) REFERENCES filial (empresa_id, id)
@@ -120,6 +121,7 @@ CREATE TABLE movimentacao (
     usuario_id uuid NOT NULL,
     criado_em timestamptz NOT NULL DEFAULT now(),
     UNIQUE (empresa_id, id),
+    UNIQUE (empresa_id, produto_id, id),
     CONSTRAINT movimentacao_sinal_do_tipo CHECK (CASE
         WHEN tipo IN ('entrada', 'transferencia_entrada') THEN quantidade > 0
         WHEN tipo IN ('saida', 'transferencia_saida', 'perda_transito') THEN quantidade < 0
@@ -136,14 +138,23 @@ CREATE TABLE movimentacao (
 -- Uma movimentacao so pode ser estornada uma vez.
 CREATE UNIQUE INDEX movimentacao_estorno_unico ON movimentacao (estorna_id);
 CREATE INDEX movimentacao_kardex_idx ON movimentacao (produto_id, filial_id, id);
+CREATE INDEX movimentacao_linha_do_tempo_idx ON movimentacao (produto_id, criado_em);
+CREATE INDEX movimentacao_nota_idx ON movimentacao (nota_id) WHERE nota_id IS NOT NULL;
+CREATE INDEX movimentacao_transferencia_idx ON movimentacao (transferencia_id)
+    WHERE transferencia_id IS NOT NULL;
+CREATE INDEX nota_item_nota_idx ON nota_item (nota_id);
+CREATE INDEX transferencia_item_transferencia_idx ON transferencia_item (transferencia_id);
 
+-- produto_id nas FKs: a serie e do mesmo produto da movimentacao.
 CREATE TABLE movimentacao_serie (
     empresa_id uuid NOT NULL REFERENCES empresa (id),
+    produto_id uuid NOT NULL,
     movimentacao_id uuid NOT NULL,
     serie_id uuid NOT NULL,
     PRIMARY KEY (movimentacao_id, serie_id),
-    FOREIGN KEY (empresa_id, movimentacao_id) REFERENCES movimentacao (empresa_id, id),
-    FOREIGN KEY (empresa_id, serie_id) REFERENCES serie (empresa_id, id)
+    FOREIGN KEY (empresa_id, produto_id, movimentacao_id)
+        REFERENCES movimentacao (empresa_id, produto_id, id),
+    FOREIGN KEY (empresa_id, produto_id, serie_id) REFERENCES serie (empresa_id, produto_id, id)
 );
 
 CREATE TABLE saldo (
@@ -182,7 +193,7 @@ BEGIN
 END $$;
 
 GRANT SELECT, INSERT ON lote, nota_item, movimentacao, movimentacao_serie TO estoque_app;
-GRANT SELECT, INSERT, UPDATE ON serie TO estoque_app;
+GRANT SELECT, INSERT, UPDATE (filial_id, situacao) ON serie TO estoque_app;
 -- Nota e imutavel: so o estorno marca a flag.
 GRANT SELECT, INSERT, UPDATE (estornada) ON nota TO estoque_app;
 GRANT SELECT, INSERT, UPDATE (situacao, justificativa_perda, recebido_por, recebido_em)
@@ -199,6 +210,7 @@ DECLARE
     v_quantidade numeric;
     v_custo_medio numeric;
     v_rastreio text;
+    v_original public.movimentacao;
 BEGIN
     IF NEW.empresa_id IS DISTINCT FROM public.app_empresa_id() THEN
         RAISE EXCEPTION 'movimentacao fora da empresa do contexto' USING ERRCODE = '42501';
@@ -226,25 +238,45 @@ BEGIN
         RAISE EXCEPTION 'lote inexistente para o produto' USING ERRCODE = '23503';
     END IF;
 
+    -- Estorno: espelho exato de uma movimentacao original (que nao e estorno).
+    IF NEW.estorna_id IS NOT NULL THEN
+        SELECT * INTO v_original FROM public.movimentacao m
+         WHERE m.empresa_id = NEW.empresa_id AND m.id = NEW.estorna_id;
+        IF NOT FOUND OR v_original.tipo = 'estorno'
+           OR v_original.filial_id <> NEW.filial_id
+           OR v_original.produto_id <> NEW.produto_id
+           OR v_original.lote_id IS DISTINCT FROM NEW.lote_id
+           OR v_original.quantidade <> -NEW.quantidade THEN
+            RAISE EXCEPTION 'estorno nao corresponde a movimentacao original'
+                USING ERRCODE = '23514', CONSTRAINT = 'estorno_invalido';
+        END IF;
+    END IF;
+
     INSERT INTO public.saldo (empresa_id, filial_id, produto_id, quantidade, custo_medio)
     VALUES (NEW.empresa_id, NEW.filial_id, NEW.produto_id, 0, 0)
     ON CONFLICT (filial_id, produto_id) DO NOTHING;
-    -- A trava serializa movimentacoes concorrentes do mesmo produto/filial.
+    -- A trava serializa movimentacoes concorrentes do mesmo produto/filial. A linha
+    -- existe e e da empresa: o produto foi conferido e a FK de saldo amarra a filial.
     SELECT s.quantidade, s.custo_medio INTO v_quantidade, v_custo_medio
       FROM public.saldo s
      WHERE s.filial_id = NEW.filial_id AND s.produto_id = NEW.produto_id
-       AND s.empresa_id = NEW.empresa_id
        FOR UPDATE;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'filial inexistente na empresa' USING ERRCODE = '23503';
-    END IF;
 
-    IF NEW.custo_unitario IS NULL THEN
+    -- O custo nao vem da API: saida sai pelo custo medio vigente; estorno, pelo
+    -- custo da original; entrada sem custo, pelo custo medio.
+    IF NEW.estorna_id IS NOT NULL THEN
+        NEW.custo_unitario := coalesce(NEW.custo_unitario, v_original.custo_unitario);
+    ELSIF NEW.quantidade < 0 OR NEW.custo_unitario IS NULL THEN
         NEW.custo_unitario := v_custo_medio;
     END IF;
     IF NEW.quantidade > 0 THEN
         v_custo_medio := round((v_quantidade * v_custo_medio + NEW.quantidade * NEW.custo_unitario)
                                / (v_quantidade + NEW.quantidade), 6);
+    ELSIF NEW.estorna_id IS NOT NULL THEN
+        -- Estorno de entrada desfaz a contribuicao dela ao custo medio.
+        v_custo_medio := CASE WHEN v_quantidade + NEW.quantidade = 0 THEN v_custo_medio
+            ELSE greatest(round((v_quantidade * v_custo_medio + NEW.quantidade * NEW.custo_unitario)
+                                / (v_quantidade + NEW.quantidade), 6), 0) END;
     END IF;
     NEW.valor := round(abs(NEW.quantidade) * NEW.custo_unitario, 2);
 
@@ -267,3 +299,15 @@ REVOKE EXECUTE ON FUNCTION aplicar_movimentacao() FROM PUBLIC;
 
 CREATE TRIGGER aplicar_movimentacao BEFORE INSERT ON movimentacao
     FOR EACH ROW EXECUTE FUNCTION aplicar_movimentacao();
+
+-- Estorno de nota e definitivo.
+CREATE FUNCTION nota_estorno_irreversivel() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'estorno de nota nao pode ser desfeito'
+        USING ERRCODE = '23514', CONSTRAINT = 'nota_estorno_irreversivel';
+END $$;
+
+CREATE TRIGGER nota_estorno_irreversivel BEFORE UPDATE OF estornada ON nota
+    FOR EACH ROW WHEN (OLD.estornada AND NOT NEW.estornada)
+    EXECUTE FUNCTION nota_estorno_irreversivel();
