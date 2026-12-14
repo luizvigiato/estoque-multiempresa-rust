@@ -67,6 +67,23 @@ pub fn app(estado: Estado) -> Router {
         .route("/estoque/series", get(rotas::estoque::series))
         .route("/estoque/ajustes", post(rotas::estoque::ajustar))
         .route(
+            "/estoque/em-transito",
+            get(rotas::transferencias::em_transito),
+        )
+        .route(
+            "/transferencias",
+            get(rotas::transferencias::listar).post(rotas::transferencias::criar),
+        )
+        .route("/transferencias/{id}", get(rotas::transferencias::obter))
+        .route(
+            "/transferencias/{id}/receber",
+            post(rotas::transferencias::receber),
+        )
+        .route(
+            "/transferencias/{id}/cancelar",
+            post(rotas::transferencias::cancelar),
+        )
+        .route(
             "/produtos/{id}/linha-do-tempo",
             get(rotas::estoque::linha_do_tempo),
         )

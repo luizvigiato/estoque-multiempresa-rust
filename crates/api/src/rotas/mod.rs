@@ -7,6 +7,7 @@ pub mod parceiros;
 pub mod perfis;
 pub mod produtos;
 pub mod saude;
+pub mod transferencias;
 pub mod usuarios;
 
 use std::net::{IpAddr, SocketAddr};
