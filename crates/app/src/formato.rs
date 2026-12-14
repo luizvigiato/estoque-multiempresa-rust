@@ -85,6 +85,13 @@ pub fn decimal_para_texto(d: Decimal, casas: u32) -> String {
     }
 }
 
+/// Valor para campo editavel: sem milhar, virgula decimal, sem zeros a direita (`1500`,
+/// `2,5`); `decimal_de_texto` le de volta o mesmo valor (um ponto de milhar viraria decimal).
+#[must_use]
+pub fn decimal_para_campo(d: Decimal) -> String {
+    d.normalize().to_string().replace('.', ",")
+}
+
 /// `R$ 1.234,50` (negativo: `-R$ 1,00`).
 #[must_use]
 pub fn moeda(d: Decimal) -> String {
@@ -174,6 +181,22 @@ mod testes {
         assert_eq!(decimal_para_texto(dec!(0.12345), 4), "0,1235");
         assert_eq!(decimal_para_texto(dec!(-1234.5), 2), "-1.234,50");
         assert_eq!(decimal_para_texto(dec!(-0.001), 2), "0,00");
+    }
+
+    #[test]
+    fn decimal_para_campo_volta_igual() {
+        for q in [
+            dec!(1000),
+            dec!(1500),
+            dec!(2.5),
+            dec!(0.125),
+            dec!(1234567.8901),
+            dec!(-3.50),
+        ] {
+            assert_eq!(decimal_de_texto(&decimal_para_campo(q)), Some(q), "{q}");
+        }
+        assert_eq!(decimal_para_campo(dec!(1500.000)), "1500");
+        assert_eq!(decimal_para_campo(dec!(2.50)), "2,5");
     }
 
     #[test]

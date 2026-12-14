@@ -4,7 +4,7 @@ use super::busca_com_pausa;
 use super::shell::{Shell, erro_campo, modelo};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::estado::erros::tratar_erro;
-use crate::formato::{decimal_de_texto, decimal_para_texto};
+use crate::formato::{decimal_de_texto, decimal_para_campo};
 use crate::{AppWindow, ErroCampo, LinhaProduto, ProdutosUi};
 use dominio::{
     documentos::validar_ean13,
@@ -111,7 +111,7 @@ fn minimo_para_texto(q: Decimal) -> String {
     if q.is_zero() {
         String::new()
     } else {
-        decimal_para_texto(q, q.normalize().scale())
+        decimal_para_campo(q)
     }
 }
 
@@ -526,7 +526,7 @@ mod testes {
         assert_eq!(minimo_de_texto("0,00001", Unidade::Kg), None);
         assert_eq!(minimo_de_texto("abc", Unidade::Kg), None);
         assert_eq!(minimo_para_texto(dec!(2.5000)), "2,5");
-        assert_eq!(minimo_para_texto(dec!(1500)), "1.500");
+        assert_eq!(minimo_para_texto(dec!(1500)), "1500");
         assert_eq!(minimo_para_texto(dec!(0)), "");
     }
 }

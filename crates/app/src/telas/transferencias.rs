@@ -6,7 +6,7 @@ use super::itens;
 use super::shell::{Shell, erro_campo, modelo};
 use crate::cliente::ErroCliente;
 use crate::estado::erros::tratar_erro;
-use crate::formato::{decimal_de_texto, decimal_para_texto, moeda};
+use crate::formato::{decimal_de_texto, decimal_para_campo, decimal_para_texto, moeda};
 use crate::{
     AppWindow, DetalheTransferencia, ErroCampo, ItemNotaUi, ItemRecebimentoUi, ItemSerie, ItensUi,
     LinhaItemTransferencia, LinhaTransferencia, TransferenciasUi,
@@ -143,7 +143,8 @@ fn item_de_recebimento(i: &ItemTransferenciaSaida) -> ItemRecebimentoUi {
         produto: i.produto_descricao.as_str().into(),
         lote: i.lote_codigo.as_deref().unwrap_or_default().into(),
         enviada: qtd(i.quantidade).into(),
-        recebida: qtd(i.quantidade).into(),
+        // Campo editavel: sem milhar, senao "1.000" seria lido como 1.
+        recebida: decimal_para_campo(i.quantidade).into(),
         serie: !i.series.is_empty(),
         series: modelo(
             i.series
@@ -704,6 +705,13 @@ mod testes {
         assert_eq!(r.itens[0].quantidade_recebida, dec!(4));
         assert_eq!(r.itens[1].series_recebidas, ["S1", "S2"]);
         assert_eq!(perda(&t, &ui, &[]), None);
+        // Milhar pre-preenchido volta igual (sem perda fantasma).
+        let mil = TransferenciaSaida {
+            itens: vec![item(1, dec!(1000), &[])],
+            ..transferencia(SituacaoTransferencia::Pendente)
+        };
+        let ui_mil: Vec<_> = mil.itens.iter().map(item_de_recebimento).collect();
+        assert_eq!(perda(&mil, &ui_mil, &[]), None);
         // Faltou 1,5 do item 0 e a serie S2: justificativa obrigatoria; perda pelo custo.
         ui[0].recebida = "2,5".into();
         ui[1].series.set_row_data(

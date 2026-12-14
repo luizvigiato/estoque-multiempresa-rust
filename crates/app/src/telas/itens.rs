@@ -6,7 +6,9 @@ use super::{
     produtos::{RASTREIOS, indice, sigla},
     shell::{Shell, erro_campo, modelo},
 };
-use crate::formato::{data_de_texto, decimal_de_texto, decimal_positivo_de_texto, moeda};
+use crate::formato::{
+    data_de_texto, decimal_de_texto, decimal_para_campo, decimal_positivo_de_texto, moeda,
+};
 use crate::{
     AppWindow, ErroCampo, ItemNotaUi, ItemSerie, ItensUi, NotasUi, Tela, TransferenciasUi,
 };
@@ -415,7 +417,7 @@ fn recalcular(j: &AppWindow) {
             continue;
         }
         let q: SharedString = quantidade_do_item(it)
-            .map(|q| q.to_string())
+            .map(decimal_para_campo)
             .unwrap_or_default()
             .into();
         if it.quantidade != q {
