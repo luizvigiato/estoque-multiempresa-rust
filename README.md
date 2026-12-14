@@ -78,7 +78,7 @@ cargo test --workspace
 4. Plano 4 — Fornecedores: status, conferência no recebimento, avaliações, classificação A/B/C, documentos (MinIO/S3).
 5. Plano 5 — RH: cadastro completo de colaboradores, férias, documentos, LGPD.
 6. Plano 6 — Relatórios e dashboard, exportação CSV/PDF.
-7. Plano 7 — Entrega: dados de demonstração, instaladores (cargo-packager), release, 2FA opcional.
+7. Plano 7 — Entrega: dados de demonstração, instaladores (cargo-packager), release, 2FA opcional, troca e redefinição de senha com revogação de sessões, login por empresa (e-mail único por empresa), âncora externa da trilha de auditoria (HMAC).
 
 Fora do escopo: emissão de NF-e/SEFAZ, financeiro, pedidos de compra/venda.
 
