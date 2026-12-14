@@ -602,3 +602,71 @@ async fn openapi_lista_produtos_e_parceiros(pool: PgPool) {
         assert!(v["paths"][p].is_object(), "{p}");
     }
 }
+
+async fn situacao(pool: &PgPool, id: &str) -> Option<String> {
+    sqlx::query_scalar("SELECT situacao_fornecedor FROM parceiro WHERE id = $1::uuid")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn religar_fornecedor_volta_para_homologacao(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let (_, p) = a
+        .req(
+            Method::POST,
+            "/parceiros",
+            false,
+            Some(parceiro(CNPJ_A, true, true)),
+        )
+        .await;
+    let id = p["id"].as_str().unwrap();
+    let uri = format!("/parceiros/{id}");
+    for (fornecedor, esperado) in [(false, None), (true, Some("em_homologacao"))] {
+        let (s, v) = a
+            .req(
+                Method::PUT,
+                &uri,
+                false,
+                Some(parceiro(CNPJ_A, fornecedor, true)),
+            )
+            .await;
+        assert_eq!(s, StatusCode::OK, "{v}");
+        assert_eq!(situacao(&pool, id).await.as_deref(), esperado);
+    }
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn bloqueado_nao_perde_papel_de_fornecedor(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let (_, p) = a
+        .req(
+            Method::POST,
+            "/parceiros",
+            false,
+            Some(parceiro(CNPJ_A, true, true)),
+        )
+        .await;
+    let id = p["id"].as_str().unwrap();
+    sqlx::query(
+        "UPDATE parceiro SET situacao_fornecedor = 'bloqueado', motivo_bloqueio = 'x' \
+         WHERE id = $1::uuid",
+    )
+    .bind(id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (s, v) = a
+        .req(
+            Method::PUT,
+            &format!("/parceiros/{id}"),
+            false,
+            Some(parceiro(CNPJ_A, false, true)),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{v}");
+    assert_eq!(v["campo"], "fornecedor");
+    assert_eq!(situacao(&pool, id).await.as_deref(), Some("bloqueado"));
+}

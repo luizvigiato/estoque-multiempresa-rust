@@ -114,3 +114,15 @@ GRANT SELECT, INSERT, DELETE ON produto_fornecedor TO estoque_app;
 GRANT SELECT, INSERT ON conferencia, avaliacao_fornecedor TO estoque_app;
 GRANT SELECT, INSERT, UPDATE ON config_qualidade TO estoque_app;
 GRANT SELECT, INSERT, UPDATE (removido_em, removido_por) ON documento TO estoque_app;
+
+-- Remocao de documento e definitiva.
+CREATE FUNCTION documento_remocao_definitiva() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'remocao de documento nao pode ser desfeita'
+        USING ERRCODE = '23514', CONSTRAINT = 'documento_remocao_definitiva';
+END $$;
+
+CREATE TRIGGER documento_remocao_definitiva BEFORE UPDATE ON documento
+    FOR EACH ROW WHEN (OLD.removido_em IS NOT NULL)
+    EXECUTE FUNCTION documento_remocao_definitiva();

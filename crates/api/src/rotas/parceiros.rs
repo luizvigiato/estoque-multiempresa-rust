@@ -194,7 +194,7 @@ pub async fn criar(
     (status = 200, body = ParceiroSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 404, description = "NAO_ENCONTRADO"),
-    (status = 409, description = "CONFLITO (documento ja cadastrado)"),
+    (status = 409, description = "CONFLITO (documento ja cadastrado; campo fornecedor: bloqueado nao perde o papel)"),
     (status = 422, description = "DADOS_INVALIDOS (campo documento, nome, fornecedor: nenhum papel, endereco ou contatos)"),
 ))]
 pub async fn atualizar(
@@ -214,10 +214,19 @@ pub async fn atualizar(
     .fetch_one(&mut *tx)
     .await?;
     let antes = saida(antes);
+    // Bloqueio so sai com fornecedor.bloquear: tirar o papel seria um atalho.
+    let situacao: Option<String> =
+        sqlx::query_scalar("SELECT situacao_fornecedor FROM parceiro WHERE id = $1")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
+    if !e.fornecedor && situacao.as_deref() == Some("bloqueado") {
+        return Err(ErroApi::com_campo(CodigoErro::Conflito, "fornecedor"));
+    }
     let l: Linha = sqlx::query_as(&format!(
         "UPDATE parceiro SET documento = $2, tipo_documento = $3, nome = $4, fornecedor = $5, \
                 cliente = $6, endereco = $7, contatos = $8, ativo = $9, \
-                situacao_fornecedor = CASE WHEN $5 THEN coalesce(situacao_fornecedor, 'ativo') END, \
+                situacao_fornecedor = CASE WHEN $5 THEN coalesce(situacao_fornecedor, 'em_homologacao') END, \
                 motivo_bloqueio = CASE WHEN $5 THEN motivo_bloqueio END \
          WHERE id = $1 RETURNING {COLUNAS}"
     ))

@@ -239,6 +239,14 @@ async fn documento_so_marca_remocao(pool: PgPool) {
             .rows_affected();
     tx.commit().await.unwrap();
     assert_eq!(n, 1);
+
+    for sql in [
+        "UPDATE documento SET removido_em = NULL, removido_por = NULL WHERE id = $1",
+        "UPDATE documento SET removido_em = now() WHERE id = $1",
+    ] {
+        let e = como_app(&pool, &b, sql, doc).await.unwrap_err();
+        assert_eq!(codigo(&e), "23514", "{sql}: {e}");
+    }
 }
 
 #[sqlx::test(migrations = "./migrations")]
