@@ -62,6 +62,17 @@ impl From<sqlx::Error> for ErroApi {
             sqlx::Error::Database(d) if d.code().as_deref() == Some("23505") => {
                 Self::novo(CodigoErro::Conflito)
             }
+            // CHECK do saldo (o trigger do livro-razao barra saida sem saldo). Outras
+            // violacoes de CHECK sao falha de validacao da API e seguem como INTERNO.
+            sqlx::Error::Database(d)
+                if d.code().as_deref() == Some("23514")
+                    && matches!(
+                        d.constraint(),
+                        Some("saldo_nao_negativo" | "saldo_lote_nao_negativo")
+                    ) =>
+            {
+                Self::novo(CodigoErro::EstoqueSaldoInsuficiente)
+            }
             // Classe 22: dado recusado pelo banco (ex.: byte nulo em texto, 22021/22P05).
             sqlx::Error::Database(d) if d.code().is_some_and(|c| c.starts_with("22")) => {
                 Self::novo(CodigoErro::DadosInvalidos)

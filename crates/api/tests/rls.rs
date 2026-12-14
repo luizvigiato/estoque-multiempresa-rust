@@ -147,7 +147,7 @@ async fn todas_tabelas_tem_rls(pool: PgPool) {
     .fetch_one(&pool)
     .await
     .unwrap();
-    assert!(total >= 9, "so {total} tabelas verificadas");
+    assert!(total >= 22, "so {total} tabelas verificadas");
     let sem: Vec<String> = sqlx::query_scalar(
         "SELECT c.relname::text FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace \
          WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname <> '_sqlx_migrations' \
