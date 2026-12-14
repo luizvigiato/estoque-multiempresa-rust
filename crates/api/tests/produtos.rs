@@ -376,7 +376,7 @@ async fn minimo_exige_filial_ativa_e_zero_remove(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
-async fn rastreio_nao_muda_apos_movimentacao(pool: PgPool) {
+async fn rastreio_e_unidade_nao_mudam_apos_movimentacao(pool: PgPool) {
     let a = ambiente(&pool).await;
     let p = a.criar_produto(produto("P1", "Item")).await;
     let id = p["id"].as_str().unwrap();
@@ -433,6 +433,20 @@ async fn rastreio_nao_muda_apos_movimentacao(pool: PgPool) {
         (StatusCode::CONFLICT, Some("rastreio"))
     );
     lote["rastreio"] = json!("lote");
+    lote["unidade"] = json!("KG");
+    let (s, v) = a
+        .req(
+            Method::PUT,
+            &format!("/produtos/{id}"),
+            false,
+            Some(lote.clone()),
+        )
+        .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::CONFLICT, Some("unidade"))
+    );
+    lote["unidade"] = json!("UN");
     lote["descricao"] = json!("Item novo");
     let (s, _) = a
         .req(Method::PUT, &format!("/produtos/{id}"), false, Some(lote))

@@ -228,7 +228,7 @@ pub async fn criar(
     (status = 200, body = ProdutoSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 404, description = "NAO_ENCONTRADO"),
-    (status = 409, description = "CONFLITO (codigo/EAN ja cadastrado; campo rastreio: produto ja movimentado)"),
+    (status = 409, description = "CONFLITO (codigo/EAN ja cadastrado; campo rastreio ou unidade: produto ja movimentado)"),
     (status = 422, description = "DADOS_INVALIDOS (campo codigo, descricao, ean, ncm ou fornecedor_principal_id)"),
 ))]
 pub async fn atualizar(
@@ -249,14 +249,22 @@ pub async fn atualizar(
     .await?;
     let antes = saida(antes);
     checar_fornecedor(&mut tx, e.fornecedor_principal_id).await?;
-    if antes.rastreio != e.rastreio {
+    // Rastreio e unidade definem como o saldo ja gravado foi contado: travam apos movimentar.
+    let campo_travado = if antes.rastreio != e.rastreio {
+        Some("rastreio")
+    } else if antes.unidade != e.unidade {
+        Some("unidade")
+    } else {
+        None
+    };
+    if let Some(campo) = campo_travado {
         let movimentado: bool =
             sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM movimentacao WHERE produto_id = $1)")
                 .bind(id)
                 .fetch_one(&mut *tx)
                 .await?;
         if movimentado {
-            return Err(ErroApi::com_campo(CodigoErro::Conflito, "rastreio"));
+            return Err(ErroApi::com_campo(CodigoErro::Conflito, campo));
         }
     }
     let l: Linha = sqlx::query_as(&format!(
