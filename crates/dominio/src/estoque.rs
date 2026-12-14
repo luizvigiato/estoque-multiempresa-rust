@@ -165,7 +165,6 @@ pub struct SaldoSaida {
     pub custo_medio: Decimal,
     #[cfg_attr(feature = "openapi", schema(value_type = String))]
     pub valor: Decimal,
-    #[serde(with = "rust_decimal::serde::str_option")]
     #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
     pub minimo: Option<Decimal>,
     pub abaixo_minimo: bool,
@@ -188,7 +187,7 @@ pub struct AjusteEntrada {
     /// Com sinal, diferente de zero.
     #[cfg_attr(feature = "openapi", schema(value_type = String))]
     pub quantidade: Decimal,
-    #[serde(default, with = "rust_decimal::serde::str_option")]
+    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
     pub custo_unitario: Option<Decimal>,
     pub lote_id: Option<Uuid>,
@@ -247,7 +246,6 @@ pub struct ItemTransferenciaSaida {
     pub produto_descricao: String,
     #[cfg_attr(feature = "openapi", schema(value_type = String))]
     pub quantidade: Decimal,
-    #[serde(with = "rust_decimal::serde::str_option")]
     #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
     pub quantidade_recebida: Option<Decimal>,
     #[cfg_attr(feature = "openapi", schema(value_type = String))]
@@ -310,6 +308,45 @@ mod testes {
         assert!(v["minimo"].is_null());
         let volta: SaldoSaida = serde_json::from_value(v).unwrap();
         assert_eq!(volta.quantidade, dec!(10.5));
+    }
+
+    #[test]
+    fn decimal_numero_json_recusado() {
+        let item = |q: serde_json::Value| {
+            serde_json::from_value::<ItemRecebimento>(serde_json::json!({
+                "item_id": Uuid::nil(), "quantidade_recebida": q
+            }))
+        };
+        assert!(item(serde_json::json!(0.1)).is_err());
+        assert!(item(serde_json::json!(1)).is_err());
+        assert_eq!(
+            item(serde_json::json!("0.1")).unwrap().quantidade_recebida,
+            dec!(0.1)
+        );
+        let ajuste = serde_json::json!({
+            "produto_id": Uuid::nil(), "quantidade": "1", "custo_unitario": 0.1, "justificativa": "j"
+        });
+        assert!(serde_json::from_value::<AjusteEntrada>(ajuste).is_err());
+    }
+
+    #[test]
+    fn decimal_opcional_ausente_vira_none() {
+        let v = serde_json::json!({
+            "produto_id": Uuid::nil(), "codigo": "A", "descricao": "A", "unidade": "UN",
+            "quantidade": "1", "custo_medio": "1", "valor": "1", "abaixo_minimo": false
+        });
+        assert!(
+            serde_json::from_value::<SaldoSaida>(v)
+                .unwrap()
+                .minimo
+                .is_none()
+        );
+        let v = serde_json::json!({
+            "item_id": Uuid::nil(), "produto_id": Uuid::nil(), "produto_descricao": "A",
+            "quantidade": "1", "custo_unitario": "1", "lote_codigo": null, "series": []
+        });
+        let item: ItemTransferenciaSaida = serde_json::from_value(v).unwrap();
+        assert!(item.quantidade_recebida.is_none());
     }
 
     #[test]
