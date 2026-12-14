@@ -372,7 +372,7 @@ async fn minimo_exige_filial_ativa_e_zero_remove(pool: PgPool) {
     .fetch_all(&pool)
     .await
     .unwrap();
-    assert_eq!(acoes, ["criar", "atualizar", "atualizar"]);
+    assert_eq!(acoes, ["criar", "atualizar", "excluir"]);
 }
 
 #[sqlx::test(migrations = "./migrations")]

@@ -363,10 +363,10 @@ pub async fn minimo(
             &mut tx,
             &auth.ctx,
             Evento {
-                acao: if antes.is_some() {
-                    "atualizar"
-                } else {
-                    "criar"
+                acao: match (antes.is_some(), q.is_zero()) {
+                    (_, true) => "excluir",
+                    (true, false) => "atualizar",
+                    (false, false) => "criar",
                 },
                 entidade: "produto_minimo",
                 entidade_id: id.to_string(),
