@@ -18,7 +18,11 @@ async fn main() -> anyhow::Result<()> {
         .await?;
     let listener = tokio::net::TcpListener::bind(&cfg.endereco).await?;
     tracing::info!(endereco = %cfg.endereco, "api no ar");
-    let servico = app(Estado::novo(pool)).into_make_service_with_connect_info::<SocketAddr>();
+    let servico = app(Estado {
+        docs: cfg.docs,
+        ..Estado::novo(pool)
+    })
+    .into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, servico).await?;
     Ok(())
 }

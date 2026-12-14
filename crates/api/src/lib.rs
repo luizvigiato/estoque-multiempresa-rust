@@ -14,19 +14,46 @@ use std::time::Duration;
 use axum::{
     Router,
     extract::DefaultBodyLimit,
-    http::StatusCode,
+    http::{HeaderValue, StatusCode, header},
     routing::{get, post, put},
 };
 use dominio::erros::CodigoErro;
 use erro::ErroApi;
 use estado::Estado;
-use tower_http::{timeout::TimeoutLayer, trace::TraceLayer};
+use tower_http::{set_header::SetResponseHeaderLayer, timeout::TimeoutLayer, trace::TraceLayer};
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
 pub fn app(estado: Estado) -> Router {
     // Gera o hash ficticio agora, nao no primeiro login com e-mail desconhecido.
     std::sync::LazyLock::force(&auth::rotas::HASH_FICTICIO);
+    // Documentacao so quando pedida: em producao nao entrega o mapa da API.
+    let rotas = if estado.docs {
+        roteador().merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
+    } else {
+        roteador()
+    };
+    rotas
+        .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
+        .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })
+        // Explicito (igual ao padrao do axum): uma nota com 500 itens e series cabe com folga.
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
+        // Cliente lento ou consulta presa nao seguram conexao e transacao para sempre.
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(30),
+        ))
+        .layer(erro::camada_panico())
+        // Navegador nao reinterpreta o JSON como HTML/script.
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(TraceLayer::new_for_http())
+        .with_state(estado)
+}
+
+fn roteador() -> Router<Estado> {
     Router::new()
         .route("/saude", get(rotas::saude::saude))
         .route("/auth/login", post(auth::rotas::login))
@@ -109,17 +136,4 @@ pub fn app(estado: Estado) -> Router {
         )
         .route("/usuarios/{id}/desativar", post(rotas::usuarios::desativar))
         .route("/usuarios/{id}/reativar", post(rotas::usuarios::reativar))
-        .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
-        .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
-        .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })
-        // Explicito (igual ao padrao do axum): uma nota com 500 itens e series cabe com folga.
-        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
-        // Cliente lento ou consulta presa nao seguram conexao e transacao para sempre.
-        .layer(TimeoutLayer::with_status_code(
-            StatusCode::REQUEST_TIMEOUT,
-            Duration::from_secs(30),
-        ))
-        .layer(erro::camada_panico())
-        .layer(TraceLayer::new_for_http())
-        .with_state(estado)
 }

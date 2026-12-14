@@ -587,8 +587,11 @@ async fn alteracoes_auditadas(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn openapi_lista_produtos_e_parceiros(pool: PgPool) {
-    let a = ambiente(&pool).await;
-    let (_, v) = chamar(&a.app, Method::GET, "/openapi.json", None, None, None).await;
+    let a = app(Estado {
+        docs: true,
+        ..Estado::novo(pool)
+    });
+    let (_, v) = chamar(&a, Method::GET, "/openapi.json", None, None, None).await;
     for p in [
         "/produtos",
         "/produtos/{id}",

@@ -13,6 +13,8 @@ pub struct Estado {
     pub argon2: Arc<Semaphore>,
     /// Pedidos de `/auth/login` por IP (10 por minuto em `novo`).
     pub limite_login: Arc<LimiteLogin>,
+    /// Serve `/docs` e `/openapi.json` (env `API_DOCS=1`); desligado em `novo`.
+    pub docs: bool,
 }
 
 impl Estado {
@@ -23,6 +25,7 @@ impl Estado {
             pool,
             argon2: Arc::new(Semaphore::new(nucleos)),
             limite_login: Arc::new(LimiteLogin::novo(10, Duration::from_secs(60))),
+            docs: false,
         }
     }
 }

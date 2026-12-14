@@ -51,13 +51,14 @@ curl -s localhost:8080/auth/eu -H "authorization: Bearer $TOKEN"
 
 Papéis do banco: `estoque_owner` é o dono (migrations e `estoque-cli`, via o serviço `migrate`); a API conecta como `estoque_api`, sujeita ao RLS. Nenhum dos dois é superusuário.
 
-Documentação interativa da API: <http://localhost:8080/docs>
+Documentação interativa da API: <http://localhost:8080/docs> (servida só com `API_DOCS=1`, que o compose define para desenvolvimento).
 
 Para scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do prompt). Existe também a flag `--admin-senha`, mas **evite-a**: o valor fica visível em `ps` e no histórico do shell.
 
 ### Segurança em produção
 
 - O compose publica Postgres e API só em `127.0.0.1`. Exponha a API por um proxy reverso (nginx, Caddy, Traefik) que termine o TLS; a API fala HTTP puro.
+- Deixe `API_DOCS` desligado: sem ele a API não serve `/docs` nem `/openapi.json`.
 - As senhas do `docker-compose.yml` e de `docker/postgres/init.sql` são para uso local; troque-as antes de qualquer implantação.
 - Atrás do proxy, o IP gravado na auditoria (e usado no limite de tentativas de login) é o do proxy: a API ainda não lê `X-Forwarded-For`.
 

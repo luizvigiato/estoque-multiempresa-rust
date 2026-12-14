@@ -31,6 +31,8 @@ services:
     environment:
       API_DATABASE_URL: postgres://estoque_api:dev_api@postgres:5432/estoque
       API_ENDERECO: 0.0.0.0:8080
+      # Swagger UI em /docs: so para desenvolvimento.
+      API_DOCS: "1"
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
