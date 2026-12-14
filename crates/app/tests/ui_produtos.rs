@@ -237,7 +237,7 @@ async fn cria_produto_com_minimo_e_busca(pool: PgPool) {
                     emissao: chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
                     parceiro_id: fornecedor,
                     observacao: None,
-                    conferencia: None,
+                    conferencia: Some(comum::conferencia()),
                     itens: vec![ItemNotaEntrada {
                         produto_id: produto,
                         quantidade: dec!(10),

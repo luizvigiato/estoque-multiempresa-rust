@@ -93,7 +93,8 @@ fn item(produto: Uuid, q: &str, v: &str) -> Value {
 
 fn nota(tipo: &str, numero: &str, parceiro: Uuid, itens: Vec<Value>) -> Value {
     json!({"tipo": tipo, "numero": numero, "serie": "1", "chave": null, "emissao": "2026-12-01",
-           "parceiro_id": parceiro, "observacao": null, "itens": Value::Array(itens)})
+           "parceiro_id": parceiro, "observacao": null, "itens": Value::Array(itens),
+           "conferencia": comum::conferencia(tipo)})
 }
 
 impl Amb {

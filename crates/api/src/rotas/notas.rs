@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use axum::{extract::State, http::StatusCode};
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Days, NaiveDate, Utc};
 use dominio::{
     documentos::ChaveNfe,
     erros::CodigoErro,
@@ -11,6 +11,7 @@ use dominio::{
         EstornoEntrada, FiltroNotas, ItemNotaEntrada, ItemNotaSaida, NotaEntrada, NotaResumo,
         NotaSaida, PaginaNotas, TipoMovimentacao, TipoNota,
     },
+    fornecedores::{ConferenciaEntrada, ConferenciaSaida, nota_conferencia},
     permissoes::Permissao,
     produtos::{Rastreio, Unidade, validar_quantidade},
 };
@@ -103,6 +104,25 @@ async fn carregar(tx: &mut PgConnection, id: Uuid, filial: Uuid) -> Result<NotaS
     .bind(id)
     .fetch_all(&mut *tx)
     .await?;
+    let conferencia = sqlx::query_as::<
+        _,
+        (NaiveDate, NaiveDate, bool, bool, Option<String>, Decimal),
+    >(
+        "SELECT data_prevista, data_recebida, quantidade_conforme, sem_avaria, observacao, nota \
+         FROM conferencia WHERE nota_id = $1",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .map(|c| ConferenciaSaida {
+        data_prevista: c.0,
+        data_recebida: c.1,
+        quantidade_conforme: c.2,
+        sem_avaria: c.3,
+        no_prazo: c.1 <= c.0,
+        nota: c.5,
+        observacao: c.4,
+    });
     let r = resumo(n);
     Ok(NotaSaida {
         id: r.id,
@@ -117,7 +137,7 @@ async fn carregar(tx: &mut PgConnection, id: Uuid, filial: Uuid) -> Result<NotaS
         total: r.total,
         estornada: r.estornada,
         criado_em: r.criado_em,
-        conferencia: None,
+        conferencia,
         itens: itens
             .into_iter()
             .map(|i| ItemNotaSaida {
@@ -375,6 +395,86 @@ async fn movimentar_itens(
     Ok(())
 }
 
+/// Confere o parceiro da nota (papel, ativo e, na entrada, fornecedor `ativo`) e devolve
+/// (prazo de entrega, hoje do banco).
+async fn parceiro_da_nota(
+    tx: &mut PgConnection,
+    id: Uuid,
+    entrada: bool,
+) -> Result<(Option<i32>, NaiveDate), ErroApi> {
+    // FOR SHARE: a situacao nao muda entre esta leitura e o commit da nota.
+    // `current_date` do banco e o "hoje" da conferencia (mesmo relogio da qualidade).
+    let parceiro: Option<(bool, Option<String>, Option<i32>, NaiveDate)> = sqlx::query_as(
+        "SELECT ativo AND CASE WHEN $2 THEN fornecedor ELSE cliente END, situacao_fornecedor, \
+                prazo_entrega_dias, current_date \
+         FROM parceiro WHERE id = $1 FOR SHARE",
+    )
+    .bind(id)
+    .bind(entrada)
+    .fetch_optional(&mut *tx)
+    .await?;
+    match parceiro {
+        Some((true, situacao, prazo, hoje)) => {
+            if entrada && situacao.as_deref() != Some("ativo") {
+                return Err(ErroApi::com_campo(
+                    CodigoErro::FornecedorIndisponivel,
+                    "parceiro_id",
+                ));
+            }
+            Ok((prazo, hoje))
+        }
+        _ => Err(ErroApi::com_campo(
+            CodigoErro::DadosInvalidos,
+            "parceiro_id",
+        )),
+    }
+}
+
+/// Valida e grava a conferencia da nota de entrada. Sem data prevista, vale a emissao
+/// mais o prazo de entrega do fornecedor (ou a propria emissao, sem prazo).
+async fn gravar_conferencia(
+    tx: &mut PgConnection,
+    empresa_id: Uuid,
+    nota_id: Uuid,
+    emissao: NaiveDate,
+    c: &ConferenciaEntrada,
+    prazo: Option<i32>,
+    hoje: NaiveDate,
+) -> Result<(), ErroApi> {
+    let invalido = |campo: &str| ErroApi::com_campo(CodigoErro::DadosInvalidos, campo);
+    if c.data_recebida < emissao || c.data_recebida > hoje {
+        return Err(invalido("conferencia.data_recebida"));
+    }
+    let prevista = match c.data_prevista {
+        Some(p) => p,
+        None => emissao
+            .checked_add_days(Days::new(
+                prazo.and_then(|p| u64::try_from(p).ok()).unwrap_or(0),
+            ))
+            .ok_or_else(|| invalido("emissao"))?,
+    };
+    sqlx::query(
+        "INSERT INTO conferencia (empresa_id, nota_id, data_prevista, data_recebida, \
+                                  quantidade_conforme, sem_avaria, observacao, nota) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(empresa_id)
+    .bind(nota_id)
+    .bind(prevista)
+    .bind(c.data_recebida)
+    .bind(c.quantidade_conforme)
+    .bind(c.sem_avaria)
+    .bind(opcional(c.observacao.as_deref()))
+    .bind(nota_conferencia(
+        c.quantidade_conforme,
+        c.sem_avaria,
+        c.data_recebida <= prevista,
+    ))
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
 /// Registra nota de entrada ou de saida na filial ativa e movimenta o estoque.
 /// Os itens da resposta vem ordenados por produto e lote (ordem de processamento).
 #[utoipa::path(post, path = "/notas", security(("bearer" = [])), request_body = NotaEntrada, responses(
@@ -383,7 +483,8 @@ async fn movimentar_itens(
     (status = 409, description = "CONFLITO (campo numero ou chave: nota ja registrada; itens[i].series: serie ja em estoque)"),
     (status = 422, description = "FILIAL_OBRIGATORIA; ESTOQUE_SALDO_INSUFICIENTE (campo itens[i].quantidade); \
         FORNECEDOR_INDISPONIVEL (campo parceiro_id: entrada de fornecedor fora de ativo); \
-        DADOS_INVALIDOS (campo numero, serie, chave, parceiro_id, itens, itens[i].produto_id, \
+        DADOS_INVALIDOS (campo conferencia: obrigatoria na entrada, proibida na saida; \
+        conferencia.data_recebida: fora de [emissao, hoje]; numero, serie, chave, parceiro_id, itens, itens[i].produto_id, \
         itens[i].quantidade, itens[i].valor_unitario, itens[i].lote, itens[i].lote_id ou itens[i].series)"),
 ))]
 pub async fn criar(
@@ -409,27 +510,12 @@ pub async fn criar(
     if e.itens.is_empty() {
         return Err(invalido("itens"));
     }
-    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    // FOR SHARE: a situacao nao muda entre esta leitura e o commit da nota.
-    let parceiro: Option<(bool, Option<String>)> = sqlx::query_as(
-        "SELECT ativo AND CASE WHEN $2 THEN fornecedor ELSE cliente END, situacao_fornecedor \
-         FROM parceiro WHERE id = $1 FOR SHARE",
-    )
-    .bind(e.parceiro_id)
-    .bind(entrada)
-    .fetch_optional(&mut *tx)
-    .await?;
-    match parceiro {
-        Some((true, situacao)) => {
-            if entrada && situacao.as_deref() != Some("ativo") {
-                return Err(ErroApi::com_campo(
-                    CodigoErro::FornecedorIndisponivel,
-                    "parceiro_id",
-                ));
-            }
-        }
-        _ => return Err(invalido("parceiro_id")),
+    // Conferencia obrigatoria na entrada e proibida na saida.
+    if entrada != e.conferencia.is_some() {
+        return Err(invalido("conferencia"));
     }
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let (prazo, hoje) = parceiro_da_nota(&mut tx, e.parceiro_id, entrada).await?;
     let mut itens = validar_itens(&mut tx, &e.itens, entrada).await?;
     let mut total = Decimal::ZERO;
     for it in &itens {
@@ -469,6 +555,18 @@ pub async fn criar(
     .bind(auth.ctx.usuario_id)
     .fetch_one(&mut *tx)
     .await?;
+    if let Some(c) = &e.conferencia {
+        gravar_conferencia(
+            &mut tx,
+            auth.ctx.empresa_id,
+            nota_id,
+            e.emissao,
+            c,
+            prazo,
+            hoje,
+        )
+        .await?;
+    }
 
     resolver_lotes(&mut tx, auth.ctx.empresa_id, &mut itens).await?;
     movimentar_itens(&mut tx, &auth.ctx, filial, nota_id, entrada, &mut itens).await?;

@@ -53,6 +53,7 @@ pub fn app(estado: Estado) -> Router {
         .with_state(estado)
 }
 
+#[expect(clippy::too_many_lines, reason = "tabela de rotas")]
 fn roteador() -> Router<Estado> {
     Router::new()
         .route("/saude", get(rotas::saude::saude))
@@ -64,6 +65,10 @@ fn roteador() -> Router<Estado> {
         .route(
             "/empresa",
             get(rotas::empresa::obter).put(rotas::empresa::atualizar),
+        )
+        .route(
+            "/empresa/qualidade",
+            get(rotas::empresa::obter_qualidade).put(rotas::empresa::atualizar_qualidade),
         )
         .route(
             "/filiais",
@@ -92,6 +97,16 @@ fn roteador() -> Router<Estado> {
             "/parceiros/{id}/produtos",
             get(rotas::parceiros::produtos).put(rotas::parceiros::definir_produtos),
         )
+        .route(
+            "/parceiros/{id}/avaliacoes",
+            get(rotas::qualidade::avaliacoes).post(rotas::qualidade::avaliar),
+        )
+        .route("/parceiros/{id}/qualidade", get(rotas::qualidade::obter))
+        .route(
+            "/parceiros/{id}/qualidade/historico",
+            get(rotas::qualidade::historico),
+        )
+        .route("/fornecedores/qualidade", get(rotas::qualidade::ranking))
         .route(
             "/notas",
             get(rotas::notas::listar).post(rotas::notas::criar),

@@ -181,3 +181,15 @@ pub async fn homologar(c: &app::cliente::Cliente, fornecedor: Uuid) {
     .await
     .unwrap();
 }
+
+/// Conferencia padrao das notas de entrada dos testes (emissao 2026-12-01): recebida na
+/// emissao, conforme e sem avaria.
+pub fn conferencia() -> dominio::fornecedores::ConferenciaEntrada {
+    dominio::fornecedores::ConferenciaEntrada {
+        data_prevista: None,
+        data_recebida: "2026-12-01".parse().unwrap(),
+        quantidade_conforme: true,
+        sem_avaria: true,
+        observacao: None,
+    }
+}

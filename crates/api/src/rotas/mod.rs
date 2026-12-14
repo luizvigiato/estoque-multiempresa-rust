@@ -6,6 +6,7 @@ pub mod notas;
 pub mod parceiros;
 pub mod perfis;
 pub mod produtos;
+pub mod qualidade;
 pub mod saude;
 pub mod transferencias;
 pub mod usuarios;

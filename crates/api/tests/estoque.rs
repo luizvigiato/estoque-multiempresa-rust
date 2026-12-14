@@ -104,6 +104,7 @@ impl Amb {
     async fn entrada(&self, numero: &str, item: Value) {
         let corpo = json!({"tipo": "entrada", "numero": numero, "serie": "1", "chave": null,
             "emissao": "2026-12-01", "parceiro_id": self.fornecedor, "observacao": null,
+            "conferencia": comum::conferencia("entrada"),
             "itens": [item]});
         let (s, v) = self.req(Method::POST, "/notas", Some(corpo)).await;
         assert_eq!(s, StatusCode::CREATED, "{v}");
@@ -135,6 +136,7 @@ async fn saldos_da_filial_ativa_apenas(pool: PgPool) {
     a.entrada("1", it(p, "3", "1.005")).await;
     let corpo = json!({"tipo": "entrada", "numero": "2", "serie": "1", "chave": null,
         "emissao": "2026-12-01", "parceiro_id": a.fornecedor, "observacao": null,
+        "conferencia": comum::conferencia("entrada"),
         "itens": [it(q, "5", "2")]});
     let (s, _) = chamar(
         &a.app,

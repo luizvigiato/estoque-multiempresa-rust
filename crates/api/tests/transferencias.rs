@@ -97,6 +97,7 @@ impl Amb {
     async fn entrada(&self, numero: &str, item: Value) {
         let corpo = json!({"tipo": "entrada", "numero": numero, "serie": "1", "chave": null,
             "emissao": "2026-12-01", "parceiro_id": self.fornecedor, "observacao": null,
+            "conferencia": comum::conferencia("entrada"),
             "itens": [item]});
         let (s, v) = self
             .req(Method::POST, "/notas", self.origem, Some(corpo))
@@ -581,6 +582,7 @@ async fn perda_sai_pelo_custo_da_origem(pool: PgPool) {
     // Destino ja tem 2 a 10.
     let corpo = json!({"tipo": "entrada", "numero": "9", "serie": "1", "chave": null,
         "emissao": "2026-12-01", "parceiro_id": a.fornecedor, "observacao": null,
+        "conferencia": comum::conferencia("entrada"),
         "itens": [{"produto_id": p, "quantidade": "2", "valor_unitario": "10"}]});
     let (s, v) = a.req(Method::POST, "/notas", a.destino, Some(corpo)).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");

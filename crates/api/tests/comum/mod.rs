@@ -213,3 +213,14 @@ pub async fn fornecedor_ativo(app: &Router, token: &str, nome: &str, documento: 
     assert_eq!(s, StatusCode::OK, "{v}");
     id
 }
+
+/// Conferencia padrao das notas de entrada dos testes (emissao 2026-12-01): recebida na
+/// emissao, conforme e sem avaria; `null` para os demais tipos.
+pub fn conferencia(tipo: &str) -> Value {
+    if tipo == "entrada" {
+        serde_json::json!({"data_recebida": "2026-12-01", "quantidade_conforme": true,
+                           "sem_avaria": true})
+    } else {
+        Value::Null
+    }
+}

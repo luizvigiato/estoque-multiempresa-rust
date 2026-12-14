@@ -159,7 +159,9 @@ pub enum Classe {
     C,
 }
 
-fn arredondar(d: Decimal) -> Decimal {
+/// 2 casas, metade para longe do zero (medias de nota).
+#[must_use]
+pub fn arredondar(d: Decimal) -> Decimal {
     d.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
 }
 
@@ -208,6 +210,12 @@ pub fn classe(nota: Decimal, cfg: &ConfigQualidade) -> Classe {
     } else {
         Classe::C
     }
+}
+
+/// Abaixo do limite de alerta sugere-se bloquear; sem nota, sem alerta.
+#[must_use]
+pub fn sugerir_bloqueio(nota: Option<Decimal>, cfg: &ConfigQualidade) -> bool {
+    nota.is_some_and(|n| n < cfg.limite_alerta)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -342,6 +350,14 @@ mod testes {
         assert_eq!(classe(dec!(79.99), &c), Classe::B);
         assert_eq!(classe(dec!(60), &c), Classe::B);
         assert_eq!(classe(dec!(59.99), &c), Classe::C);
+    }
+
+    #[test]
+    fn alerta_abaixo_do_limite() {
+        let c = ConfigQualidade::default();
+        assert!(sugerir_bloqueio(Some(dec!(49.99)), &c));
+        assert!(!sugerir_bloqueio(Some(dec!(50)), &c));
+        assert!(!sugerir_bloqueio(None, &c));
     }
 
     #[test]

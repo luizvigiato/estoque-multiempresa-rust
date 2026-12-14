@@ -124,6 +124,7 @@ impl Amb {
             Some(
                 json!({"tipo": tipo, "numero": numero, "serie": "1", "chave": null,
                 "emissao": "2026-12-01", "parceiro_id": parceiro, "observacao": null,
+                "conferencia": comum::conferencia(tipo),
                 "itens": [{"produto_id": produto, "quantidade": "1", "valor_unitario": "1"}]}),
             ),
         )
@@ -282,6 +283,7 @@ async fn cliente_nao_tem_situacao(pool: PgPool) {
     let corpo = |tipo: &str, numero: &str, p: Uuid| {
         json!({"tipo": tipo, "numero": numero, "serie": "1", "chave": null,
             "emissao": "2026-12-01", "parceiro_id": p, "observacao": null,
+            "conferencia": comum::conferencia(tipo),
             "itens": [{"produto_id": produto, "quantidade": "1", "valor_unitario": "1"}]})
     };
     let (s, v) = a

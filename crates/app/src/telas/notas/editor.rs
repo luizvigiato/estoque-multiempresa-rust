@@ -12,6 +12,7 @@ use chrono::Local;
 use dominio::{
     documentos::ChaveNfe,
     estoque::{NotaEntrada, TipoNota},
+    fornecedores::ConferenciaEntrada,
     produtos::{FiltroParceiros, ProdutoSaida},
 };
 use slint::{ComponentHandle, Model, SharedString};
@@ -150,7 +151,15 @@ fn nota_da_ui(
         emissao,
         parceiro_id,
         observacao: None,
-        conferencia: None,
+        // Task 7: bloco de conferência na tela. Ate la, a entrada vai conferida hoje, sem
+        // ocorrencias.
+        conferencia: ed.entrada.then(|| ConferenciaEntrada {
+            data_prevista: None,
+            data_recebida: Local::now().date_naive(),
+            quantidade_conforme: true,
+            sem_avaria: true,
+            observacao: None,
+        }),
         itens,
     })
 }

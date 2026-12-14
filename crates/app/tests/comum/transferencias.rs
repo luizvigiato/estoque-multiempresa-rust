@@ -112,7 +112,7 @@ pub async fn cenario(pool: PgPool) -> Cenario {
             emissao: "2026-12-01".parse().unwrap(),
             parceiro_id: fornecedor,
             observacao: None,
-            conferencia: None,
+            conferencia: Some(super::conferencia()),
             itens: vec![
                 item(p1, dec!(10), dec!(2)),
                 ItemNotaEntrada {

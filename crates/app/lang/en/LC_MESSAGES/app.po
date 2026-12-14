@@ -2761,6 +2761,14 @@ msgctxt "AuditoriaUi"
 msgid "Produtos fornecidos"
 msgstr "Supplied products"
 
+msgctxt "AuditoriaUi"
+msgid "Avaliação de fornecedor"
+msgstr "Supplier evaluation"
+
+msgctxt "AuditoriaUi"
+msgid "Configuração da qualidade"
+msgstr "Quality settings"
+
 #: crates/app/ui/telas/auditoria.slint:74
 msgctxt "AuditoriaUi"
 msgid "Estoque mínimo"

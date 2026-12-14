@@ -225,7 +225,7 @@ async fn cliente_cria_produto_e_nota(pool: PgPool) {
             emissao: chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap(),
             parceiro_id: parceiro.id,
             observacao: None,
-            conferencia: None,
+            conferencia: Some(comum::conferencia()),
             itens: vec![ItemNotaEntrada {
                 produto_id: produto.id,
                 quantidade: dec!(10),
