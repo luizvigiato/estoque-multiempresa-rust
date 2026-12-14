@@ -4,7 +4,9 @@
 //! para o runtime tokio. O resultado volta via `slint::spawn_local`, que aguarda o
 //! `JoinHandle` no laco de eventos e por isso pode tocar no estado sem `Send`.
 use super::{
-    auditoria, empresa, estoque, filiais, itens, notas, parceiros, perfis, produtos, usuarios,
+    auditoria, empresa, estoque, filiais,
+    itens::{self, Pendente},
+    notas, parceiros, perfis, produtos, transferencias, usuarios,
 };
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
@@ -46,6 +48,7 @@ pub(crate) struct Estado {
     pub(crate) parceiros: parceiros::Consulta,
     pub(crate) estoque: estoque::Consulta,
     pub(crate) notas: notas::Consulta,
+    pub(crate) transferencias: transferencias::Consulta,
     pub(crate) itens: itens::Editor,
 }
 
@@ -114,6 +117,7 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
             parceiros: parceiros::Consulta::default(),
             estoque: estoque::Consulta::default(),
             notas: notas::Consulta::default(),
+            transferencias: transferencias::Consulta::default(),
             itens: itens::Editor::default(),
         })),
     };
@@ -136,21 +140,18 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
     });
 
     janela.on_selecionar_filial(s.com(|s, j, indice: i32| {
-        if let Some(sessao) = s.estado.borrow_mut().sessao.as_mut() {
-            let filiais = sessao.filiais_disponiveis();
-            if let Some((id, _)) = usize::try_from(indice).ok().and_then(|i| filiais.get(i)) {
-                sessao.filial_ativa = *id;
-            }
+        if itens::confirmar_descarte(s, j, Pendente::Filial(indice)) {
+            // O seletor volta para a filial ativa ate o descarte ser confirmado.
+            s.mostrar_sessao(j);
+        } else {
+            s.selecionar_filial(j, indice);
         }
-        s.atualizar_menu(j);
-        s.carregar_tela(j);
     }));
 
     janela.on_navegar(s.com(|s, j, tela| {
-        j.set_aviso(SharedString::new());
-        j.global::<ErroCampo>().set_campo(SharedString::new());
-        j.set_tela_atual(tela);
-        s.carregar_tela(j);
+        if !itens::confirmar_descarte(s, j, Pendente::Navegar(tela)) {
+            s.navegar(j, tela);
+        }
     }));
 
     let sair = s.com(|s, j, ()| {
@@ -179,7 +180,26 @@ pub fn conectar(janela: &AppWindow, rt: Handle, config: Option<Config>, caminho:
     });
     janela.on_alternar_tema(move || alternar_tema(()));
 
+    conectar_descarte(&s, janela);
     conectar_telas(&s, janela);
+}
+
+/// Descarte confirmado do rascunho: fecha o editor e segue com a acao adiada.
+fn conectar_descarte(s: &Shell, janela: &AppWindow) {
+    let descartar = s.com(|s, j, ()| {
+        j.set_confirmar_descarte(false);
+        let pendente = s.estado.borrow_mut().itens.pendente.take();
+        itens::fechar(j);
+        match pendente {
+            Some(Pendente::Navegar(tela)) => s.navegar(j, tela),
+            Some(Pendente::Filial(indice)) => {
+                j.set_filial_indice(indice);
+                s.selecionar_filial(j, indice);
+            }
+            Some(Pendente::Fechar) | None => {}
+        }
+    });
+    janela.on_descartar_rascunho(move || descartar(()));
 }
 
 fn conectar_telas(s: &Shell, janela: &AppWindow) {
@@ -192,10 +212,29 @@ fn conectar_telas(s: &Shell, janela: &AppWindow) {
     parceiros::conectar(s, janela);
     estoque::conectar(s, janela);
     notas::conectar(s, janela);
+    transferencias::conectar(s, janela);
     itens::conectar(s, janela);
 }
 
 impl Shell {
+    fn selecionar_filial(&self, j: &AppWindow, indice: i32) {
+        if let Some(sessao) = self.estado.borrow_mut().sessao.as_mut() {
+            let filiais = sessao.filiais_disponiveis();
+            if let Some((id, _)) = usize::try_from(indice).ok().and_then(|i| filiais.get(i)) {
+                sessao.filial_ativa = *id;
+            }
+        }
+        self.atualizar_menu(j);
+        self.carregar_tela(j);
+    }
+
+    fn navegar(&self, j: &AppWindow, tela: crate::Tela) {
+        j.set_aviso(SharedString::new());
+        j.global::<ErroCampo>().set_campo(SharedString::new());
+        j.set_tela_atual(tela);
+        self.carregar_tela(j);
+    }
+
     fn salvar_config(&self, j: &AppWindow, url: &str) {
         let Some(url) = url_valida(url) else {
             return j.set_aviso("URL_INVALIDA".into());
@@ -379,6 +418,7 @@ impl Shell {
             crate::Tela::Parceiros => parceiros::carregar(self, j),
             crate::Tela::Estoque => estoque::carregar(self, j),
             crate::Tela::Notas => notas::carregar(self, j),
+            crate::Tela::Transferencias => transferencias::carregar(self, j),
             _ => {}
         }
     }
@@ -450,6 +490,7 @@ impl Shell {
         e.parceiros = parceiros::Consulta::default();
         e.estoque = estoque::Consulta::default();
         e.notas = notas::Consulta::default();
+        e.transferencias = transferencias::Consulta::default();
         e.itens = itens::Editor::default();
         drop(e);
         j.set_ocupado(false);
@@ -464,7 +505,9 @@ impl Shell {
         parceiros::limpar(j);
         estoque::limpar(j);
         notas::limpar(j);
+        transferencias::limpar(j);
         itens::limpar(j);
+        j.set_confirmar_descarte(false);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));

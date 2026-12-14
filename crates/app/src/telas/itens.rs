@@ -7,7 +7,9 @@ use super::{
     shell::{Shell, erro_campo, modelo},
 };
 use crate::formato::{data_de_texto, decimal_de_texto, decimal_positivo_de_texto, moeda};
-use crate::{AppWindow, ErroCampo, ItemNotaUi, ItemSerie, ItensUi, NotasUi, Tela};
+use crate::{
+    AppWindow, ErroCampo, ItemNotaUi, ItemSerie, ItensUi, NotasUi, Tela, TransferenciasUi,
+};
 use dominio::{
     estoque::{ItemNotaEntrada, LoteEntrada},
     produtos::{ErroQuantidade, FiltroProdutos, ProdutoSaida, Rastreio, validar_quantidade},
@@ -22,6 +24,14 @@ const SERIE: i32 = 2;
 /// Resultados da busca de produto mostrados no combo.
 const LIMITE_BUSCA: i64 = 20;
 
+/// Acao adiada ate o descarte do rascunho ser confirmado.
+#[derive(Clone, Copy)]
+pub(crate) enum Pendente {
+    Fechar,
+    Navegar(Tela),
+    Filial(i32),
+}
+
 /// Estado dos itens do editor aberto. `geracao` muda a cada editor novo: respostas de um
 /// editor anterior sao descartadas.
 #[derive(Default)]
@@ -35,17 +45,34 @@ pub(crate) struct Editor {
     resultados: Vec<ProdutoSaida>,
     /// Produtos das linhas (unidade e rastreio para validar).
     pub(crate) produtos: Vec<ProdutoSaida>,
+    pub(crate) pendente: Option<Pendente>,
 }
 
 /// O editor da tela atual esta aberto.
 fn aberto(j: &AppWindow) -> bool {
-    j.get_tela_atual() == Tela::Notas && j.global::<NotasUi>().get_editando()
+    match j.get_tela_atual() {
+        Tela::Notas => j.global::<NotasUi>().get_editando(),
+        Tela::Transferencias => j.global::<TransferenciasUi>().get_editando(),
+        _ => false,
+    }
 }
 
 /// Fecha o editor das telas (o rascunho e descartado).
 pub(crate) fn fechar(j: &AppWindow) {
     j.global::<NotasUi>().set_editando(false);
+    j.global::<TransferenciasUi>().set_editando(false);
     j.global::<ErroCampo>().set_campo(SharedString::new());
+}
+
+/// Com um rascunho (editor aberto com itens), guarda `acao` e pede confirmacao antes de
+/// descarta-lo; devolve se pediu. Sem rascunho a acao segue direto.
+pub(crate) fn confirmar_descarte(s: &Shell, j: &AppWindow, acao: Pendente) -> bool {
+    if !aberto(j) || j.global::<ItensUi>().get_itens().row_count() == 0 {
+        return false;
+    }
+    s.estado.borrow_mut().itens.pendente = Some(acao);
+    j.set_confirmar_descarte(true);
+    true
 }
 
 /// Series do item: digitadas (entrada) ou marcadas (saida); `Err` com a chave da mensagem.
@@ -197,7 +224,11 @@ pub(super) fn conectar(s: &Shell, j: &AppWindow) {
     g.on_remover_item(s.com(|_, j, i: i32| remover(j, i)));
     let editado = s.com(|_, j, ()| recalcular(j));
     g.on_item_editado(move || editado(()));
-    let cancelar = s.com(|_, j, ()| fechar(j));
+    let cancelar = s.com(|s, j, ()| {
+        if !confirmar_descarte(s, j, Pendente::Fechar) {
+            fechar(j);
+        }
+    });
     g.on_cancelar(move || cancelar(()));
 }
 

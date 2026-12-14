@@ -107,11 +107,6 @@ msgctxt "AppWindow"
 msgid "Sair"
 msgstr "Sign out"
 
-#: crates/app/ui/app.slint:413
-msgctxt "AppWindow"
-msgid "Em construção"
-msgstr "Under construction"
-
 #: crates/app/ui/app.slint:451
 msgctxt "AppWindow"
 msgid "Desativar usuário"
@@ -2355,3 +2350,348 @@ msgstr "Invoice reversed. Its movements were undone."
 msgctxt "Mensagens"
 msgid "Campo obrigatório."
 msgstr "Required field."
+
+#: crates/app/ui/app.slint:578
+msgctxt "AppWindow"
+msgid "Descartar itens?"
+msgstr "Discard items?"
+
+#: crates/app/ui/app.slint:579
+msgctxt "AppWindow"
+msgid "Os itens adicionados ainda não foram registrados e serão perdidos."
+msgstr "The added items have not been recorded yet and will be lost."
+
+#: crates/app/ui/app.slint:580
+msgctxt "AppWindow"
+msgid "Descartar"
+msgstr "Discard"
+
+#: crates/app/ui/app.slint:581
+msgctxt "AppWindow"
+msgid "Continuar editando"
+msgstr "Keep editing"
+
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Todas"
+msgstr "All"
+
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Em trânsito"
+msgstr "In transit"
+
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Recebidas"
+msgstr "Received"
+
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Canceladas"
+msgstr "Cancelled"
+
+#: crates/app/ui/telas/transferencias.slint:92
+msgctxt "SeloSituacao"
+msgid "Em trânsito"
+msgstr "In transit"
+
+#: crates/app/ui/telas/transferencias.slint:92
+msgctxt "SeloSituacao"
+msgid "Recebida"
+msgstr "Received"
+
+#: crates/app/ui/telas/transferencias.slint:92
+msgctxt "SeloSituacao"
+msgid "Cancelada"
+msgstr "Cancelled"
+
+#: crates/app/ui/telas/transferencias.slint:111
+msgctxt "Lista"
+msgid "Enviadas"
+msgstr "Sent"
+
+#: crates/app/ui/telas/transferencias.slint:119
+msgctxt "Lista"
+msgid "Recebidas"
+msgstr "Received"
+
+#: crates/app/ui/telas/transferencias.slint:137
+msgctxt "Lista"
+msgid "Situação"
+msgstr "Status"
+
+#: crates/app/ui/telas/transferencias.slint:148
+msgctxt "Lista"
+msgid "Transferência"
+msgstr "Transfer"
+
+#: crates/app/ui/telas/transferencias.slint:149
+msgctxt "Lista"
+msgid "Enviada em"
+msgstr "Sent at"
+
+#: crates/app/ui/telas/transferencias.slint:150
+msgctxt "Lista"
+msgid "Destino e produtos"
+msgstr "Destination and products"
+
+#: crates/app/ui/telas/transferencias.slint:150
+msgctxt "Lista"
+msgid "Origem e produtos"
+msgstr "Origin and products"
+
+#: crates/app/ui/telas/transferencias.slint:152
+msgctxt "Lista"
+msgid "Valor"
+msgstr "Value"
+
+#: crates/app/ui/telas/transferencias.slint:156
+msgctxt "Lista"
+msgid "Nenhuma transferência enviada"
+msgstr "No transfers sent"
+
+#: crates/app/ui/telas/transferencias.slint:156
+msgctxt "Lista"
+msgid "Nenhuma transferência recebida"
+msgstr "No transfers received"
+
+#: crates/app/ui/telas/transferencias.slint:160
+msgctxt "Lista"
+msgid "Transferência {}"
+msgstr "Transfer {}"
+
+#: crates/app/ui/telas/transferencias.slint:196
+msgctxt "Lista"
+msgid "{n} transferência"
+msgid_plural "{n} transferências"
+msgstr[0] "{n} transfer"
+msgstr[1] "{n} transfers"
+
+#: crates/app/ui/telas/transferencias.slint:220
+msgctxt "Editor"
+msgid "Destino"
+msgstr "Destination"
+
+#: crates/app/ui/telas/transferencias.slint:226
+msgctxt "Editor"
+msgid "Filial de destino"
+msgstr "Destination branch"
+
+#: crates/app/ui/telas/transferencias.slint:235
+msgctxt "Editor"
+msgid "A mercadoria sai do estoque desta filial pelo custo médio atual e fica em trânsito até o destino conferir o recebimento."
+msgstr "The goods leave this branch's stock at the current average cost and stay in transit until the destination checks them in."
+
+#: crates/app/ui/telas/transferencias.slint:267
+msgctxt "Editor"
+msgid "Enviar transferência"
+msgstr "Send transfer"
+
+#: crates/app/ui/telas/transferencias.slint:283
+msgctxt "TelaTransferencias"
+msgid "Nova transferência"
+msgstr "New transfer"
+
+#: crates/app/ui/telas/transferencias.slint:283
+msgctxt "TelaTransferencias"
+msgid "Transferências"
+msgstr "Transfers"
+
+#: crates/app/ui/telas/transferencias.slint:284
+msgctxt "TelaTransferencias"
+msgid "Mercadoria enviada da filial ativa para outra filial"
+msgstr "Goods sent from the active branch to another branch"
+
+#: crates/app/ui/telas/transferencias.slint:284
+msgctxt "TelaTransferencias"
+msgid "Mercadoria enviada e recebida pela filial ativa"
+msgstr "Goods sent and received by the active branch"
+
+#: crates/app/ui/telas/transferencias.slint:291
+msgctxt "TelaTransferencias"
+msgid "Ver transferência"
+msgstr "View transfer"
+
+#: crates/app/ui/telas/transferencias.slint:306
+msgctxt "TelaTransferencias"
+msgid "Transferências saem de uma filial e chegam em outra. Escolha uma no seletor do topo."
+msgstr "Transfers leave one branch and arrive at another. Pick one in the selector at the top."
+
+#: crates/app/ui/telas/transferencias.slint:346
+msgctxt "DialogoTransferencia"
+msgid "Transferência #{}"
+msgstr "Transfer #{}"
+
+#: crates/app/ui/telas/transferencias.slint:347
+msgctxt "DialogoTransferencia"
+msgid "Fechar"
+msgstr "Close"
+
+#: crates/app/ui/telas/transferencias.slint:358
+msgctxt "DialogoTransferencia"
+msgid "Origem"
+msgstr "Origin"
+
+#: crates/app/ui/telas/transferencias.slint:364
+msgctxt "DialogoTransferencia"
+msgid "Destino"
+msgstr "Destination"
+
+#: crates/app/ui/telas/transferencias.slint:368
+msgctxt "DialogoTransferencia"
+msgid "Enviada em"
+msgstr "Sent at"
+
+#: crates/app/ui/telas/transferencias.slint:372
+msgctxt "DialogoTransferencia"
+msgid "Recebida em"
+msgstr "Received at"
+
+#: crates/app/ui/telas/transferencias.slint:387
+msgctxt "DialogoTransferencia"
+msgid "Cancelar transferência"
+msgstr "Cancel transfer"
+
+#: crates/app/ui/telas/transferencias.slint:399
+msgctxt "DialogoTransferencia"
+msgid "Receber"
+msgstr "Receive"
+
+#: crates/app/ui/telas/transferencias.slint:413
+msgctxt "DialogoTransferencia"
+msgid "Produto"
+msgstr "Product"
+
+#: crates/app/ui/telas/transferencias.slint:414
+msgctxt "DialogoTransferencia"
+msgid "Lote / séries"
+msgstr "Batch / serials"
+
+#: crates/app/ui/telas/transferencias.slint:415
+msgctxt "DialogoTransferencia"
+msgid "Enviada"
+msgstr "Sent"
+
+#: crates/app/ui/telas/transferencias.slint:416
+msgctxt "DialogoTransferencia"
+msgid "Recebida"
+msgstr "Received"
+
+#: crates/app/ui/telas/transferencias.slint:417
+msgctxt "DialogoTransferencia"
+msgid "Valor"
+msgstr "Value"
+
+#: crates/app/ui/telas/transferencias.slint:456
+msgctxt "DialogoTransferencia"
+msgid "Valor enviado"
+msgstr "Value sent"
+
+#: crates/app/ui/telas/transferencias.slint:466
+msgctxt "DialogoRecebimento"
+msgid "Receber transferência #{}"
+msgstr "Receive transfer #{}"
+
+#: crates/app/ui/telas/transferencias.slint:467
+msgctxt "DialogoRecebimento"
+msgid "Receber com perda"
+msgstr "Receive with loss"
+
+#: crates/app/ui/telas/transferencias.slint:467
+msgctxt "DialogoRecebimento"
+msgid "Receber tudo"
+msgstr "Receive all"
+
+#: crates/app/ui/telas/transferencias.slint:477
+msgctxt "DialogoRecebimento"
+msgid "Confira o que chegou de {}. O que faltar sai do estoque como perda em trânsito, pelo custo do envio."
+msgstr "Check what arrived from {}. Anything missing leaves stock as an in-transit loss, at the shipping cost."
+
+#: crates/app/ui/telas/transferencias.slint:510
+msgctxt "DialogoRecebimento"
+msgid "Enviada: {} · lote {}"
+msgstr "Sent: {} · batch {}"
+
+#: crates/app/ui/telas/transferencias.slint:510
+msgctxt "DialogoRecebimento"
+msgid "Enviada: {}"
+msgstr "Sent: {}"
+
+#: crates/app/ui/telas/transferencias.slint:519
+msgctxt "DialogoRecebimento"
+msgid "Recebida"
+msgstr "Received"
+
+#: crates/app/ui/telas/transferencias.slint:529
+msgctxt "DialogoRecebimento"
+msgid "Séries recebidas"
+msgstr "Serials received"
+
+#: crates/app/ui/telas/transferencias.slint:551
+msgctxt "DialogoRecebimento"
+msgid "Perda em trânsito"
+msgstr "In-transit loss"
+
+#: crates/app/ui/telas/transferencias.slint:564
+msgctxt "DialogoRecebimento"
+msgid "Justificativa da perda"
+msgstr "Reason for the loss"
+
+#: crates/app/ui/telas/transferencias.slint:565
+msgctxt "DialogoRecebimento"
+msgid "Ex.: caixa avariada no transporte"
+msgstr "E.g.: box damaged in transport"
+
+#: crates/app/ui/telas/transferencias.slint:575
+msgctxt "DialogoCancelamento"
+msgid "Cancelar transferência #{}"
+msgstr "Cancel transfer #{}"
+
+#: crates/app/ui/telas/transferencias.slint:576
+msgctxt "DialogoCancelamento"
+msgid "Cancelar transferência"
+msgstr "Cancel transfer"
+
+#: crates/app/ui/telas/transferencias.slint:577
+msgctxt "DialogoCancelamento"
+msgid "Voltar"
+msgstr "Back"
+
+#: crates/app/ui/telas/transferencias.slint:587
+msgctxt "DialogoCancelamento"
+msgid "Os itens voltam ao estoque de {} pelo mesmo custo e {} deixa de esperá-los. Esta ação não pode ser desfeita."
+msgstr "The items return to {}'s stock at the same cost and {} no longer expects them. This cannot be undone."
+
+#: crates/app/ui/tema.slint:36
+msgctxt "Mensagens"
+msgid "Esta transferência já foi recebida ou cancelada. A lista foi atualizada."
+msgstr "This transfer was already received or cancelled. The list was refreshed."
+
+#: crates/app/ui/tema.slint:50
+msgctxt "Mensagens"
+msgid "Transferência enviada. A mercadoria está em trânsito."
+msgstr "Transfer sent. The goods are in transit."
+
+#: crates/app/ui/tema.slint:51
+msgctxt "Mensagens"
+msgid "Transferência recebida e estoque atualizado."
+msgstr "Transfer received and stock updated."
+
+#: crates/app/ui/tema.slint:52
+msgctxt "Mensagens"
+msgid "Transferência cancelada. Os itens voltaram ao estoque."
+msgstr "Transfer cancelled. The items are back in stock."
+
+#: crates/app/ui/tema.slint:73
+msgctxt "Mensagens"
+msgid "Mais do que foi enviado."
+msgstr "More than was sent."
+
+#~ msgctxt "AppWindow"
+#~ msgid "Em construção"
+#~ msgstr "Under construction"

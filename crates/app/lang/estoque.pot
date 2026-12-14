@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 17:02+0000\n"
+"POT-Creation-Date: 2026-12-14 17:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,153 +12,168 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: crates/app/ui/app.slint:35
+#: crates/app/ui/app.slint:37
 msgctxt "Navegacao"
 msgid "Início"
 msgstr ""
 
-#: crates/app/ui/app.slint:36
+#: crates/app/ui/app.slint:38
 msgctxt "Navegacao"
 msgid "Empresa"
 msgstr ""
 
-#: crates/app/ui/app.slint:37
+#: crates/app/ui/app.slint:39
 msgctxt "Navegacao"
 msgid "Filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:38
+#: crates/app/ui/app.slint:40
 msgctxt "Navegacao"
 msgid "Produtos"
 msgstr ""
 
-#: crates/app/ui/app.slint:39
+#: crates/app/ui/app.slint:41
 msgctxt "Navegacao"
 msgid "Parceiros"
 msgstr ""
 
-#: crates/app/ui/app.slint:40
-msgctxt "Navegacao"
-msgid "Estoque"
-msgstr ""
-
-#: crates/app/ui/app.slint:41
-msgctxt "Navegacao"
-msgid "Notas"
-msgstr ""
-
 #: crates/app/ui/app.slint:42
 msgctxt "Navegacao"
-msgid "Transferências"
+msgid "Estoque"
 msgstr ""
 
 #: crates/app/ui/app.slint:43
 msgctxt "Navegacao"
-msgid "Usuários"
+msgid "Notas"
 msgstr ""
 
 #: crates/app/ui/app.slint:44
 msgctxt "Navegacao"
-msgid "Perfis"
+msgid "Transferências"
 msgstr ""
 
 #: crates/app/ui/app.slint:45
 msgctxt "Navegacao"
-msgid "Auditoria"
+msgid "Usuários"
 msgstr ""
 
 #: crates/app/ui/app.slint:46
 msgctxt "Navegacao"
+msgid "Perfis"
+msgstr ""
+
+#: crates/app/ui/app.slint:47
+msgctxt "Navegacao"
+msgid "Auditoria"
+msgstr ""
+
+#: crates/app/ui/app.slint:48
+msgctxt "Navegacao"
 msgid "Sobre"
 msgstr ""
 
-#: crates/app/ui/app.slint:145
+#: crates/app/ui/app.slint:147
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:163 crates/app/ui/app.slint:244
+#: crates/app/ui/app.slint:168 crates/app/ui/app.slint:249
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/app.slint:216 crates/app/ui/app.slint:347
+#: crates/app/ui/app.slint:221 crates/app/ui/app.slint:352
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr ""
 
-#: crates/app/ui/app.slint:216 crates/app/ui/app.slint:347
+#: crates/app/ui/app.slint:221 crates/app/ui/app.slint:352
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr ""
 
-#: crates/app/ui/app.slint:261
+#: crates/app/ui/app.slint:266
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr ""
 
-#: crates/app/ui/app.slint:304
+#: crates/app/ui/app.slint:309
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:355 crates/app/ui/app.slint:554
-#: crates/app/ui/app.slint:355 crates/app/ui/app.slint:554
+#: crates/app/ui/app.slint:360 crates/app/ui/app.slint:589
+#: crates/app/ui/app.slint:360 crates/app/ui/app.slint:589
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:442
-msgctxt "AppWindow"
-msgid "Em construção"
-msgstr ""
-
-#: crates/app/ui/app.slint:523
+#: crates/app/ui/app.slint:546
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:523
+#: crates/app/ui/app.slint:546
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:525
+#: crates/app/ui/app.slint:548
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr ""
 
-#: crates/app/ui/app.slint:526
+#: crates/app/ui/app.slint:549
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:527
+#: crates/app/ui/app.slint:550
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:527
+#: crates/app/ui/app.slint:550
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:541
+#: crates/app/ui/app.slint:564
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:542
+#: crates/app/ui/app.slint:565
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:543
+#: crates/app/ui/app.slint:566
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
-#: crates/app/ui/app.slint:555
+#: crates/app/ui/app.slint:578
+msgctxt "AppWindow"
+msgid "Descartar itens?"
+msgstr ""
+
+#: crates/app/ui/app.slint:579
+msgctxt "AppWindow"
+msgid "Os itens adicionados ainda não foram registrados e serão perdidos."
+msgstr ""
+
+#: crates/app/ui/app.slint:580
+msgctxt "AppWindow"
+msgid "Descartar"
+msgstr ""
+
+#: crates/app/ui/app.slint:581
+msgctxt "AppWindow"
+msgid "Continuar editando"
+msgstr ""
+
+#: crates/app/ui/app.slint:590
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""
@@ -173,7 +188,7 @@ msgctxt "Modal"
 msgid "Confirmar"
 msgstr ""
 
-#: crates/app/ui/componentes/dialogo.slint:65
+#: crates/app/ui/componentes/dialogo.slint:10
 msgctxt "Modal"
 msgid "Cancelar"
 msgstr ""
@@ -1356,6 +1371,7 @@ msgid "44 dígitos"
 msgstr ""
 
 #: crates/app/ui/telas/notas.slint:317
+#: crates/app/ui/telas/notas.slint:317
 msgctxt "Editor"
 msgid "{n} item"
 msgid_plural "{n} itens"
@@ -1367,6 +1383,7 @@ msgctxt "Editor"
 msgid "Total da nota"
 msgstr ""
 
+#: crates/app/ui/telas/notas.slint:331
 #: crates/app/ui/telas/notas.slint:331
 msgctxt "Editor"
 msgid "Cancelar"
@@ -2161,6 +2178,312 @@ msgctxt "TelaSobre"
 msgid "Feito com Slint"
 msgstr ""
 
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Todas"
+msgstr ""
+
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Em trânsito"
+msgstr ""
+
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Recebidas"
+msgstr ""
+
+#. 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+#: crates/app/ui/telas/transferencias.slint:58
+msgctxt "TransferenciasUi"
+msgid "Canceladas"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:92
+msgctxt "SeloSituacao"
+msgid "Em trânsito"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:92
+msgctxt "SeloSituacao"
+msgid "Recebida"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:92
+msgctxt "SeloSituacao"
+msgid "Cancelada"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:111
+msgctxt "Lista"
+msgid "Enviadas"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:119
+msgctxt "Lista"
+msgid "Recebidas"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:137
+#: crates/app/ui/telas/transferencias.slint:137
+msgctxt "Lista"
+msgid "Situação"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:148
+msgctxt "Lista"
+msgid "Transferência"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:149
+msgctxt "Lista"
+msgid "Enviada em"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:150
+msgctxt "Lista"
+msgid "Destino e produtos"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:150
+msgctxt "Lista"
+msgid "Origem e produtos"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:152
+msgctxt "Lista"
+msgid "Valor"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:156
+msgctxt "Lista"
+msgid "Nenhuma transferência enviada"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:156
+msgctxt "Lista"
+msgid "Nenhuma transferência recebida"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:160
+msgctxt "Lista"
+msgid "Transferência {}"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:196
+msgctxt "Lista"
+msgid "{n} transferência"
+msgid_plural "{n} transferências"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/ui/telas/transferencias.slint:220
+msgctxt "Editor"
+msgid "Destino"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:226
+msgctxt "Editor"
+msgid "Filial de destino"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:235
+msgctxt "Editor"
+msgid ""
+"A mercadoria sai do estoque desta filial pelo custo médio atual e fica em "
+"trânsito até o destino conferir o recebimento."
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:267
+msgctxt "Editor"
+msgid "Enviar transferência"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:283
+#: crates/app/ui/telas/transferencias.slint:283
+msgctxt "TelaTransferencias"
+msgid "Nova transferência"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:283
+msgctxt "TelaTransferencias"
+msgid "Transferências"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:284
+msgctxt "TelaTransferencias"
+msgid "Mercadoria enviada da filial ativa para outra filial"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:284
+msgctxt "TelaTransferencias"
+msgid "Mercadoria enviada e recebida pela filial ativa"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:291
+msgctxt "TelaTransferencias"
+msgid "Ver transferência"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:306
+msgctxt "TelaTransferencias"
+msgid ""
+"Transferências saem de uma filial e chegam em outra. Escolha uma no seletor "
+"do topo."
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:346
+msgctxt "DialogoTransferencia"
+msgid "Transferência #{}"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:347
+msgctxt "DialogoTransferencia"
+msgid "Fechar"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:358
+msgctxt "DialogoTransferencia"
+msgid "Origem"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:364
+msgctxt "DialogoTransferencia"
+msgid "Destino"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:368
+msgctxt "DialogoTransferencia"
+msgid "Enviada em"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:372
+msgctxt "DialogoTransferencia"
+msgid "Recebida em"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:387
+msgctxt "DialogoTransferencia"
+msgid "Cancelar transferência"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:399
+msgctxt "DialogoTransferencia"
+msgid "Receber"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:413
+msgctxt "DialogoTransferencia"
+msgid "Produto"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:414
+msgctxt "DialogoTransferencia"
+msgid "Lote / séries"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:415
+msgctxt "DialogoTransferencia"
+msgid "Enviada"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:416
+msgctxt "DialogoTransferencia"
+msgid "Recebida"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:417
+msgctxt "DialogoTransferencia"
+msgid "Valor"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:456
+msgctxt "DialogoTransferencia"
+msgid "Valor enviado"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:466
+msgctxt "DialogoRecebimento"
+msgid "Receber transferência #{}"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:467
+msgctxt "DialogoRecebimento"
+msgid "Receber com perda"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:467
+msgctxt "DialogoRecebimento"
+msgid "Receber tudo"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:477
+msgctxt "DialogoRecebimento"
+msgid ""
+"Confira o que chegou de {}. O que faltar sai do estoque como perda em "
+"trânsito, pelo custo do envio."
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:510
+msgctxt "DialogoRecebimento"
+msgid "Enviada: {} · lote {}"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:510
+msgctxt "DialogoRecebimento"
+msgid "Enviada: {}"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:519
+msgctxt "DialogoRecebimento"
+msgid "Recebida"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:529
+msgctxt "DialogoRecebimento"
+msgid "Séries recebidas"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:551
+msgctxt "DialogoRecebimento"
+msgid "Perda em trânsito"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:564
+msgctxt "DialogoRecebimento"
+msgid "Justificativa da perda"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:565
+msgctxt "DialogoRecebimento"
+msgid "Ex.: caixa avariada no transporte"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:575
+msgctxt "DialogoCancelamento"
+msgid "Cancelar transferência #{}"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:576
+msgctxt "DialogoCancelamento"
+msgid "Cancelar transferência"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:577
+msgctxt "DialogoCancelamento"
+msgid "Voltar"
+msgstr ""
+
+#: crates/app/ui/telas/transferencias.slint:587
+msgctxt "DialogoCancelamento"
+msgid ""
+"Os itens voltam ao estoque de {} pelo mesmo custo e {} deixa de esperá-los. "
+"Esta ação não pode ser desfeita."
+msgstr ""
+
 #. Rotulos usados pelo Rust ao montar opcoes e resumos.
 #: crates/app/ui/telas/usuarios.slint:34
 msgctxt "UsuariosUi"
@@ -2421,103 +2744,128 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:36
 msgctxt "Mensagens"
-msgid "Não foi possível salvar a configuração."
+msgid "Esta transferência já foi recebida ou cancelada. A lista foi atualizada."
 msgstr ""
 
 #: crates/app/ui/tema.slint:37
 msgctxt "Mensagens"
-msgid "Erro inesperado."
+msgid "Não foi possível salvar a configuração."
 msgstr ""
 
-#: crates/app/ui/tema.slint:42
+#: crates/app/ui/tema.slint:38
 msgctxt "Mensagens"
-msgid "Conexão com o servidor estabelecida."
+msgid "Erro inesperado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:43
 msgctxt "Mensagens"
-msgid "Configuração salva."
+msgid "Conexão com o servidor estabelecida."
 msgstr ""
 
 #: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
-msgid "Alterações salvas."
+msgid "Configuração salva."
 msgstr ""
 
 #: crates/app/ui/tema.slint:45
 msgctxt "Mensagens"
-msgid "Registro excluído."
+msgid "Alterações salvas."
 msgstr ""
 
 #: crates/app/ui/tema.slint:46
 msgctxt "Mensagens"
-msgid "Ajuste de estoque registrado."
+msgid "Registro excluído."
 msgstr ""
 
 #: crates/app/ui/tema.slint:47
 msgctxt "Mensagens"
-msgid "Nota registrada e estoque atualizado."
+msgid "Ajuste de estoque registrado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:48
 msgctxt "Mensagens"
-msgid "Nota estornada. As movimentações foram revertidas."
+msgid "Nota registrada e estoque atualizado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:49
+msgctxt "Mensagens"
+msgid "Nota estornada. As movimentações foram revertidas."
+msgstr ""
+
+#: crates/app/ui/tema.slint:50
+msgctxt "Mensagens"
+msgid "Transferência enviada. A mercadoria está em trânsito."
+msgstr ""
+
+#: crates/app/ui/tema.slint:51
+msgctxt "Mensagens"
+msgid "Transferência recebida e estoque atualizado."
+msgstr ""
+
+#: crates/app/ui/tema.slint:52
+msgctxt "Mensagens"
+msgid "Transferência cancelada. Os itens voltaram ao estoque."
+msgstr ""
+
+#: crates/app/ui/tema.slint:53
 msgctxt "Mensagens"
 msgid ""
 "Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
 "mudou de filial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:59
+#: crates/app/ui/tema.slint:64
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:60
+#: crates/app/ui/tema.slint:65
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr ""
 
-#: crates/app/ui/tema.slint:61
+#: crates/app/ui/tema.slint:66
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:62
+#: crates/app/ui/tema.slint:67
 msgctxt "Mensagens"
 msgid ""
 "Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
-#: crates/app/ui/tema.slint:63
+#: crates/app/ui/tema.slint:68
 msgctxt "Mensagens"
 msgid "Campo obrigatório."
 msgstr ""
 
-#: crates/app/ui/tema.slint:64
+#: crates/app/ui/tema.slint:69
 msgctxt "Mensagens"
 msgid "Data inválida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:65
+#: crates/app/ui/tema.slint:70
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:66
+#: crates/app/ui/tema.slint:71
 msgctxt "Mensagens"
 msgid "Esta unidade aceita só quantidades inteiras."
 msgstr ""
 
-#: crates/app/ui/tema.slint:67
+#: crates/app/ui/tema.slint:72
 msgctxt "Mensagens"
 msgid "Número de série repetido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:68
+#: crates/app/ui/tema.slint:73
+msgctxt "Mensagens"
+msgid "Mais do que foi enviado."
+msgstr ""
+
+#: crates/app/ui/tema.slint:74
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

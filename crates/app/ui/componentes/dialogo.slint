@@ -7,6 +7,7 @@ import { Botao, EstiloBotao } from "botao.slint";
 export component Modal inherits Rectangle {
     in property <string> titulo;
     in property <string> texto-confirmar: @tr("Confirmar");
+    in property <string> texto-cancelar: @tr("Cancelar");
     in property <bool> perigoso: false;
     in property <bool> ocupado: false;
     in property <length> largura: 420px;
@@ -62,7 +63,7 @@ export component Modal inherits Rectangle {
                     height: 30px;
                 }
                 if root.com-cancelar: Botao {
-                    texto: @tr("Cancelar");
+                    texto: root.texto-cancelar;
                     estilo: EstiloBotao.secundario;
                     habilitado: !root.ocupado;
                     clicado => { root.cancelar(); }

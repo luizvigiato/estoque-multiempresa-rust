@@ -33,6 +33,7 @@ export global Mensagens {
         if codigo == "INESPERADO" { return @tr("Ocorreu um erro inesperado."); }
         if codigo == "URL_INVALIDA" { return @tr("Endereço inválido. Use http:// ou https://."); }
         if codigo == "PERFIL_EM_USO" { return @tr("Este perfil está atribuído a usuários e não pode ser excluído. Remova as atribuições antes."); }
+        if codigo == "TRANSFERENCIA_NAO_PENDENTE" { return @tr("Esta transferência já foi recebida ou cancelada. A lista foi atualizada."); }
         if codigo == "FALHA_AO_SALVAR" { return @tr("Não foi possível salvar a configuração."); }
         @tr("Erro inesperado.")
     }
@@ -46,12 +47,16 @@ export global Mensagens {
         if chave == "AJUSTE_SALVO" { return @tr("Ajuste de estoque registrado."); }
         if chave == "NOTA_REGISTRADA" { return @tr("Nota registrada e estoque atualizado."); }
         if chave == "NOTA_ESTORNADA" { return @tr("Nota estornada. As movimentações foram revertidas."); }
+        if chave == "TRANSFERENCIA_ENVIADA" { return @tr("Transferência enviada. A mercadoria está em trânsito."); }
+        if chave == "TRANSFERENCIA_RECEBIDA" { return @tr("Transferência recebida e estoque atualizado."); }
+        if chave == "TRANSFERENCIA_CANCELADA" { return @tr("Transferência cancelada. Os itens voltaram ao estoque."); }
         if chave == "FILIAL_ATIVA_TROCADA" { return @tr("Alterações salvas. A filial ativa deixou de estar disponível; o seletor mudou de filial."); }
         erro(chave)
     }
 
     pure public function sucesso(chave: string) -> bool {
         chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA" || chave == "EXCLUIDO" || chave == "AJUSTE_SALVO" || chave == "NOTA_REGISTRADA" || chave == "NOTA_ESTORNADA"
+            || chave == "TRANSFERENCIA_ENVIADA" || chave == "TRANSFERENCIA_RECEBIDA" || chave == "TRANSFERENCIA_CANCELADA"
     }
 
     /// Mensagem curta sob um campo destacado.
@@ -65,6 +70,7 @@ export global Mensagens {
         if codigo == "PERIODO_INVALIDO" { return @tr("Antes da data inicial."); }
         if codigo == "QUANTIDADE_INTEIRA" { return @tr("Esta unidade aceita só quantidades inteiras."); }
         if codigo == "SERIE_REPETIDA" { return @tr("Número de série repetido."); }
+        if codigo == "RECEBIDA_MAIOR" { return @tr("Mais do que foi enviado."); }
         if codigo == "SERIE_OBRIGATORIA" { return @tr("Informe ou marque ao menos um número de série."); }
         erro(codigo)
     }

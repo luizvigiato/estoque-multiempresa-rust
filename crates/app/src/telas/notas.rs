@@ -143,7 +143,7 @@ pub(crate) fn carregar(s: &Shell, j: &AppWindow) {
     g.set_pode_entrada(com_filial && p.contains(&Permissao::EstoqueEntrada));
     g.set_pode_saida(com_filial && p.contains(&Permissao::EstoqueSaida));
     g.set_pode_estornar(com_filial && p.contains(&Permissao::EstoqueAjustar));
-    // shortcut: sair da tela (ou trocar de filial) descarta a nota em edicao; rascunho se pedirem.
+    // Recarregar fecha o editor; com itens, sair da tela ou trocar de filial ja pediu confirmacao.
     g.set_editando(false);
     if com_filial {
         filtrar(s, j);

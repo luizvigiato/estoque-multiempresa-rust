@@ -9,6 +9,7 @@ pub mod parceiros;
 pub mod perfis;
 pub mod produtos;
 pub mod shell;
+pub mod transferencias;
 pub mod usuarios;
 
 use crate::{AppWindow, Tela};

@@ -3,7 +3,7 @@ import { Tema, Mensagens } from "tema.slint";
 import { Icones } from "componentes/icones.slint";
 import { Aviso } from "componentes/aviso.slint";
 import { Botao, BotaoIcone, EstiloBotao } from "componentes/botao.slint";
-import { Marca, Cartao } from "componentes/cartao.slint";
+import { Marca } from "componentes/cartao.slint";
 import { Dialogo } from "componentes/dialogo.slint";
 import { TelaConfiguracao } from "telas/configuracao.slint";
 import { TelaLogin } from "telas/login.slint";
@@ -19,6 +19,7 @@ import { TelaParceiros, DialogoParceiro, ParceirosUi, LinhaParceiro } from "tela
 import { TelaEstoque, DialogoAjuste, DialogoLinhaDoTempo, EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie } from "telas/estoque.slint";
 import { TelaNotas, DialogoNota, DialogoEstorno, NotasUi, LinhaNota, DetalheNota, LinhaItemNota } from "telas/notas.slint";
 import { ItensUi, ItemNotaUi } from "telas/itens.slint";
+import { TelaTransferencias, DialogoTransferencia, DialogoRecebimento, DialogoCancelamento, TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi } from "telas/transferencias.slint";
 import { ErroCampo } from "componentes/campo_texto.slint";
 
 export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
@@ -27,6 +28,7 @@ export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
 export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro }
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
 export { NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota, ItensUi }
+export { TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi }
 
 export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, usuarios, perfis, auditoria, sobre }
 
@@ -151,6 +153,9 @@ export component AppWindow inherits Window {
     callback selecionar-filial(int);
     callback navegar(Tela);
     callback alternar-tema();
+    // Rascunho (itens de nota ou transferencia) ao sair da tela, trocar de filial ou cancelar.
+    in-out property <bool> confirmar-descarte;
+    callback descartar-rascunho();
 
     property <bool> autenticacao: tela-atual == Tela.configuracao || tela-atual == Tela.login;
     property <bool> confirmar-saida;
@@ -435,16 +440,13 @@ export component AppWindow inherits Window {
                     ocupado: root.ocupado;
                 }
 
-                // Tela da Task 11 substitui este marcador.
-                if tela-atual == Tela.transferencias: Cartao {
+                if tela-atual == Tela.transferencias: TelaTransferencias {
                     vertical-stretch: 1;
-                    Text {
-                        text: @tr("Em construção");
-                        color: Tema.texto-suave;
-                    }
+                    carregando: root.carregando;
+                    ocupado: root.ocupado;
                 }
 
-                if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque && tela-atual != Tela.notas: Rectangle { }
+                if tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque && tela-atual != Tela.notas && tela-atual != Tela.transferencias: Rectangle { }
             }
         }
     }
@@ -499,6 +501,27 @@ export component AppWindow inherits Window {
         aviso <=> root.aviso;
     }
 
+    if TransferenciasUi.detalhe-aberto && !autenticacao: DialogoTransferencia {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if TransferenciasUi.recebimento-aberto && !autenticacao: DialogoRecebimento {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if TransferenciasUi.cancelamento-aberto && !autenticacao: DialogoCancelamento {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
     if UsuariosUi.dialogo-aberto && !autenticacao: DialogoUsuario {
         width: 100%;
         height: 100%;
@@ -546,6 +569,18 @@ export component AppWindow inherits Window {
             PerfisUi.confirmar-exclusao = false;
             root.aviso = "";
         }
+    }
+
+    if confirmar-descarte && !autenticacao: Dialogo {
+        width: 100%;
+        height: 100%;
+        perigoso: true;
+        titulo: @tr("Descartar itens?");
+        mensagem: @tr("Os itens adicionados ainda não foram registrados e serão perdidos.");
+        texto-confirmar: @tr("Descartar");
+        texto-cancelar: @tr("Continuar editando");
+        confirmar => { root.descartar-rascunho(); }
+        cancelar => { root.confirmar-descarte = false; }
     }
 
     if confirmar-saida: Dialogo {

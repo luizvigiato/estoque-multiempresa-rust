@@ -1,0 +1,592 @@
+import { CheckBox, ScrollView } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, Selo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+import { BarraFiltros, CampoCombo } from "produtos.slint";
+import { Aba, CelulaDupla, ErroBloco, ItemSerie, Rotulo, SemFilial, Total } from "estoque.slint";
+import { ItensUi, Secao, SecaoItens } from "itens.slint";
+
+// Transferencia da lista. `situacao`: 0 em transito, 1 recebida, 2 cancelada.
+export struct LinhaTransferencia {
+    id: string,
+    codigo: string, // id curto
+    data: string,
+    filial: string, // a outra ponta: destino nas enviadas, origem nas recebidas
+    itens: string, // resumo dos produtos
+    situacao: int,
+    valor: string,
+}
+
+export struct DetalheTransferencia {
+    codigo: string,
+    origem: string,
+    destino: string,
+    enviada-em: string,
+    recebida-em: string, // vazio = ainda nao recebida
+    situacao: int,
+    valor: string,
+}
+
+export struct LinhaItemTransferencia {
+    produto: string,
+    lote: string, // lote ou series; vazio = sem rastreio
+    enviada: string,
+    recebida: string, // "—" enquanto nao recebida
+    valor: string,
+    perda: bool, // recebida menor que a enviada
+}
+
+// Item do recebimento: quantidade digitada ou, com serie, as series que chegaram.
+export struct ItemRecebimentoUi {
+    produto: string,
+    lote: string,
+    enviada: string,
+    recebida: string,
+    serie: bool,
+    series: [ItemSerie],
+}
+
+// Dados da tela Transferencias, do editor e dos dialogos (`telas::transferencias`).
+export global TransferenciasUi {
+    in property <bool> sem-filial;
+    in property <bool> pode-transferir; // `estoque.transferir` na filial ativa
+    in-out property <int> aba: 0; // 0 enviadas, 1 recebidas
+    in-out property <int> situacao: 0; // 0 todas, 1 em transito, 2 recebidas, 3 canceladas
+    out property <[string]> opcoes-situacao: [@tr("Todas"), @tr("Em trânsito"), @tr("Recebidas"), @tr("Canceladas")];
+    in property <[LinhaTransferencia]> linhas;
+    in-out property <int> selecionada: -1;
+    callback filtrar();
+    callback abrir-detalhe();
+
+    // Editor (ocupa a tela no lugar da lista); os itens ficam em `ItensUi`.
+    in-out property <bool> editando;
+    in property <[string]> opcoes-destino;
+    in-out property <int> destino: -1;
+    callback nova();
+    callback enviar();
+
+    in-out property <bool> detalhe-aberto;
+    in property <DetalheTransferencia> detalhe;
+    in property <[LinhaItemTransferencia]> detalhe-itens;
+    in property <bool> pode-receber; // pendente, destino = filial ativa e permissao
+    in property <bool> pode-cancelar; // pendente, origem = filial ativa e permissao
+
+    in-out property <bool> recebimento-aberto;
+    in property <[ItemRecebimentoUi]> recebimento-itens;
+    in-out property <string> justificativa;
+    in property <bool> com-falta; // algum item chegou a menos: justificativa obrigatoria
+    in property <string> perda; // valor do que faltou, pelo custo do envio
+    callback abrir-recebimento();
+    callback recebimento-editado();
+    callback receber();
+
+    in-out property <bool> cancelamento-aberto;
+    callback cancelar();
+}
+
+component SeloSituacao inherits Selo {
+    in property <int> situacao;
+    texto: situacao == 0 ? @tr("Em trânsito") : situacao == 1 ? @tr("Recebida") : @tr("Cancelada");
+    fundo: situacao == 0 ? Tema.primaria-suave : situacao == 1 ? Tema.sucesso-suave : Tema.perigo-suave;
+    // Contorno: visivel tambem sobre a linha selecionada.
+    borda: situacao == 0 ? Tema.primaria.transparentize(50%) : situacao == 1 ? Tema.sucesso.transparentize(50%) : Tema.perigo.transparentize(50%);
+    cor: situacao == 0 ? Tema.primaria : situacao == 1 ? Tema.sucesso : Tema.perigo;
+}
+
+component Lista inherits VerticalLayout {
+    in property <bool> carregando;
+
+    property <bool> enviadas: TransferenciasUi.aba == 0;
+
+    spacing: 16px;
+
+    VerticalLayout {
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Aba {
+                texto: @tr("Enviadas");
+                ativa: root.enviadas;
+                clicada => {
+                    TransferenciasUi.aba = 0;
+                    TransferenciasUi.filtrar();
+                }
+            }
+            Aba {
+                texto: @tr("Recebidas");
+                ativa: !root.enviadas;
+                clicada => {
+                    TransferenciasUi.aba = 1;
+                    TransferenciasUi.filtrar();
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Tema.borda;
+        }
+    }
+
+    BarraFiltros {
+        CampoCombo {
+            min-width: 140px;
+            preferred-width: 180px;
+            rotulo: @tr("Situação");
+            opcoes: TransferenciasUi.opcoes-situacao;
+            indice <=> TransferenciasUi.situacao;
+            selecionado => { TransferenciasUi.filtrar(); }
+        }
+        Rectangle { }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Transferência"), largura: 100px },
+            { titulo: @tr("Enviada em"), largura: 116px },
+            { titulo: root.enviadas ? @tr("Destino e produtos") : @tr("Origem e produtos"), peso: 1 },
+            { titulo: @tr("Situação"), largura: 96px },
+            { titulo: @tr("Valor"), largura: 100px, direita: true },
+        ];
+        vazia: TransferenciasUi.linhas.length == 0;
+        carregando: root.carregando;
+        texto-vazio: root.enviadas ? @tr("Nenhuma transferência enviada") : @tr("Nenhuma transferência recebida");
+
+        for l[i] in TransferenciasUi.linhas: LinhaTabela {
+            selecionada: i == TransferenciasUi.selecionada;
+            rotulo: @tr("Transferência {}", l.codigo);
+            clicada => { TransferenciasUi.selecionada = i; }
+            ativada => {
+                TransferenciasUi.selecionada = i;
+                TransferenciasUi.abrir-detalhe();
+            }
+            Celula {
+                largura: 100px;
+                text: "#" + l.codigo;
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 116px;
+                text: l.data;
+            }
+            CelulaDupla {
+                titulo: l.filial;
+                detalhe: l.itens;
+            }
+            HorizontalLayout {
+                width: 96px;
+                alignment: start;
+                SeloSituacao {
+                    situacao: l.situacao;
+                }
+            }
+            Celula {
+                largura: 100px;
+                text: l.valor;
+                horizontal-alignment: right;
+                color: l.situacao == 2 ? Tema.texto-suave : Tema.texto;
+            }
+        }
+    }
+
+    Text {
+        text: @tr("{n} transferência" | "{n} transferências" % TransferenciasUi.linhas.length);
+        color: Tema.texto-suave;
+        font-size: 13px;
+    }
+}
+
+// Transferencia nova: destino e itens (sem valor: saem pelo custo medio da origem).
+component Editor inherits VerticalLayout {
+    in property <bool> ocupado;
+    in property <bool> carregando;
+
+    property <bool> livre: !root.ocupado;
+
+    spacing: 16px;
+
+    ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            alignment: start;
+            spacing: 16px;
+            // Espaco para a barra de rolagem nao cobrir a borda dos blocos.
+            padding-right: 14px;
+
+            Secao {
+                titulo: @tr("Destino");
+                HorizontalLayout {
+                    spacing: 16px;
+                    CampoCombo {
+                        min-width: 200px;
+                        preferred-width: 320px;
+                        rotulo: @tr("Filial de destino");
+                        campo: "destino_id";
+                        opcoes: TransferenciasUi.opcoes-destino;
+                        indice <=> TransferenciasUi.destino;
+                        habilitado: root.livre;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        min-width: 160px;
+                        text: @tr("A mercadoria sai do estoque desta filial pelo custo médio atual e fica em trânsito até o destino conferir o recebimento.");
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            SecaoItens {
+                livre: root.livre;
+                carregando: root.carregando;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("{n} item" | "{n} itens" % ItensUi.itens.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Botao {
+            texto: @tr("Cancelar");
+            estilo: EstiloBotao.secundario;
+            habilitado: root.livre;
+            clicado => { ItensUi.cancelar(); }
+        }
+        Botao {
+            texto: @tr("Enviar transferência");
+            habilitado: root.livre;
+            clicado => { TransferenciasUi.enviar(); }
+        }
+    }
+}
+
+export component TelaTransferencias inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+
+    property <bool> com-selecao: TransferenciasUi.selecionada >= 0 && TransferenciasUi.selecionada < TransferenciasUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: TransferenciasUi.editando ? @tr("Nova transferência") : @tr("Transferências");
+        subtitulo: TransferenciasUi.editando ? @tr("Mercadoria enviada da filial ativa para outra filial") : @tr("Mercadoria enviada e recebida pela filial ativa");
+
+        if !TransferenciasUi.sem-filial && !TransferenciasUi.editando: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Ver transferência");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: root.com-selecao;
+                    clicado => { TransferenciasUi.abrir-detalhe(); }
+                }
+                if TransferenciasUi.pode-transferir: Botao {
+                    texto: @tr("Nova transferência");
+                    clicado => { TransferenciasUi.nova(); }
+                }
+            }
+        }
+    }
+
+    if TransferenciasUi.sem-filial: SemFilial {
+        vertical-stretch: 1;
+        texto: @tr("Transferências saem de uma filial e chegam em outra. Escolha uma no seletor do topo.");
+    }
+
+    if !TransferenciasUi.sem-filial && !TransferenciasUi.editando: Lista {
+        vertical-stretch: 1;
+        carregando: root.carregando;
+    }
+
+    if !TransferenciasUi.sem-filial && TransferenciasUi.editando: Editor {
+        vertical-stretch: 1;
+        ocupado: root.ocupado;
+        carregando: root.carregando;
+    }
+}
+
+// Rotulo pequeno + valor, no detalhe.
+component Metadado inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+
+    spacing: 2px;
+    alignment: start;
+    Text {
+        text: root.rotulo;
+        color: Tema.texto-suave;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    Text {
+        text: root.valor;
+        color: Tema.texto;
+        font-size: 13px;
+        overflow: elide;
+    }
+}
+
+// Transferencia com itens; "Receber" no destino e "Cancelar" na origem enquanto em transito.
+export component DialogoTransferencia inherits Modal {
+    property <DetalheTransferencia> d: TransferenciasUi.detalhe;
+
+    titulo: @tr("Transferência #{}", d.codigo);
+    texto-confirmar: @tr("Fechar");
+    com-cancelar: false;
+    largura: 880px;
+    confirmar => { TransferenciasUi.detalhe-aberto = false; }
+    cancelar => { TransferenciasUi.detalhe-aberto = false; }
+
+    HorizontalLayout {
+        spacing: 24px;
+        Metadado {
+            horizontal-stretch: 1;
+            min-width: 100px;
+            rotulo: @tr("Origem");
+            valor: d.origem;
+        }
+        Metadado {
+            horizontal-stretch: 1;
+            min-width: 100px;
+            rotulo: @tr("Destino");
+            valor: d.destino;
+        }
+        Metadado {
+            rotulo: @tr("Enviada em");
+            valor: d.enviada-em;
+        }
+        if d.recebida-em != "": Metadado {
+            rotulo: @tr("Recebida em");
+            valor: d.recebida-em;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                SeloSituacao {
+                    situacao: d.situacao;
+                }
+            }
+            if TransferenciasUi.pode-cancelar: VerticalLayout {
+                alignment: center;
+                Botao {
+                    texto: @tr("Cancelar transferência");
+                    estilo: EstiloBotao.perigo;
+                    habilitado: !root.ocupado;
+                    clicado => {
+                        root.aviso = "";
+                        TransferenciasUi.cancelamento-aberto = true;
+                    }
+                }
+            }
+            if TransferenciasUi.pode-receber: VerticalLayout {
+                alignment: center;
+                Botao {
+                    texto: @tr("Receber");
+                    habilitado: !root.ocupado;
+                    clicado => {
+                        root.aviso = "";
+                        TransferenciasUi.abrir-recebimento();
+                    }
+                }
+            }
+        }
+    }
+
+    Tabela {
+        height: 240px;
+        colunas: [
+            { titulo: @tr("Produto"), peso: 3 },
+            { titulo: @tr("Lote / séries"), peso: 2 },
+            { titulo: @tr("Enviada"), largura: 76px, direita: true },
+            { titulo: @tr("Recebida"), largura: 76px, direita: true },
+            { titulo: @tr("Valor"), largura: 96px, direita: true },
+        ];
+        vazia: TransferenciasUi.detalhe-itens.length == 0;
+
+        for i in TransferenciasUi.detalhe-itens: LinhaTabela {
+            rotulo: i.produto;
+            Celula {
+                peso: 3;
+                text: i.produto;
+            }
+            Celula {
+                peso: 2;
+                text: i.lote != "" ? i.lote : "—";
+                color: Tema.texto-suave;
+            }
+            Celula {
+                largura: 76px;
+                text: i.enviada;
+                horizontal-alignment: right;
+                font-weight: 600;
+            }
+            Celula {
+                largura: 76px;
+                text: i.recebida;
+                horizontal-alignment: right;
+                font-weight: i.perda ? 700 : 400;
+                color: i.perda ? Tema.perigo : Tema.texto-suave;
+            }
+            Celula {
+                largura: 96px;
+                text: i.valor;
+                horizontal-alignment: right;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        alignment: end;
+        Total {
+            rotulo: @tr("Valor enviado");
+            valor: d.valor;
+        }
+    }
+}
+
+// Conferencia do recebimento: por item, o que chegou; o que faltar sai como perda em transito.
+export component DialogoRecebimento inherits Modal {
+    property <bool> livre: !root.ocupado;
+
+    titulo: @tr("Receber transferência #{}", TransferenciasUi.detalhe.codigo);
+    texto-confirmar: TransferenciasUi.com-falta ? @tr("Receber com perda") : @tr("Receber tudo");
+    largura: 720px;
+    confirmar => { TransferenciasUi.receber(); }
+    cancelar => {
+        TransferenciasUi.recebimento-aberto = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("Confira o que chegou de {}. O que faltar sai do estoque como perda em trânsito, pelo custo do envio.", TransferenciasUi.detalhe.origem);
+        color: Tema.texto-suave;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+
+    Rectangle {
+        height: min(i-itens.preferred-height, 300px);
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        clip: true;
+        ScrollView {
+            i-itens := VerticalLayout {
+                padding: 12px;
+                padding-right: 20px;
+                spacing: 12px;
+                for it[i] in TransferenciasUi.recebimento-itens: HorizontalLayout {
+                    property <string> prefixo: "itens[" + i + "].";
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 120px;
+                        alignment: start;
+                        spacing: 4px;
+                        Text {
+                            text: it.produto;
+                            color: Tema.texto;
+                            font-size: 14px;
+                            font-weight: 700;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: it.lote != "" ? @tr("Enviada: {} · lote {}", it.enviada, it.lote) : @tr("Enviada: {}", it.enviada);
+                            color: Tema.texto-suave;
+                            font-size: 12px;
+                            overflow: elide;
+                        }
+                        if it.serie && ErroCampo.campo == prefixo + "series_recebidas": ErroBloco { }
+                    }
+                    if !it.serie: CampoTexto {
+                        width: 120px;
+                        rotulo: @tr("Recebida");
+                        campo: prefixo + "quantidade_recebida";
+                        texto <=> it.recebida;
+                        habilitado: root.livre;
+                        editado => { TransferenciasUi.recebimento-editado(); }
+                    }
+                    if it.serie: VerticalLayout {
+                        width: 200px;
+                        spacing: 4px;
+                        Rotulo {
+                            text: @tr("Séries recebidas");
+                            com-erro: ErroCampo.campo == prefixo + "series_recebidas";
+                        }
+                        for s[k] in it.series: CheckBox {
+                            text: s.numero;
+                            checked: s.marcada;
+                            enabled: root.livre;
+                            toggled => {
+                                it.series[k] = { numero: s.numero, marcada: self.checked };
+                                TransferenciasUi.recebimento-editado();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if TransferenciasUi.com-falta: HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        Text {
+            text: @tr("Perda em trânsito");
+            color: Tema.perigo;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        Text {
+            text: TransferenciasUi.perda;
+            color: Tema.perigo;
+            font-size: 13px;
+            font-weight: 700;
+        }
+    }
+    if TransferenciasUi.com-falta: CampoTexto {
+        rotulo: @tr("Justificativa da perda");
+        dica: @tr("Ex.: caixa avariada no transporte");
+        campo: "justificativa_perda";
+        texto <=> TransferenciasUi.justificativa;
+        habilitado: root.livre;
+        confirmado => { TransferenciasUi.receber(); }
+    }
+}
+
+// Cancelamento na origem: a mercadoria volta ao estoque; o botao vermelho confirma.
+export component DialogoCancelamento inherits Modal {
+    titulo: @tr("Cancelar transferência #{}", TransferenciasUi.detalhe.codigo);
+    texto-confirmar: @tr("Cancelar transferência");
+    texto-cancelar: @tr("Voltar");
+    perigoso: true;
+    largura: 480px;
+    confirmar => { TransferenciasUi.cancelar(); }
+    cancelar => {
+        TransferenciasUi.cancelamento-aberto = false;
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("Os itens voltam ao estoque de {} pelo mesmo custo e {} deixa de esperá-los. Esta ação não pode ser desfeita.", TransferenciasUi.detalhe.origem, TransferenciasUi.detalhe.destino);
+        color: Tema.texto-suave;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+}

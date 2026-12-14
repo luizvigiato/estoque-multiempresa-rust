@@ -1,5 +1,7 @@
 #![allow(dead_code)] // cada binario de teste usa um subconjunto
 
+pub mod transferencias;
+
 use app::AppWindow;
 use slint::ComponentHandle;
 use sqlx::PgPool;
