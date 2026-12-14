@@ -9,14 +9,18 @@ pub mod estoque;
 pub mod openapi;
 pub mod rotas;
 
+use std::time::Duration;
+
 use axum::{
     Router,
+    extract::DefaultBodyLimit,
+    http::StatusCode,
     routing::{get, post, put},
 };
 use dominio::erros::CodigoErro;
 use erro::ErroApi;
 use estado::Estado;
-use tower_http::trace::TraceLayer;
+use tower_http::{timeout::TimeoutLayer, trace::TraceLayer};
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
@@ -108,6 +112,13 @@ pub fn app(estado: Estado) -> Router {
         .merge(SwaggerUi::new("/docs").url("/openapi.json", openapi::ApiDoc::openapi()))
         .fallback(|| async { ErroApi::novo(CodigoErro::NaoEncontrado) })
         .method_not_allowed_fallback(|| async { ErroApi::novo(CodigoErro::MetodoNaoPermitido) })
+        // Explicito (igual ao padrao do axum): uma nota com 500 itens e series cabe com folga.
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
+        // Cliente lento ou consulta presa nao seguram conexao e transacao para sempre.
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(30),
+        ))
         .layer(erro::camada_panico())
         .layer(TraceLayer::new_for_http())
         .with_state(estado)

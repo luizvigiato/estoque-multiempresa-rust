@@ -20,7 +20,7 @@ async fn cenario(pool: &PgPool) -> (axum::Router, Uuid, Uuid, String) {
         None,
     )
     .await;
-    let a = app(Estado { pool: pool.clone() });
+    let a = app(Estado::novo(pool.clone()));
     let t = login(&a, "admin@a.com", SENHA).await;
     (a, empresa, admin, t)
 }

@@ -41,7 +41,7 @@ async fn ambiente(pool: &PgPool) -> Amb {
         None,
     )
     .await;
-    let app = app(Estado { pool: pool.clone() });
+    let app = app(Estado::novo(pool.clone()));
     let token = login(&app, "a@x.com", SENHA).await;
     let fornecedor = sqlx::query_scalar(
         "INSERT INTO parceiro (empresa_id, documento, tipo_documento, nome, fornecedor, cliente) \

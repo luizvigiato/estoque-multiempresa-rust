@@ -18,7 +18,7 @@ const SENHA: &str = "senha-forte-123";
 async fn preparar(pool: PgPool) -> Router {
     let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, EMAIL, SENHA, &[], None).await;
-    app(Estado { pool })
+    app(Estado::novo(pool))
 }
 
 async fn tentar(a: &Router, email: &str, senha: &str) -> (StatusCode, Value) {
@@ -129,7 +129,7 @@ async fn json_invalido_422(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn rota_inexistente_404_json(pool: PgPool) {
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let (s, v) = chamar(&a, Method::GET, "/nao-existe", None, None, None).await;
     assert_eq!(s, StatusCode::NOT_FOUND);
     assert_eq!(v["codigo"], "NAO_ENCONTRADO");
@@ -214,7 +214,7 @@ async fn bearer_minusculo_ok(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn metodo_errado_405_json(pool: PgPool) {
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let (s, v) = chamar(&a, Method::GET, "/auth/login", None, None, None).await;
     assert_eq!(s, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(v["codigo"], "METODO_NAO_PERMITIDO");
@@ -238,4 +238,26 @@ async fn panico_vira_500_json() {
     let (s, v) = chamar(&r, Method::GET, "/p", None, None, None).await;
     assert_eq!(s, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(v["codigo"], "INTERNO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn sem_vaga_para_argon2_503(pool: PgPool) {
+    let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(&pool, empresa, EMAIL, SENHA, &[], None).await;
+    let estado = Estado {
+        argon2: std::sync::Arc::new(tokio::sync::Semaphore::new(0)),
+        ..Estado::novo(pool.clone())
+    };
+    let a = app(estado);
+    for email in [EMAIL, "ninguem@exemplo.com"] {
+        let (s, v) = tentar(&a, email, SENHA).await;
+        assert_eq!(s, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(v["codigo"], "SERVIDOR_OCUPADO");
+    }
+    // Recusa por carga nao e falha de senha: nao conta tentativa nem bloqueia.
+    let falhas: i32 = sqlx::query_scalar("SELECT tentativas_falhas FROM usuario")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(falhas, 0);
 }

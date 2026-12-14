@@ -1141,6 +1141,11 @@ msgstr "Select a branch for this operation."
 
 #: crates/app/ui/tema.slint:32
 msgctxt "Mensagens"
+msgid "Servidor ocupado. Tente novamente em instantes."
+msgstr "Server busy. Please try again in a moment."
+
+#: crates/app/ui/tema.slint:32
+msgctxt "Mensagens"
 msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
 msgstr "Could not connect to the server. Check the address and network."
 

@@ -128,7 +128,7 @@ async fn ambiente(pool: &PgPool, permissoes: &[&str]) -> (axum::Router, Contexto
         None,
     )
     .await;
-    let a = app(Estado { pool: pool.clone() });
+    let a = app(Estado::novo(pool.clone()));
     let token = login(&a, "a@x.com", "senha-forte-1").await;
     let ctx = Contexto {
         empresa_id,

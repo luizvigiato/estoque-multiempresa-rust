@@ -31,7 +31,7 @@ struct Amb {
 async fn ambiente(pool: &PgPool) -> Amb {
     let (empresa, filial) = criar_empresa_teste(pool, "11222333000181").await;
     criar_usuario_teste(pool, empresa, "a@x.com", SENHA, TUDO, None).await;
-    let app = app(Estado { pool: pool.clone() });
+    let app = app(Estado::novo(pool.clone()));
     let token = login(&app, "a@x.com", SENHA).await;
     Amb {
         app,

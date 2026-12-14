@@ -16,6 +16,8 @@ pub enum CodigoErro {
     Interno,
     EstoqueSaldoInsuficiente,
     FilialObrigatoria,
+    /// Sem vaga para verificar senha agora; o cliente pode repetir.
+    ServidorOcupado,
 }
 
 #[cfg(test)]

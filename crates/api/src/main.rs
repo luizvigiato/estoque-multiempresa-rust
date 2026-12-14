@@ -1,6 +1,6 @@
 use api::{app, config::Config, estado::Estado};
 use sqlx::postgres::PgPoolOptions;
-use std::net::SocketAddr;
+use std::{net::SocketAddr, time::Duration};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -11,10 +11,14 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
     let cfg = Config::do_ambiente()?;
-    let pool = PgPoolOptions::new().connect(&cfg.database_url).await?;
+    // Pool esgotado responde erro em 5 s em vez de enfileirar pedidos indefinidamente.
+    let pool = PgPoolOptions::new()
+        .acquire_timeout(Duration::from_secs(5))
+        .connect(&cfg.database_url)
+        .await?;
     let listener = tokio::net::TcpListener::bind(&cfg.endereco).await?;
     tracing::info!(endereco = %cfg.endereco, "api no ar");
-    let servico = app(Estado { pool }).into_make_service_with_connect_info::<SocketAddr>();
+    let servico = app(Estado::novo(pool)).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, servico).await?;
     Ok(())
 }

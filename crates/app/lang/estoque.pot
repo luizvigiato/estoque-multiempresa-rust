@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 18:37+0000\n"
+"POT-Creation-Date: 2026-12-14 18:39+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2775,150 +2775,155 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:32
 msgctxt "Mensagens"
-msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
+msgid "Servidor ocupado. Tente novamente em instantes."
 msgstr ""
 
 #: crates/app/ui/tema.slint:33
 msgctxt "Mensagens"
-msgid "Ocorreu um erro inesperado."
+msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
 msgstr ""
 
 #: crates/app/ui/tema.slint:34
 msgctxt "Mensagens"
-msgid "Endereço inválido. Use https:// (http:// só para este computador)."
+msgid "Ocorreu um erro inesperado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:35
+msgctxt "Mensagens"
+msgid "Endereço inválido. Use https:// (http:// só para este computador)."
+msgstr ""
+
+#: crates/app/ui/tema.slint:36
 msgctxt "Mensagens"
 msgid ""
 "Este perfil está atribuído a usuários e não pode ser excluído. Remova "
 "as atribuições antes."
 msgstr ""
 
-#: crates/app/ui/tema.slint:36
+#: crates/app/ui/tema.slint:37
 msgctxt "Mensagens"
 msgid "Esta transferência já foi recebida ou cancelada. A lista foi atualizada."
 msgstr ""
 
-#: crates/app/ui/tema.slint:37
+#: crates/app/ui/tema.slint:38
 msgctxt "Mensagens"
 msgid "Não foi possível salvar a configuração."
 msgstr ""
 
-#: crates/app/ui/tema.slint:38
+#: crates/app/ui/tema.slint:39
 msgctxt "Mensagens"
 msgid "Erro inesperado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:43
+#: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
 msgid "Conexão com o servidor estabelecida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:44
+#: crates/app/ui/tema.slint:45
 msgctxt "Mensagens"
 msgid "Configuração salva."
 msgstr ""
 
-#: crates/app/ui/tema.slint:45
+#: crates/app/ui/tema.slint:46
 msgctxt "Mensagens"
 msgid "Alterações salvas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:46
+#: crates/app/ui/tema.slint:47
 msgctxt "Mensagens"
 msgid "Registro excluído."
 msgstr ""
 
-#: crates/app/ui/tema.slint:47
+#: crates/app/ui/tema.slint:48
 msgctxt "Mensagens"
 msgid "Ajuste de estoque registrado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:48
+#: crates/app/ui/tema.slint:49
 msgctxt "Mensagens"
 msgid "Nota registrada e estoque atualizado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:49
+#: crates/app/ui/tema.slint:50
 msgctxt "Mensagens"
 msgid "Nota estornada. As movimentações foram revertidas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:50
+#: crates/app/ui/tema.slint:51
 msgctxt "Mensagens"
 msgid "Transferência enviada. A mercadoria está em trânsito."
 msgstr ""
 
-#: crates/app/ui/tema.slint:51
+#: crates/app/ui/tema.slint:52
 msgctxt "Mensagens"
 msgid "Transferência recebida e estoque atualizado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:52
+#: crates/app/ui/tema.slint:53
 msgctxt "Mensagens"
 msgid "Transferência cancelada. Os itens voltaram ao estoque."
 msgstr ""
 
-#: crates/app/ui/tema.slint:53
+#: crates/app/ui/tema.slint:54
 msgctxt "Mensagens"
 msgid ""
 "Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
 "mudou de filial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:64
+#: crates/app/ui/tema.slint:65
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:65
+#: crates/app/ui/tema.slint:66
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr ""
 
-#: crates/app/ui/tema.slint:66
+#: crates/app/ui/tema.slint:67
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:67
+#: crates/app/ui/tema.slint:68
 msgctxt "Mensagens"
 msgid ""
 "Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
-#: crates/app/ui/tema.slint:68
+#: crates/app/ui/tema.slint:69
 msgctxt "Mensagens"
 msgid "Campo obrigatório."
 msgstr ""
 
-#: crates/app/ui/tema.slint:69
+#: crates/app/ui/tema.slint:70
 msgctxt "Mensagens"
 msgid "Data inválida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:70
+#: crates/app/ui/tema.slint:71
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:71
+#: crates/app/ui/tema.slint:72
 msgctxt "Mensagens"
 msgid "Esta unidade aceita só quantidades inteiras."
 msgstr ""
 
-#: crates/app/ui/tema.slint:72
+#: crates/app/ui/tema.slint:73
 msgctxt "Mensagens"
 msgid "Número de série repetido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:73
+#: crates/app/ui/tema.slint:74
 msgctxt "Mensagens"
 msgid "Mais do que foi enviado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:74
+#: crates/app/ui/tema.slint:75
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

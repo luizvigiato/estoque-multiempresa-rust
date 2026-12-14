@@ -1,5 +1,8 @@
 //! Rotas `/auth/login` e `/auth/logout`.
-use std::{net::SocketAddr, sync::LazyLock};
+use std::{
+    net::SocketAddr,
+    sync::{Arc, LazyLock},
+};
 
 use axum::{
     Extension,
@@ -30,11 +33,19 @@ pub(crate) static HASH_FICTICIO: LazyLock<String> =
 
 type Ip = Option<Extension<ConnectInfo<SocketAddr>>>;
 
-/// Argon2 e CPU pesado: fora das threads do runtime.
-async fn conferir(senha: String, hash: String) -> Result<bool, ErroApi> {
-    tokio::task::spawn_blocking(move || senha::conferir(&senha, &hash))
-        .await
-        .map_err(|_| ErroApi::novo(CodigoErro::Interno))
+/// Argon2 e CPU pesado: fora das threads do runtime e limitado por `Estado::argon2`.
+/// Sem vaga recusa na hora (503): uma fila de Argon2 so prolongaria a sobrecarga.
+async fn conferir(estado: &Estado, senha: String, hash: String) -> Result<bool, ErroApi> {
+    let vaga = Arc::clone(&estado.argon2)
+        .try_acquire_owned()
+        .map_err(|_| ErroApi::novo(CodigoErro::ServidorOcupado))?;
+    // A vaga vai junto: so volta quando o calculo termina, mesmo se o cliente desistir.
+    tokio::task::spawn_blocking(move || {
+        let _vaga = vaga;
+        senha::conferir(&senha, &hash)
+    })
+    .await
+    .map_err(|_| ErroApi::novo(CodigoErro::Interno))
 }
 
 fn evento<'a>(
@@ -76,6 +87,7 @@ async fn contar_falha(conn: &mut sqlx::PgConnection, usuario_id: Uuid) -> Result
     (status = 200, body = RespostaLogin),
     (status = 401, description = "CREDENCIAIS_INVALIDAS"),
     (status = 423, description = "USUARIO_BLOQUEADO"),
+    (status = 503, description = "SERVIDOR_OCUPADO"),
 ))]
 pub async fn login(
     State(estado): State<Estado>,
@@ -95,14 +107,14 @@ pub async fn login(
     tx.commit().await?;
 
     let Some((usuario_id, empresa_id, hash, ativo, bloqueado)) = achado else {
-        conferir(pedido.senha, HASH_FICTICIO.clone()).await?;
+        conferir(&estado, pedido.senha, HASH_FICTICIO.clone()).await?;
         tracing::warn!("login com e-mail desconhecido");
         return Err(credenciais_invalidas());
     };
 
     // Argon2 sem transacao nem conexao: nao prende o pool nem a linha do usuario.
     // Confere mesmo se inativo: o tempo de resposta nao revela o estado da conta.
-    let senha_ok = !bloqueado && conferir(pedido.senha, hash.clone()).await?;
+    let senha_ok = !bloqueado && conferir(&estado, pedido.senha, hash.clone()).await?;
 
     let ctx = Contexto {
         empresa_id,

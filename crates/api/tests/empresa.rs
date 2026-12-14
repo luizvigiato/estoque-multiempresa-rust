@@ -22,7 +22,7 @@ async fn auditoria(pool: &PgPool, entidade: &str) -> Vec<(String, Option<Value>,
 async fn cria_filial_mesma_raiz(pool: PgPool) {
     let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool: pool.clone() });
+    let a = app(Estado::novo(pool.clone()));
     let t = login(&a, "a@x.com", SENHA).await;
     let corpo = json!({"nome": "Filial 2", "cnpj": "11222333000262", "endereco": {"cidade": "SP"}});
     let (s, v) = chamar(
@@ -53,7 +53,7 @@ async fn cria_filial_mesma_raiz(pool: PgPool) {
 async fn rejeita_raiz_diferente(pool: PgPool) {
     let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let t = login(&a, "a@x.com", SENHA).await;
     for cnpj in ["45723174000110", "123"] {
         let corpo = json!({"nome": "F", "cnpj": cnpj, "endereco": {}});
@@ -67,7 +67,7 @@ async fn rejeita_raiz_diferente(pool: PgPool) {
 async fn sem_permissao_403(pool: PgPool) {
     let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "c@x.com", SENHA, &["produto.ver"], None).await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let t = login(&a, "c@x.com", SENHA).await;
     let corpo = json!({"nome": "F", "cnpj": "11222333000262", "endereco": {}});
     let (s, v) = chamar(&a, Method::POST, "/filiais", Some(&t), None, Some(corpo)).await;
@@ -82,7 +82,7 @@ async fn filial_de_outra_empresa_404(pool: PgPool) {
     let (ea, _) = criar_empresa_teste(&pool, "11222333000181").await;
     let (_, filial_b) = criar_empresa_teste(&pool, "45723174000110").await;
     criar_usuario_teste(&pool, ea, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let t = login(&a, "a@x.com", SENHA).await;
     let corpo = json!({"nome": "X", "endereco": {}, "ativa": false});
     let (s, v) = chamar(
@@ -101,7 +101,7 @@ async fn filial_de_outra_empresa_404(pool: PgPool) {
 async fn matriz_nao_desativa_e_filial_inativa_403(pool: PgPool) {
     let (empresa, matriz) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool: pool.clone() });
+    let a = app(Estado::novo(pool.clone()));
     let t = login(&a, "a@x.com", SENHA).await;
     let corpo = json!({"nome": "M", "endereco": {}, "ativa": false});
     let (s, v) = chamar(
@@ -144,7 +144,7 @@ async fn filial_inativa_403(pool: PgPool) {
     .fetch_one(&pool)
     .await
     .unwrap();
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let t = login(&a, "a@x.com", SENHA).await;
     let (s, v) = chamar(&a, Method::GET, "/empresa", Some(&t), Some(f2), None).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
@@ -157,7 +157,7 @@ async fn filial_inativa_403(pool: PgPool) {
 async fn put_empresa_audita_antes_depois(pool: PgPool) {
     let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool: pool.clone() });
+    let a = app(Estado::novo(pool.clone()));
     let t = login(&a, "a@x.com", SENHA).await;
     let (s, v) = chamar(&a, Method::GET, "/empresa", Some(&t), None, None).await;
     assert_eq!(s, StatusCode::OK);
@@ -197,7 +197,7 @@ async fn empresa_editar_so_na_filial_403(pool: PgPool) {
         Some(matriz),
     )
     .await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let t = login(&a, "a@x.com", SENHA).await;
     let (_, v) = chamar(&a, Method::GET, "/empresa", Some(&t), Some(matriz), None).await;
     let (s, v2) = chamar(&a, Method::PUT, "/empresa", Some(&t), Some(matriz), Some(v)).await;
@@ -209,7 +209,7 @@ async fn empresa_editar_so_na_filial_403(pool: PgPool) {
 async fn path_malformado_404_json(pool: PgPool) {
     let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let t = login(&a, "a@x.com", SENHA).await;
     let corpo = json!({"nome": "X", "endereco": {}, "ativa": true});
     let (s, v) = chamar(&a, Method::PUT, "/filiais/abc", Some(&t), None, Some(corpo)).await;
@@ -221,7 +221,7 @@ async fn path_malformado_404_json(pool: PgPool) {
 async fn nomes_vazios_e_json_nao_objeto_422(pool: PgPool) {
     let (empresa, matriz) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool: pool.clone() });
+    let a = app(Estado::novo(pool.clone()));
     let t = login(&a, "a@x.com", SENHA).await;
     let (_, emp) = chamar(&a, Method::GET, "/empresa", Some(&t), None, None).await;
     for (campo, valor) in [
@@ -273,7 +273,7 @@ async fn nomes_vazios_e_json_nao_objeto_422(pool: PgPool) {
 async fn byte_nulo_422(pool: PgPool) {
     let (empresa, _) = criar_empresa_teste(&pool, "11222333000181").await;
     criar_usuario_teste(&pool, empresa, "a@x.com", SENHA, &["empresa.editar"], None).await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let t = login(&a, "a@x.com", SENHA).await;
     let corpo = json!({"nome": "a\u{0}b", "cnpj": "11222333000262", "endereco": {}});
     let (s, v) = chamar(&a, Method::POST, "/filiais", Some(&t), None, Some(corpo)).await;

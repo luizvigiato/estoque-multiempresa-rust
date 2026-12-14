@@ -52,7 +52,7 @@ async fn eu_lista_atribuicoes(pool: PgPool) {
     )
     .await;
     adicionar_atribuicao(&pool, empresa, u, &["estoque.ajustar"], Some(matriz)).await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let token = login(&a, EMAIL, SENHA).await;
     let (s, v) = chamar(&a, Method::GET, "/auth/eu", Some(&token), None, None).await;
     assert_eq!(s, StatusCode::OK, "{v}");
@@ -74,7 +74,7 @@ async fn filial_sem_atribuicao_403(pool: PgPool) {
     let y = nova_filial(&pool, empresa, "Y", "45723174000110").await;
     let (_, outra) = criar_empresa_teste(&pool, "99999999000191").await;
     criar_usuario_teste(&pool, empresa, EMAIL, SENHA, &["produto.ver"], Some(x)).await;
-    let a = app(Estado { pool });
+    let a = app(Estado::novo(pool));
     let token = login(&a, EMAIL, SENHA).await;
     for f in [y, outra] {
         let (s, v) = chamar(&a, Method::GET, "/auth/eu", Some(&token), Some(f), None).await;
@@ -100,7 +100,7 @@ async fn permissao_por_filial(pool: PgPool) {
     let y = nova_filial(&pool, empresa, "Y", "45723174000110").await;
     let u = criar_usuario_teste(&pool, empresa, EMAIL, SENHA, &["estoque.ajustar"], Some(x)).await;
     adicionar_atribuicao(&pool, empresa, u, &["produto.ver"], Some(y)).await;
-    let estado = Estado { pool };
+    let estado = Estado::novo(pool);
     let a = app(estado.clone());
     let token = login(&a, EMAIL, SENHA).await;
     let em_x = autenticar(&estado, &token, x).await.unwrap();

@@ -44,6 +44,7 @@ impl ErroApi {
             | CodigoErro::EstoqueSaldoInsuficiente
             | CodigoErro::FilialObrigatoria => StatusCode::UNPROCESSABLE_ENTITY,
             CodigoErro::Interno => StatusCode::INTERNAL_SERVER_ERROR,
+            CodigoErro::ServidorOcupado => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
 }
