@@ -429,6 +429,9 @@ pub async fn criar(
                         v.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero),
                     )
                 })
+                // `nota.total` e numeric(18, 2): com o teto de itens, estourar o Decimal
+                // nao basta; o total precisa caber na coluna.
+                .filter(|t| cabe(*t, 2))
                 .ok_or_else(|| {
                     ErroApi::com_campo(
                         CodigoErro::DadosInvalidos,

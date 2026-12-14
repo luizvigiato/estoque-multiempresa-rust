@@ -267,7 +267,7 @@ async fn total_que_estoura_aponta_item(pool: PgPool) {
     let a = ambiente(&pool).await;
     let p = a.produto("P1", "KG", "nenhum").await;
     let grande = item(p, "99999999999999", "999999999999");
-    let itens = vec![grande.clone(); 1000];
+    let itens = vec![grande.clone(); 2];
     let (s, v) = a.post(nota("entrada", "1", a.fornecedor, itens)).await;
     let (s, codigo, campo) = erro(s, &v);
     assert_eq!((s, codigo), (INVALIDO, "DADOS_INVALIDOS"));
