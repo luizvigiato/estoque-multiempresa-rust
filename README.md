@@ -55,6 +55,12 @@ Documentação interativa da API: <http://localhost:8080/docs>
 
 Para scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do prompt). Existe também a flag `--admin-senha`, mas **evite-a**: o valor fica visível em `ps` e no histórico do shell.
 
+### Segurança em produção
+
+- O compose publica Postgres e API só em `127.0.0.1`. Exponha a API por um proxy reverso (nginx, Caddy, Traefik) que termine o TLS; a API fala HTTP puro.
+- As senhas do `docker-compose.yml` e de `docker/postgres/init.sql` são para uso local; troque-as antes de qualquer implantação.
+- Atrás do proxy, o IP gravado na auditoria (e usado no limite de tentativas de login) é o do proxy: a API ainda não lê `X-Forwarded-For`.
+
 ## Testes
 
 Com o Postgres do compose no ar e `DATABASE_URL`/`API_DATABASE_URL` definidos (veja `.env.example`; nos testes `DATABASE_URL` é o superusuário, pois cada `#[sqlx::test]` cria o próprio banco):
