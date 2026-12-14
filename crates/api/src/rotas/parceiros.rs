@@ -11,7 +11,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::{
-    Ip, ip_de, objeto,
+    Ip, escapar_like, ip_de, objeto,
     produtos::{opcional, so_digitos},
     texto,
 };
@@ -99,11 +99,7 @@ pub async fn listar(
     {
         return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "papel"));
     }
-    let busca = opcional(f.busca.as_deref()).map(|b| {
-        b.replace('\\', "\\\\")
-            .replace('%', "\\%")
-            .replace('_', "\\_")
-    });
+    let busca = opcional(f.busca.as_deref()).map(|b| escapar_like(&b));
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let linhas: Vec<Linha> = sqlx::query_as(&format!(
         "SELECT {COLUNAS} FROM parceiro \

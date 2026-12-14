@@ -131,8 +131,10 @@ pub struct PaginaNotas {
     pub proximo: Option<Uuid>,
 }
 
+/// Filtro de `GET /notas` (paginacao por cursor `antes_de_id`, do mais recente ao mais antigo).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema, utoipa::IntoParams))]
+#[cfg_attr(feature = "openapi", into_params(parameter_in = Query))]
 pub struct FiltroNotas {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tipo: Option<TipoNota>,

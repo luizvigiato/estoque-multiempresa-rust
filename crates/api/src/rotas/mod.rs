@@ -1,6 +1,7 @@
 pub mod auditoria;
 pub mod empresa;
 pub mod filiais;
+pub mod notas;
 pub mod parceiros;
 pub mod perfis;
 pub mod produtos;
@@ -36,4 +37,23 @@ pub(crate) fn objeto(v: &serde_json::Value, campo: &str) -> Result<(), ErroApi> 
     } else {
         Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, campo))
     }
+}
+
+/// Escapa `%`, `_` e `\` para uso literal em `LIKE`.
+pub(crate) fn escapar_like(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
+/// Enum serde <-> texto do banco (`UNIDADE` / `snake_case`).
+pub(crate) fn para_texto<T: serde::Serialize>(v: &T) -> String {
+    serde_json::to_value(v)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default()
+}
+
+pub(crate) fn do_texto<T: serde::de::DeserializeOwned>(s: String) -> T {
+    serde_json::from_value(serde_json::Value::String(s)).expect("valor do banco validado por CHECK")
 }

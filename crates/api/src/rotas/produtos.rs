@@ -11,12 +11,11 @@ use dominio::{
     },
 };
 use rust_decimal::Decimal;
-use serde::{Serialize, de::DeserializeOwned};
 use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use super::{Ip, ip_de, texto};
+use super::{Ip, do_texto, escapar_like, ip_de, para_texto, texto};
 use crate::{
     auditoria::{self, Evento},
     auth::Autenticado,
@@ -41,18 +40,6 @@ type Linha = (
 
 const COLUNAS: &str = "id, codigo, ean::text, descricao, unidade, ncm::text, categoria, \
                        fornecedor_principal_id, rastreio, ativo, criado_em";
-
-/// Enum serde <-> texto do banco (`UNIDADE` / `snake_case`).
-fn para_texto<T: Serialize>(v: &T) -> String {
-    serde_json::to_value(v)
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_owned))
-        .unwrap_or_default()
-}
-
-fn do_texto<T: DeserializeOwned>(s: String) -> T {
-    serde_json::from_value(serde_json::Value::String(s)).expect("valor do banco validado por CHECK")
-}
 
 fn saida(l: Linha) -> ProdutoSaida {
     ProdutoSaida {
@@ -125,13 +112,6 @@ async fn checar_fornecedor(tx: &mut PgConnection, id: Option<Uuid>) -> Result<()
             "fornecedor_principal_id",
         ))
     }
-}
-
-/// Escapa `%`, `_` e `\` para uso literal em `LIKE`.
-fn escapar_like(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_")
 }
 
 /// Lista produtos por `codigo`; `busca` procura em codigo, EAN e descricao.

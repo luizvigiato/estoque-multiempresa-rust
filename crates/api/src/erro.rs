@@ -55,11 +55,31 @@ impl IntoResponse for ErroApi {
     }
 }
 
+/// Restricao `UNIQUE` -> campo apontado no `CONFLITO`.
+pub const CAMPOS_UNICOS: &[(&str, &str)] = &[
+    ("produto_empresa_id_codigo_key", "codigo"),
+    ("produto_empresa_id_ean_key", "ean"),
+    ("parceiro_empresa_id_documento_key", "documento"),
+    (
+        "nota_empresa_id_parceiro_id_tipo_serie_numero_key",
+        "numero",
+    ),
+    ("nota_empresa_id_chave_key", "chave"),
+];
+
 impl From<sqlx::Error> for ErroApi {
     fn from(e: sqlx::Error) -> Self {
         match &e {
             sqlx::Error::RowNotFound => Self::novo(CodigoErro::NaoEncontrado),
-            sqlx::Error::Database(d) if d.code().as_deref() == Some("23505") => {
+            sqlx::Error::Database(d) if d.code().as_deref() == Some("23505") => Self {
+                codigo: CodigoErro::Conflito,
+                campo: CAMPOS_UNICOS
+                    .iter()
+                    .find(|(r, _)| d.constraint() == Some(*r))
+                    .map(|(_, c)| (*c).to_owned()),
+            },
+            // Deadlock ou falha de serializacao: o cliente pode repetir.
+            sqlx::Error::Database(d) if matches!(d.code().as_deref(), Some("40P01" | "40001")) => {
                 Self::novo(CodigoErro::Conflito)
             }
             // CHECK do saldo (o trigger do livro-razao barra saida sem saldo). Outras

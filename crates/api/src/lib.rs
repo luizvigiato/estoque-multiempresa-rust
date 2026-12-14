@@ -5,6 +5,7 @@ pub mod config;
 pub mod db;
 pub mod erro;
 pub mod estado;
+pub mod estoque;
 pub mod openapi;
 pub mod rotas;
 
@@ -55,6 +56,12 @@ pub fn app(estado: Estado) -> Router {
             "/parceiros/{id}",
             get(rotas::parceiros::obter).put(rotas::parceiros::atualizar),
         )
+        .route(
+            "/notas",
+            get(rotas::notas::listar).post(rotas::notas::criar),
+        )
+        .route("/notas/{id}", get(rotas::notas::obter))
+        .route("/notas/{id}/estornar", post(rotas::notas::estornar))
         .route(
             "/perfis",
             get(rotas::perfis::listar).post(rotas::perfis::criar),

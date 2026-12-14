@@ -146,6 +146,7 @@ async fn codigo_duplicado_conflito(pool: PgPool) {
         )
         .await;
     assert_eq!(s, StatusCode::CONFLICT, "{v}");
+    assert_eq!(v["campo"], "codigo");
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -477,7 +478,7 @@ async fn parceiro_cpf_ou_cnpj(pool: PgPool) {
         assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{doc}");
         assert_eq!(v["campo"], "documento");
     }
-    let (s, _) = a
+    let (s, v) = a
         .req(
             Method::POST,
             "/parceiros",
@@ -485,7 +486,10 @@ async fn parceiro_cpf_ou_cnpj(pool: PgPool) {
             Some(parceiro(CPF, true, false)),
         )
         .await;
-    assert_eq!(s, StatusCode::CONFLICT);
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::CONFLICT, Some("documento"))
+    );
     for (q, esperado) in [
         ("?papel=fornecedor", 1),
         ("?papel=cliente", 1),
