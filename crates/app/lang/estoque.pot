@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-14 17:35+0000\n"
+"POT-Creation-Date: 2026-12-14 17:39+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2166,37 +2166,37 @@ msgctxt "DialogoProduto"
 msgid "Unidade"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:349
+#: crates/app/ui/telas/produtos.slint:350
 msgctxt "DialogoProduto"
 msgid "Rastreio"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:356
+#: crates/app/ui/telas/produtos.slint:357
 msgctxt "DialogoProduto"
-msgid "Produto já movimentado: o rastreio não pode mais mudar."
+msgid "Produto já movimentado: unidade e rastreio não podem mais mudar."
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:368
+#: crates/app/ui/telas/produtos.slint:369
 msgctxt "DialogoProduto"
 msgid "Fornecedor principal"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:376
+#: crates/app/ui/telas/produtos.slint:377
 msgctxt "DialogoProduto"
 msgid "Estoque mínimo nesta filial"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:377
+#: crates/app/ui/telas/produtos.slint:378
 msgctxt "DialogoProduto"
 msgid "Vazio ou 0 = sem mínimo"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:391
+#: crates/app/ui/telas/produtos.slint:392
 msgctxt "DialogoProduto"
 msgid "Produto ativo"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:397
+#: crates/app/ui/telas/produtos.slint:398
 msgctxt "DialogoProduto"
 msgid "Selecione uma filial no topo para definir o estoque mínimo."
 msgstr ""

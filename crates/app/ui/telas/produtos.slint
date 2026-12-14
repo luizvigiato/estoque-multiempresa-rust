@@ -60,8 +60,8 @@ export global ProdutosUi {
     in-out property <int> fornecedor; // indice em `opcoes-fornecedores` (0 = nenhum)
     in-out property <bool> ativo: true;
     in-out property <string> minimo;
-    // A API recusou trocar o rastreio (produto ja movimentado).
-    in-out property <bool> rastreio-travado;
+    // A API recusou trocar unidade ou rastreio (produto ja movimentado): os dois travam.
+    in-out property <bool> ja-movimentado;
     in property <[string]> opcoes-fornecedores;
     callback novo();
     callback editar(LinhaProduto);
@@ -338,9 +338,10 @@ export component DialogoProduto inherits Modal {
         CampoCombo {
             width: (parent.width - root.espaco) / 2;
             rotulo: @tr("Unidade");
+            campo: "unidade";
             opcoes: ProdutosUi.opcoes-unidades;
             indice <=> ProdutosUi.unidade;
-            habilitado: root.cadastro;
+            habilitado: root.cadastro && !ProdutosUi.ja-movimentado;
         }
         VerticalLayout {
             width: (parent.width - root.espaco) / 2;
@@ -350,10 +351,10 @@ export component DialogoProduto inherits Modal {
                 campo: "rastreio";
                 opcoes: ProdutosUi.opcoes-rastreio;
                 indice <=> ProdutosUi.rastreio;
-                habilitado: root.cadastro && !ProdutosUi.rastreio-travado;
+                habilitado: root.cadastro && !ProdutosUi.ja-movimentado;
             }
-            if ProdutosUi.rastreio-travado: Text {
-                text: @tr("Produto já movimentado: o rastreio não pode mais mudar.");
+            if ProdutosUi.ja-movimentado: Text {
+                text: @tr("Produto já movimentado: unidade e rastreio não podem mais mudar.");
                 color: Tema.texto-suave;
                 font-size: 12px;
                 wrap: word-wrap;

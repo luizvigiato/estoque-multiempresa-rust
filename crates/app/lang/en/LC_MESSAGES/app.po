@@ -1514,8 +1514,8 @@ msgid "Rastreio"
 msgstr "Tracking"
 
 msgctxt "DialogoProduto"
-msgid "Produto já movimentado: o rastreio não pode mais mudar."
-msgstr "This product already has stock movements: tracking can no longer change."
+msgid "Produto já movimentado: unidade e rastreio não podem mais mudar."
+msgstr "This product already has stock movements: unit and tracking can no longer change."
 
 msgctxt "DialogoProduto"
 msgid "Fornecedor principal"

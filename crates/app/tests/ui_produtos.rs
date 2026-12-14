@@ -210,7 +210,7 @@ async fn cria_produto_com_minimo_e_busca(pool: PgPool) {
         ocioso(&j);
         assert_eq!(pr.get_minimo(), "5");
         assert_eq!(pr.get_fornecedor(), 1);
-        assert!(!pr.get_rastreio_travado());
+        assert!(!pr.get_ja_movimentado());
 
         // Produto movimentado: trocar o rastreio da CONFLITO e o campo trava.
         let pedido = PedidoLogin {
@@ -253,8 +253,15 @@ async fn cria_produto_com_minimo_e_busca(pool: PgPool) {
         ocioso(&j);
         assert_eq!(erro.get_campo(), "rastreio");
         assert_eq!(erro.get_chave(), "CONFLITO");
-        esperar(&j, |j| j.global::<ProdutosUi>().get_rastreio_travado());
+        esperar(&j, |j| j.global::<ProdutosUi>().get_ja_movimentado());
         assert_eq!(pr.get_rastreio(), 0, "volta ao rastreio gravado");
+        // A unidade tambem trava: CONFLITO no campo e volta a gravada.
+        pr.set_unidade(1);
+        pr.invoke_salvar();
+        ocioso(&j);
+        assert_eq!(erro.get_campo(), "unidade");
+        assert_eq!(erro.get_chave(), "CONFLITO");
+        assert_eq!(pr.get_unidade(), 0, "volta a unidade gravada");
         // Sem o rastreio, o resto salva; minimo 0 remove.
         pr.set_descricao("Parafuso sextavado M8".into());
         pr.set_minimo("0".into());

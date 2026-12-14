@@ -44,6 +44,7 @@ const CAMPOS: &[&str] = &[
     "ncm",
     "descricao",
     "fornecedor_principal_id",
+    "unidade",
     "rastreio",
     "quantidade",
 ];
@@ -303,7 +304,7 @@ fn abrir(s: &Shell, j: &AppWindow, id: Option<&str>) {
             .map_or(0, |p| indice(&RASTREIOS, &p.rastreio)),
     );
     g.set_ativo(produto.as_ref().is_none_or(|p| p.ativo));
-    g.set_rastreio_travado(false);
+    g.set_ja_movimentado(false);
     g.set_minimo(SharedString::new());
     g.set_dialogo_aberto(true);
     let (Some(produto), true, Some(cliente)) =
@@ -341,7 +342,8 @@ fn abrir(s: &Shell, j: &AppWindow, id: Option<&str>) {
 /// Resultado do envio: o minimo vai depois do produto e pode falhar sozinho.
 enum Envio {
     Salvo,
-    RastreioTravado,
+    /// CONFLITO em `unidade` ou `rastreio`: o produto ja movimentou e os dois travam.
+    JaMovimentado(String),
     MinimoRecusado(Uuid, ErroCliente),
 }
 
@@ -376,14 +378,19 @@ fn salvar(s: &Shell, j: &AppWindow) {
     } else {
         None
     };
-    let rastreio_gravado = s
+    let (unidade_gravada, rastreio_gravado) = s
         .estado
         .borrow()
         .produtos
         .produtos
         .iter()
         .find(|p| Some(p.id) == id)
-        .map_or(0, |p| indice(&RASTREIOS, &p.rastreio));
+        .map_or((0, 0), |p| {
+            (
+                indice(&UNIDADES, &p.unidade),
+                indice(&RASTREIOS, &p.rastreio),
+            )
+        });
     s.enviar(
         CAMPOS,
         async move { enviar(&cliente, id, produto, minimo).await },
@@ -395,10 +402,11 @@ fn salvar(s: &Shell, j: &AppWindow) {
                     j.set_aviso("SALVO".into());
                     carregar(s, j);
                 }
-                Envio::RastreioTravado => {
-                    g.set_rastreio_travado(true);
+                Envio::JaMovimentado(campo) => {
+                    g.set_ja_movimentado(true);
+                    g.set_unidade(unidade_gravada);
                     g.set_rastreio(rastreio_gravado);
-                    erro_campo(j, "rastreio", "CONFLITO");
+                    erro_campo(j, &campo, "CONFLITO");
                 }
                 Envio::MinimoRecusado(id, erro) => {
                     // O produto ja foi gravado: um novo envio vira edicao.
@@ -432,7 +440,7 @@ async fn enviar(
         Err(ErroCliente::Api {
             codigo: CodigoErro::Conflito,
             campo: Some(c),
-        }) if c == "rastreio" => return Ok(Envio::RastreioTravado),
+        }) if c == "rastreio" || c == "unidade" => return Ok(Envio::JaMovimentado(c)),
         Err(e) => return Err(e),
     };
     if let Some(quantidade) = minimo
