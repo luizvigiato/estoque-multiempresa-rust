@@ -245,6 +245,18 @@ async fn bloquear_exige_permissao_e_motivo(pool: PgPool) {
     let (s, v) = a.nota("entrada", "1", f).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     assert_eq!(auditados(&pool, "situacao", Some("parceiro")).await, 3);
+    let (antes, depois): (Value, Value) = sqlx::query_as(
+        "SELECT antes, depois FROM auditoria WHERE acao = 'situacao' AND entidade = 'parceiro' \
+         ORDER BY criado_em DESC, id DESC LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(antes, json!({"situacao": "bloqueado", "motivo": "atraso"}));
+    assert_eq!(
+        depois,
+        json!({"situacao": "ativo", "motivo": "regularizado"})
+    );
 }
 
 #[sqlx::test(migrations = "./migrations")]

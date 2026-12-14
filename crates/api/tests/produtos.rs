@@ -637,6 +637,14 @@ async fn religar_fornecedor_volta_para_homologacao(pool: PgPool) {
             .await;
         assert_eq!(s, StatusCode::OK, "{v}");
         assert_eq!(situacao(&pool, id).await.as_deref(), esperado);
+        let depois: Value = sqlx::query_scalar(
+            "SELECT depois FROM auditoria WHERE acao = 'atualizar' AND entidade = 'parceiro' \
+             ORDER BY criado_em DESC, id DESC LIMIT 1",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(depois["situacao"], json!(esperado));
     }
 }
 
