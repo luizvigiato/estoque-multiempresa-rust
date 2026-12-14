@@ -23,6 +23,7 @@ pub struct Autenticado {
     pub permissoes: HashSet<Permissao>,
     /// So atribuicoes com escopo "todas as filiais".
     pub permissoes_globais: HashSet<Permissao>,
+    atribuicoes: Vec<AtribuicaoCarregada>,
 }
 
 impl Autenticado {
@@ -38,6 +39,21 @@ impl Autenticado {
 }
 
 impl Autenticado {
+    /// Filiais com atribuicao propria da permissao; `None` se ela vale em todas (global).
+    #[must_use]
+    pub fn filiais_com(&self, p: Permissao) -> Option<Vec<Uuid>> {
+        if self.permissoes_globais.contains(&p) {
+            return None;
+        }
+        Some(
+            self.atribuicoes
+                .iter()
+                .filter(|a| a.permissoes.contains(&p))
+                .filter_map(|a| a.filial_id)
+                .collect(),
+        )
+    }
+
     /// Filial ativa (`X-Filial-Id`).
     ///
     /// # Errors
@@ -126,6 +142,7 @@ impl FromRequestParts<Estado> for Autenticado {
             filial_ativa,
             permissoes: permissoes_efetivas(&atribuicoes, filial_ativa),
             permissoes_globais: permissoes_efetivas(&atribuicoes, None),
+            atribuicoes,
         })
     }
 }

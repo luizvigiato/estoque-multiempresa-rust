@@ -84,7 +84,7 @@ pub async fn saldos(
          FROM produto p \
          LEFT JOIN saldo s ON s.produto_id = p.id AND s.filial_id = $1 \
          LEFT JOIN produto_minimo m ON m.produto_id = p.id AND m.filial_id = $1 \
-         WHERE p.ativo AND (coalesce(s.quantidade, 0) > 0 OR m.quantidade IS NOT NULL) \
+         WHERE (coalesce(s.quantidade, 0) > 0 OR (p.ativo AND m.quantidade IS NOT NULL)) \
            AND ($2::text IS NULL OR p.codigo ILIKE '%' || $2 || '%' \
                 OR p.ean::text ILIKE '%' || $2 || '%' OR p.descricao ILIKE '%' || $2 || '%') \
            AND (NOT $3 OR coalesce(s.quantidade, 0) < m.quantidade) \
@@ -202,6 +202,7 @@ async fn movimentacoes(
     produto: Uuid,
     id: Option<Uuid>,
     serie: Option<&str>,
+    filiais: Option<&[Uuid]>,
 ) -> Result<Vec<MovimentacaoSaida>, ErroApi> {
     let linhas: Vec<LinhaMov> = sqlx::query_as(
         "SELECT m.id, m.tipo, m.filial_id, f.nome, m.quantidade, m.custo_unitario, m.valor, \
@@ -214,6 +215,7 @@ async fn movimentacoes(
          LEFT JOIN serie s ON s.id = ms.serie_id \
          LEFT JOIN usuario u ON u.id = m.usuario_id \
          WHERE m.produto_id = $1 AND ($2::uuid IS NULL OR m.id = $2) \
+           AND ($4::uuid[] IS NULL OR m.filial_id = ANY($4)) \
            AND ($3::text IS NULL OR EXISTS ( \
                 SELECT 1 FROM movimentacao_serie x JOIN serie sx ON sx.id = x.serie_id \
                 WHERE x.movimentacao_id = m.id AND sx.numero = $3)) \
@@ -223,6 +225,7 @@ async fn movimentacoes(
     .bind(produto)
     .bind(id)
     .bind(serie)
+    .bind(filiais)
     .fetch_all(tx)
     .await?;
     Ok(linhas
@@ -303,18 +306,6 @@ pub async fn ajustar(
     let mut itens = validar_itens(&mut tx, &item, positivo)
         .await
         .map_err(do_ajuste)?;
-    if positivo && e.custo_unitario.is_none() {
-        let cm: Option<Decimal> = sqlx::query_scalar(
-            "SELECT custo_medio FROM saldo WHERE filial_id = $1 AND produto_id = $2",
-        )
-        .bind(filial)
-        .bind(e.produto_id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        if cm.is_none_or(|c| c <= Decimal::ZERO) {
-            return Err(invalido("custo_unitario"));
-        }
-    }
     resolver_lotes(&mut tx, auth.ctx.empresa_id, &mut itens)
         .await
         .map_err(do_ajuste)?;
@@ -345,10 +336,15 @@ pub async fn ajustar(
     )
     .await
     .map_err(do_ajuste)?;
-    let depois = movimentacoes(&mut tx, e.produto_id, Some(id), None)
+    let depois = movimentacoes(&mut tx, e.produto_id, Some(id), None, None)
         .await?
         .pop()
         .ok_or_else(|| ErroApi::novo(CodigoErro::NaoEncontrado))?;
+    // O trigger decide o custo sob a trava do saldo (estoque_app nao pode trava-lo): sem
+    // custo informado e sem custo medio, ele grava 0; a transacao e descartada.
+    if positivo && e.custo_unitario.is_none() && depois.custo_unitario.is_zero() {
+        return Err(invalido("custo_unitario"));
+    }
     auditoria::registrar(
         &mut tx,
         &auth.ctx,
@@ -368,7 +364,8 @@ pub async fn ajustar(
 }
 
 /// Linha do tempo do produto em todas as filiais da empresa (nao exige filial ativa),
-/// da mais antiga a mais recente; `serie` restringe a um numero de serie.
+/// da mais antiga a mais recente; `serie` restringe a um numero de serie. Sem `produto.ver`
+/// global, so aparecem as filiais onde o usuario tem a permissao.
 #[utoipa::path(get, path = "/produtos/{id}/linha-do-tempo", security(("bearer" = [])),
     params(("id" = Uuid, Path, description = "Id do produto"), FiltroTempo), responses(
     (status = 200, body = Vec<MovimentacaoSaida>),
@@ -381,14 +378,18 @@ pub async fn linha_do_tempo(
     Path(id): Path<Uuid>,
     Query(f): Query<FiltroTempo>,
 ) -> Result<axum::Json<Vec<MovimentacaoSaida>>, ErroApi> {
-    auth.exigir(Permissao::ProdutoVer)?;
+    // Global: todas as filiais; senao so as filiais onde ha produto.ver.
+    let filiais = auth.filiais_com(Permissao::ProdutoVer);
+    if filiais.as_ref().is_some_and(Vec::is_empty) {
+        return Err(ErroApi::novo(CodigoErro::PermissaoNegada));
+    }
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let _: Uuid = sqlx::query_scalar("SELECT id FROM produto WHERE id = $1")
         .bind(id)
         .fetch_one(&mut *tx)
         .await?;
     let serie = opcional(f.serie.as_deref());
-    let v = movimentacoes(&mut tx, id, None, serie.as_deref()).await?;
+    let v = movimentacoes(&mut tx, id, None, serie.as_deref(), filiais.as_deref()).await?;
     tx.commit().await?;
     Ok(axum::Json(v))
 }

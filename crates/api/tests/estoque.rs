@@ -414,3 +414,139 @@ async fn linha_do_tempo_por_serie(pool: PgPool) {
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
 }
+
+async fn segunda_filial(a: &Amb) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO filial (empresa_id, nome, cnpj) VALUES ($1, 'Outra', '45723174000110') RETURNING id",
+    )
+    .bind(a.empresa)
+    .fetch_one(&a.pool)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn linha_do_tempo_respeita_filiais(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let b = segunda_filial(&a).await;
+    let p = a.produto("P1", "nenhum").await;
+    a.entrada("1", it(p, "1", "1")).await;
+    let (s, _) = chamar(
+        &a.app,
+        Method::POST,
+        "/estoque/ajustes",
+        Some(&a.token),
+        Some(b),
+        Some(json!({"produto_id": p, "quantidade": "2", "custo_unitario": "1", "justificativa": "x"})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED);
+    criar_usuario_teste(
+        &pool,
+        a.empresa,
+        "so-a@x.com",
+        SENHA,
+        &["produto.ver"],
+        Some(a.filial),
+    )
+    .await;
+    criar_usuario_teste(
+        &pool,
+        a.empresa,
+        "nada@x.com",
+        SENHA,
+        &["estoque.entrada"],
+        None,
+    )
+    .await;
+    let uri = format!("/produtos/{p}/linha-do-tempo");
+    // Global (usuario "a"): as duas filiais.
+    assert_eq!(a.get(&uri).await.as_array().unwrap().len(), 2);
+    let t = login(&a.app, "so-a@x.com", SENHA).await;
+    let (s, v) = chamar(&a.app, Method::GET, &uri, Some(&t), None, None).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v.as_array().unwrap().len(), 1);
+    assert_eq!(v[0]["filial_id"], json!(a.filial));
+    let t = login(&a.app, "nada@x.com", SENHA).await;
+    let (s, _) = chamar(&a.app, Method::GET, &uri, Some(&t), None, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn saldos_incluem_inativo_com_saldo(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "nenhum").await;
+    let q = a.produto("P2", "nenhum").await;
+    a.entrada("1", it(p, "3", "1")).await;
+    for prod in [p, q] {
+        sqlx::query("UPDATE produto SET ativo = false WHERE id = $1")
+            .bind(prod)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO produto_minimo (empresa_id, filial_id, produto_id, quantidade) VALUES ($1, $2, $3, 1)",
+    )
+    .bind(a.empresa)
+    .bind(a.filial)
+    .bind(q)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let v = a.get("/estoque/saldos").await;
+    assert_eq!(v.as_array().unwrap().len(), 1, "{v}");
+    assert_eq!(v[0]["codigo"], "P1");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn saldos_exige_permissao(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    criar_usuario_teste(
+        &pool,
+        a.empresa,
+        "n@x.com",
+        SENHA,
+        &["estoque.entrada"],
+        None,
+    )
+    .await;
+    let t = login(&a.app, "n@x.com", SENHA).await;
+    let (s, _) = chamar(
+        &a.app,
+        Method::GET,
+        "/estoque/saldos",
+        Some(&t),
+        Some(a.filial),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn ajuste_negativo_com_lote(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "lote").await;
+    let mut i = it(p, "5", "2");
+    i["lote"] = json!({"codigo": "L1", "validade": null});
+    a.entrada("1", i).await;
+    let l: Uuid = sqlx::query_scalar("SELECT id FROM lote")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let (s, v) = a
+        .ajuste(
+            json!({"produto_id": p, "quantidade": "-2", "lote_id": l, "justificativa": "quebra"}),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert_eq!(v["lote_codigo"], "L1");
+    let v = a.get(&format!("/estoque/lotes?produto_id={p}")).await;
+    assert_eq!(v[0]["quantidade"], "3.0000");
+    // Sem lote_id em produto com lote: 422.
+    let (s, v) = a
+        .ajuste(json!({"produto_id": p, "quantidade": "-1", "justificativa": "x"}))
+        .await;
+    assert_eq!((s, v["campo"].as_str()), (INVALIDO, Some("lote_id")));
+}
