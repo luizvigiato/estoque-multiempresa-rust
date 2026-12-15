@@ -1,0 +1,879 @@
+import { ScrollView } from "std-widgets.slint";
+import { Tema, Mensagens } from "../tema.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+import { Tabela, LinhaTabela, Celula, Selo } from "../componentes/tabela.slint";
+import { CabecalhoTela } from "empresa.slint";
+import { CampoCombo, BarraFiltros } from "produtos.slint";
+import { Aba, CelulaDupla } from "estoque.slint";
+import { Secao } from "itens.slint";
+
+export struct LinhaColaborador {
+    id: string,
+    nome: string,
+    cpf: string, // sempre mascarado
+    cargo: string,
+    lotacao: string, // vazio = sem lotacao
+    situacao: int, // 0 ativo, 1 afastado, 2 ferias, 3 desligado
+    incompleto: bool, // sem cargo, tipo de contrato ou admissao
+}
+
+// Dados da tela Colaboradores (lidos e preenchidos por `telas::colaboradores`).
+// Situacao: 0 ativo, 1 afastado, 2 ferias (derivada), 3 desligado.
+export global ColaboradoresUi {
+    in property <[LinhaColaborador]> linhas;
+    in-out property <int> selecionada: -1;
+    in-out property <string> busca;
+    in-out property <int> filtro-situacao: 0; // 0 todas; depois a situacao + 1
+    in property <[string]> opcoes-filial; // "Todas" + filiais com `rh.ver`
+    in-out property <int> filtro-filial: 0;
+    in property <bool> pode-criar; // `rh.editar` em alguma filial (ou global)
+    in property <bool> pode-sensiveis; // `rh.dados_sensiveis` global
+    callback buscar();
+    callback busca-editada();
+
+    out property <string> rotulo-todas: @tr("Todas");
+    out property <string> rotulo-sem-lotacao: @tr("Sem lotação");
+    out property <[string]> opcoes-situacao: [@tr("Todas"), rotulo-situacao(0), rotulo-situacao(1), rotulo-situacao(2), rotulo-situacao(3)];
+    out property <[string]> opcoes-contrato: [@tr("CLT"), @tr("PJ"), @tr("Estágio"), @tr("Temporário")];
+
+    // Detalhe (pagina no lugar da lista): cadastro novo (`id` vazio) ou existente.
+    in-out property <bool> detalhe-aberto;
+    in-out property <int> aba; // 0 dados, 1 situacao, 2 dados sensiveis
+    in property <string> titulo;
+    in property <string> subtitulo;
+    in property <bool> pode-editar; // `rh.editar` na lotacao (ou global)
+    in property <bool> cpf-editavel; // novo, ou `rh.dados_sensiveis` global
+    in property <bool> incompleto;
+    in-out property <string> id;
+    in-out property <string> nome;
+    in-out property <string> cpf;
+    in-out property <string> nascimento;
+    in-out property <string> email;
+    in-out property <string> telefone;
+    in-out property <string> cep;
+    in-out property <string> logradouro;
+    in-out property <string> numero;
+    in-out property <string> complemento;
+    in-out property <string> bairro;
+    in-out property <string> cidade;
+    in-out property <string> uf;
+    in-out property <string> cargo;
+    in-out property <string> setor;
+    in-out property <int> tipo-contrato: -1; // indice em `opcoes-contrato`
+    in-out property <string> admissao;
+    in property <[string]> opcoes-lotacao;
+    in-out property <int> lotacao: -1;
+    callback novo();
+    callback abrir-detalhe(int); // indice em `linhas`
+    callback fechar-detalhe(); // pede confirmacao se houver alteracao nao salva
+    callback salvar();
+    callback validar-campo(string); // ao sair do campo: mostra o erro se for dele
+    pure callback formatar-cpf(string) -> string;
+
+    in property <int> situacao;
+    in property <string> desligamento; // dd/mm/aaaa
+    in property <bool> com-usuario; // tem usuario de sistema vinculado
+    in property <[int]> transicoes;
+    in-out property <bool> situacao-aberta;
+    in property <int> alvo;
+    in-out property <string> data-desligamento;
+    callback pedir-situacao(int);
+    callback confirmar-situacao();
+
+    // Dados sensiveis: valores so enquanto o card esta aberto.
+    in property <bool> sensiveis-abertos;
+    in property <string> s-cpf;
+    in property <string> s-rg;
+    in property <string> s-salario;
+    in property <string> s-banco;
+    in property <string> s-agencia;
+    in property <string> s-conta;
+    in property <string> s-pix;
+    callback mostrar-sensiveis();
+    callback ocultar-sensiveis();
+    in-out property <bool> edicao-sensiveis;
+    in-out property <string> e-rg;
+    in-out property <string> e-salario;
+    in-out property <string> e-banco;
+    in-out property <string> e-agencia;
+    in-out property <string> e-conta;
+    in-out property <string> e-pix;
+    callback editar-sensiveis();
+    callback salvar-sensiveis();
+
+    pure public function rotulo-situacao(s: int) -> string {
+        if s == 0 { return @tr("Ativo"); }
+        if s == 1 { return @tr("Afastado"); }
+        if s == 2 { return @tr("Férias"); }
+        if s == 3 { return @tr("Desligado"); }
+        ""
+    }
+
+    pure public function descricao-situacao(s: int) -> string {
+        if s == 0 { return @tr("Em atividade."); }
+        if s == 1 { return @tr("Afastado temporariamente (licença, auxílio-doença e similares)."); }
+        if s == 2 { return @tr("Em férias hoje. Volta a ativo ao fim do período."); }
+        if s == 3 { return @tr("Desligado em {}. Pode ser readmitido.", desligamento); }
+        ""
+    }
+
+    // Botao da transicao `de` -> `para`.
+    pure public function rotulo-transicao(de: int, para: int) -> string {
+        if para == 0 && de == 3 { return @tr("Readmitir"); }
+        if para == 0 { return @tr("Reativar"); }
+        if para == 1 { return @tr("Afastar"); }
+        if para == 3 { return @tr("Desligar"); }
+        ""
+    }
+
+    pure public function titulo-transicao(de: int, para: int) -> string {
+        if para == 0 && de == 3 { return @tr("Readmitir colaborador"); }
+        if para == 0 { return @tr("Reativar colaborador"); }
+        if para == 1 { return @tr("Afastar colaborador"); }
+        if para == 3 { return @tr("Desligar colaborador"); }
+        ""
+    }
+}
+
+// Selo da situacao: ativo verde, afastado ambar, ferias em destaque (primaria), desligado cinza.
+export component SeloSituacaoColaborador inherits Selo {
+    in property <int> situacao;
+
+    texto: ColaboradoresUi.rotulo-situacao(situacao);
+    fundo: situacao == 0 ? Tema.sucesso-suave : situacao == 1 ? Tema.alerta-suave : situacao == 2 ? Tema.primaria : Tema.realce;
+    cor: situacao == 0 ? Tema.sucesso : situacao == 1 ? Tema.alerta : situacao == 2 ? Tema.primaria-texto : Tema.texto-suave;
+    // Contorno: visivel tambem sobre a linha selecionada (primaria-suave).
+    borda: situacao == 0 ? Tema.sucesso.transparentize(60%) : situacao == 1 ? Tema.alerta.transparentize(60%) : situacao == 2 ? Tema.primaria : Tema.borda;
+}
+
+component SeloIncompleto inherits Selo {
+    texto: @tr("Cadastro incompleto");
+    fundo: Tema.superficie;
+    cor: Tema.alerta;
+    borda: Tema.alerta.transparentize(40%);
+}
+
+component ListaColaboradores inherits VerticalLayout {
+    in property <bool> carregando;
+
+    spacing: 16px;
+
+    BarraFiltros {
+        CampoTexto {
+            horizontal-stretch: 1;
+            max-width: 420px;
+            rotulo: @tr("Buscar");
+            dica: ColaboradoresUi.pode-sensiveis ? @tr("Nome ou CPF") : @tr("Nome");
+            texto <=> ColaboradoresUi.busca;
+            editado => { ColaboradoresUi.busca-editada(); }
+            confirmado => { ColaboradoresUi.buscar(); }
+        }
+        CampoCombo {
+            min-width: 120px;
+            preferred-width: 160px;
+            rotulo: @tr("Situação");
+            opcoes: ColaboradoresUi.opcoes-situacao;
+            indice <=> ColaboradoresUi.filtro-situacao;
+            selecionado => { ColaboradoresUi.buscar(); }
+        }
+        CampoCombo {
+            min-width: 140px;
+            preferred-width: 180px;
+            rotulo: @tr("Lotação");
+            opcoes: ColaboradoresUi.opcoes-filial;
+            indice <=> ColaboradoresUi.filtro-filial;
+            selecionado => { ColaboradoresUi.buscar(); }
+        }
+        Rectangle { }
+    }
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Nome e CPF"), peso: 1 },
+            { titulo: @tr("Cargo"), peso: 1 },
+            { titulo: @tr("Lotação"), largura: 140px },
+            { titulo: @tr("Situação"), largura: 104px },
+        ];
+        vazia: ColaboradoresUi.linhas.length == 0;
+        texto-vazio: @tr("Nenhum colaborador");
+        carregando: root.carregando;
+
+        for l[i] in ColaboradoresUi.linhas: LinhaTabela {
+            selecionada: i == ColaboradoresUi.selecionada;
+            rotulo: l.nome;
+            clicada => { ColaboradoresUi.selecionada = i; }
+            ativada => {
+                ColaboradoresUi.selecionada = i;
+                ColaboradoresUi.abrir-detalhe(i);
+            }
+            CelulaDupla {
+                titulo: l.nome;
+                detalhe: l.cpf;
+            }
+            if l.incompleto: HorizontalLayout {
+                horizontal-stretch: 1;
+                min-width: 0;
+                preferred-width: 0;
+                alignment: start;
+                SeloIncompleto { }
+            }
+            if !l.incompleto: Celula {
+                text: l.cargo;
+            }
+            Celula {
+                largura: 140px;
+                text: l.lotacao == "" ? ColaboradoresUi.rotulo-sem-lotacao : l.lotacao;
+                color: l.lotacao == "" ? Tema.texto-suave : Tema.texto;
+            }
+            HorizontalLayout {
+                horizontal-stretch: 0;
+                width: 104px;
+                alignment: start;
+                SeloSituacaoColaborador {
+                    situacao: l.situacao;
+                }
+            }
+        }
+    }
+
+    Text {
+        text: @tr("{n} colaborador" | "{n} colaboradores" % ColaboradoresUi.linhas.length);
+        color: Tema.texto-suave;
+        font-size: 13px;
+    }
+}
+
+// Campo do editor: valida ao sair (o erro so aparece se for deste campo).
+component Campo inherits CampoTexto {
+    in property <bool> livre;
+
+    habilitado: livre;
+    saiu => { ColaboradoresUi.validar-campo(self.campo); }
+    confirmado => { ColaboradoresUi.salvar(); }
+}
+
+// Valor sensivel so de leitura: rotulo pequeno em cima, "—" se vazio.
+component ValorSensivel inherits VerticalLayout {
+    in property <string> rotulo;
+    in property <string> valor;
+
+    horizontal-stretch: 1;
+    min-width: 0;
+    preferred-width: 0;
+    spacing: 2px;
+    alignment: start;
+    Text {
+        text: root.rotulo;
+        color: Tema.texto-suave;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    Text {
+        text: root.valor == "" ? "—" : root.valor;
+        color: root.valor == "" ? Tema.texto-suave : Tema.texto;
+        font-size: 14px;
+        font-weight: 600;
+        overflow: elide;
+        accessible-role: text;
+        accessible-label: root.valor == "" ? @tr("{}: não informado", root.rotulo) : @tr("{}: {}", root.rotulo, root.valor);
+    }
+}
+
+// Fechado por padrao; cada "Mostrar" e uma leitura auditada. Valores somem ao trocar de
+// colaborador, de tela ou de filial.
+component CardSensiveis inherits Secao {
+    in property <bool> ocupado;
+    in property <bool> carregando;
+
+    titulo: @tr("CPF completo, RG, salário e dados bancários");
+
+    Text {
+        text: ColaboradoresUi.sensiveis-abertos
+            ? @tr("Visíveis só nesta tela. Ao sair do colaborador eles são ocultados de novo.")
+            : @tr("Ficam ocultos (LGPD) até você pedir. Cada visualização fica registrada na auditoria com o seu usuário.");
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    if ColaboradoresUi.sensiveis-abertos: VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 16px;
+            ValorSensivel {
+                rotulo: @tr("CPF");
+                valor: ColaboradoresUi.s-cpf;
+            }
+            ValorSensivel {
+                rotulo: @tr("RG");
+                valor: ColaboradoresUi.s-rg;
+            }
+            ValorSensivel {
+                rotulo: @tr("Salário");
+                valor: ColaboradoresUi.s-salario;
+            }
+        }
+        HorizontalLayout {
+            spacing: 16px;
+            ValorSensivel {
+                rotulo: @tr("Banco");
+                valor: ColaboradoresUi.s-banco;
+            }
+            ValorSensivel {
+                rotulo: @tr("Agência");
+                valor: ColaboradoresUi.s-agencia;
+            }
+            ValorSensivel {
+                rotulo: @tr("Conta");
+                valor: ColaboradoresUi.s-conta;
+            }
+        }
+        ValorSensivel {
+            rotulo: @tr("Chave PIX");
+            valor: ColaboradoresUi.s-pix;
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        if !ColaboradoresUi.sensiveis-abertos: Botao {
+            texto: @tr("Mostrar (o acesso fica registrado)");
+            estilo: EstiloBotao.secundario;
+            habilitado: !root.ocupado && !root.carregando;
+            clicado => { ColaboradoresUi.mostrar-sensiveis(); }
+        }
+        if ColaboradoresUi.sensiveis-abertos: Botao {
+            texto: @tr("Ocultar");
+            estilo: EstiloBotao.secundario;
+            clicado => { ColaboradoresUi.ocultar-sensiveis(); }
+        }
+        if ColaboradoresUi.sensiveis-abertos && ColaboradoresUi.pode-editar: Botao {
+            texto: @tr("Editar dados sensíveis");
+            estilo: EstiloBotao.secundario;
+            habilitado: !root.ocupado;
+            clicado => { ColaboradoresUi.editar-sensiveis(); }
+        }
+    }
+}
+
+component DetalheColaborador inherits VerticalLayout {
+    in property <bool> ocupado;
+    in property <bool> carregando;
+
+    property <bool> livre: !root.ocupado && ColaboradoresUi.pode-editar;
+    property <bool> existente: ColaboradoresUi.id != "";
+    // 0 dados, 1 situacao, 2 dados sensiveis (so com `rh.dados_sensiveis` global).
+    property <int> aba: !root.existente || (ColaboradoresUi.aba == 2 && !ColaboradoresUi.pode-sensiveis) ? 0 : ColaboradoresUi.aba;
+
+    spacing: 16px;
+
+    if root.existente: VerticalLayout {
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Aba {
+                texto: @tr("Dados");
+                ativa: root.aba == 0;
+                clicada => { ColaboradoresUi.aba = 0; }
+            }
+            Aba {
+                texto: @tr("Situação");
+                ativa: root.aba == 1;
+                clicada => { ColaboradoresUi.aba = 1; }
+            }
+            if ColaboradoresUi.pode-sensiveis: Aba {
+                texto: @tr("Dados sensíveis");
+                ativa: root.aba == 2;
+                clicada => { ColaboradoresUi.aba = 2; }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Tema.borda;
+        }
+    }
+
+    ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            alignment: start;
+            spacing: 16px;
+            // Espaco para a barra de rolagem nao cobrir a borda dos blocos.
+            padding-right: 14px;
+
+            if root.aba == 0 && ColaboradoresUi.incompleto: Rectangle {
+                background: Tema.alerta-suave;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Tema.alerta.transparentize(60%);
+                height: i-incompleto.preferred-height;
+                i-incompleto := VerticalLayout {
+                    padding: 12px;
+                    spacing: 4px;
+                    Text {
+                        text: @tr("Cadastro incompleto");
+                        color: Tema.alerta;
+                        font-size: 13px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: @tr("Criado junto com o usuário de sistema. Preencha cargo, tipo de contrato e admissão para salvar.");
+                        color: Tema.texto;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if root.aba == 0: Secao {
+                titulo: @tr("Dados pessoais");
+                HorizontalLayout {
+                    spacing: 12px;
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Nome completo");
+                        campo: "nome";
+                        texto <=> ColaboradoresUi.nome;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        width: 200px;
+                        rotulo: @tr("CPF");
+                        dica: "000.000.000-00";
+                        campo: "cpf";
+                        texto <=> ColaboradoresUi.cpf;
+                        livre: root.livre && ColaboradoresUi.cpf-editavel;
+                        saiu => {
+                            ColaboradoresUi.cpf = ColaboradoresUi.formatar-cpf(ColaboradoresUi.cpf);
+                            ColaboradoresUi.validar-campo("cpf");
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Campo {
+                        width: 150px;
+                        rotulo: @tr("Nascimento");
+                        dica: @tr("dd/mm/aaaa");
+                        campo: "nascimento";
+                        texto <=> ColaboradoresUi.nascimento;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("E-mail");
+                        campo: "email";
+                        texto <=> ColaboradoresUi.email;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        width: 170px;
+                        rotulo: @tr("Telefone");
+                        campo: "telefone";
+                        texto <=> ColaboradoresUi.telefone;
+                        livre: root.livre;
+                    }
+                }
+            }
+
+            if root.aba == 0: Secao {
+                titulo: @tr("Endereço (opcional)");
+                HorizontalLayout {
+                    spacing: 12px;
+                    Campo {
+                        width: 120px;
+                        rotulo: @tr("CEP");
+                        dica: "00000-000";
+                        campo: "endereco.cep";
+                        texto <=> ColaboradoresUi.cep;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Logradouro");
+                        campo: "endereco.logradouro";
+                        texto <=> ColaboradoresUi.logradouro;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        width: 90px;
+                        rotulo: @tr("Número");
+                        campo: "endereco.numero";
+                        texto <=> ColaboradoresUi.numero;
+                        livre: root.livre;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Complemento");
+                        campo: "endereco.complemento";
+                        texto <=> ColaboradoresUi.complemento;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Bairro");
+                        campo: "endereco.bairro";
+                        texto <=> ColaboradoresUi.bairro;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Cidade");
+                        campo: "endereco.cidade";
+                        texto <=> ColaboradoresUi.cidade;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        width: 64px;
+                        rotulo: @tr("UF");
+                        campo: "endereco.uf";
+                        texto <=> ColaboradoresUi.uf;
+                        livre: root.livre;
+                    }
+                }
+                Text {
+                    text: @tr("Deixe tudo em branco para não informar. Preenchido, só o complemento é opcional.");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.aba == 0: Secao {
+                titulo: @tr("Contrato e lotação");
+                HorizontalLayout {
+                    spacing: 12px;
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Cargo");
+                        campo: "cargo";
+                        texto <=> ColaboradoresUi.cargo;
+                        livre: root.livre;
+                    }
+                    Campo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Setor (opcional)");
+                        campo: "setor";
+                        texto <=> ColaboradoresUi.setor;
+                        livre: root.livre;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    CampoCombo {
+                        width: 160px;
+                        rotulo: @tr("Tipo de contrato");
+                        campo: "tipo_contrato";
+                        opcoes: ColaboradoresUi.opcoes-contrato;
+                        indice <=> ColaboradoresUi.tipo-contrato;
+                        habilitado: root.livre;
+                    }
+                    Campo {
+                        width: 150px;
+                        rotulo: @tr("Admissão");
+                        dica: @tr("dd/mm/aaaa");
+                        campo: "admissao";
+                        texto <=> ColaboradoresUi.admissao;
+                        livre: root.livre;
+                    }
+                    CampoCombo {
+                        horizontal-stretch: 1;
+                        rotulo: @tr("Lotação");
+                        campo: "filial_id";
+                        opcoes: ColaboradoresUi.opcoes-lotacao;
+                        indice <=> ColaboradoresUi.lotacao;
+                        habilitado: root.livre;
+                    }
+                }
+                Text {
+                    text: @tr("A lotação lista só as filiais em que você pode editar colaboradores.");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.aba == 2: CardSensiveis {
+                ocupado: root.ocupado;
+                carregando: root.carregando;
+            }
+
+            if root.aba == 1: Secao {
+                titulo: @tr("Situação atual");
+                HorizontalLayout {
+                    alignment: start;
+                    SeloSituacaoColaborador {
+                        situacao: ColaboradoresUi.situacao;
+                    }
+                }
+                Text {
+                    text: ColaboradoresUi.descricao-situacao(ColaboradoresUi.situacao);
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.aba == 1: Secao {
+                titulo: @tr("Mudar situação");
+                if ColaboradoresUi.transicoes.length == 0: Text {
+                    text: @tr("Nenhuma mudança de situação disponível para o seu perfil.");
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                if ColaboradoresUi.transicoes.length > 0: HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    for t in ColaboradoresUi.transicoes: Botao {
+                        texto: ColaboradoresUi.rotulo-transicao(ColaboradoresUi.situacao, t);
+                        estilo: t == 3 ? EstiloBotao.perigo : t == 1 ? EstiloBotao.secundario : EstiloBotao.primario;
+                        habilitado: !root.ocupado;
+                        clicado => { ColaboradoresUi.pedir-situacao(t); }
+                    }
+                }
+                Text {
+                    text: @tr("Férias não são uma ação aqui: a situação vira Férias sozinha durante um período registrado.");
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    if root.aba == 0 && ColaboradoresUi.pode-editar: HorizontalLayout {
+        alignment: end;
+        Botao {
+            texto: root.existente ? @tr("Salvar alterações") : @tr("Cadastrar colaborador");
+            habilitado: !root.ocupado;
+            clicado => { ColaboradoresUi.salvar(); }
+        }
+    }
+}
+
+export component TelaColaboradores inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+
+    property <bool> com-selecao: ColaboradoresUi.selecionada >= 0 && ColaboradoresUi.selecionada < ColaboradoresUi.linhas.length;
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: !ColaboradoresUi.detalhe-aberto ? @tr("Colaboradores") : ColaboradoresUi.id != "" ? ColaboradoresUi.titulo : @tr("Novo colaborador");
+        subtitulo: !ColaboradoresUi.detalhe-aberto ? @tr("Cadastro de pessoal, contrato e lotação") : ColaboradoresUi.id != "" ? ColaboradoresUi.subtitulo : @tr("Preencha os dados e cadastre");
+
+        if ColaboradoresUi.detalhe-aberto: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 12px;
+                if ColaboradoresUi.id != "": SeloSituacaoColaborador {
+                    situacao: ColaboradoresUi.situacao;
+                }
+                Botao {
+                    texto: @tr("Voltar");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: !root.ocupado;
+                    clicado => { ColaboradoresUi.fechar-detalhe(); }
+                }
+            }
+        }
+
+        if !ColaboradoresUi.detalhe-aberto: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                Botao {
+                    texto: @tr("Abrir");
+                    estilo: ColaboradoresUi.pode-criar ? EstiloBotao.secundario : EstiloBotao.primario;
+                    habilitado: root.com-selecao;
+                    clicado => { ColaboradoresUi.abrir-detalhe(ColaboradoresUi.selecionada); }
+                }
+                if ColaboradoresUi.pode-criar: Botao {
+                    texto: @tr("Novo colaborador");
+                    clicado => { ColaboradoresUi.novo(); }
+                }
+            }
+        }
+    }
+
+    if !ColaboradoresUi.detalhe-aberto: ListaColaboradores {
+        vertical-stretch: 1;
+        carregando: root.carregando;
+    }
+
+    if ColaboradoresUi.detalhe-aberto: DetalheColaborador {
+        vertical-stretch: 1;
+        ocupado: root.ocupado;
+        carregando: root.carregando;
+    }
+}
+
+// Confirma a mudanca de situacao; desligar pede a data e avisa do acesso revogado.
+export component DialogoSituacaoColaborador inherits Modal {
+    property <int> de: ColaboradoresUi.situacao;
+    property <int> para: ColaboradoresUi.alvo;
+
+    titulo: ColaboradoresUi.titulo-transicao(de, para);
+    texto-confirmar: ColaboradoresUi.rotulo-transicao(de, para);
+    perigoso: para == 3;
+    largura: 500px;
+    confirmar => { ColaboradoresUi.confirmar-situacao(); }
+    cancelar => {
+        ColaboradoresUi.situacao-aberta = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("{}: {} → {}.", ColaboradoresUi.titulo, ColaboradoresUi.rotulo-situacao(de), ColaboradoresUi.rotulo-situacao(para));
+        color: Tema.texto;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+
+    if para == 0 && de == 3: Text {
+        text: @tr("A data de desligamento é apagada. O usuário de sistema vinculado continua desativado; reative-o na tela Usuários se for o caso.");
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    if para == 3: CampoTexto {
+        rotulo: @tr("Data do desligamento");
+        dica: @tr("dd/mm/aaaa");
+        campo: "data_desligamento";
+        texto <=> ColaboradoresUi.data-desligamento;
+        habilitado: !root.ocupado;
+        confirmado => { ColaboradoresUi.confirmar-situacao(); }
+        init => { self.focar(); }
+    }
+
+    if para == 3 && ColaboradoresUi.com-usuario: Rectangle {
+        background: Tema.perigo-suave;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Tema.perigo.transparentize(60%);
+        height: i-acesso.preferred-height;
+        i-acesso := VerticalLayout {
+            padding: 12px;
+            spacing: 4px;
+            Text {
+                text: @tr("Acesso ao sistema será revogado");
+                color: Tema.perigo;
+                font-size: 13px;
+                font-weight: 700;
+            }
+            Text {
+                text: @tr("O usuário de sistema vinculado será desativado e as sessões abertas, encerradas.");
+                color: Tema.texto;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    if ErroCampo.campo == "situacao": Text {
+        text: ErroCampo.chave == "CONFLITO"
+            ? @tr("A situação deste colaborador mudou enquanto isso. Volte à lista e abra-o de novo.")
+            : ErroCampo.chave == "DESLIGAR_ADMIN"
+            ? @tr("Este colaborador administra os usuários do sistema. Só quem também gerencia usuários pode desligá-lo.")
+            : ErroCampo.chave == "DESLIGAR_A_SI"
+            ? @tr("Você não pode desligar o seu próprio cadastro: o seu acesso seria revogado.")
+            : Mensagens.campo(ErroCampo.chave);
+        color: Tema.perigo;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+// Edicao de RG, salario e dados bancarios (substitui tudo: vazio apaga).
+export component DialogoSensiveis inherits Modal {
+    titulo: @tr("Editar dados sensíveis");
+    texto-confirmar: @tr("Salvar");
+    largura: 520px;
+    confirmar => { ColaboradoresUi.salvar-sensiveis(); }
+    cancelar => {
+        ColaboradoresUi.edicao-sensiveis = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        // Colunas iguais mesmo com a mensagem de erro sob um dos campos.
+        i-rg := CampoTexto {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            rotulo: @tr("RG");
+            campo: "rg";
+            texto <=> ColaboradoresUi.e-rg;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.salvar-sensiveis(); }
+        }
+        CampoTexto {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            rotulo: @tr("Salário (R$)");
+            dica: "0,00";
+            campo: "salario";
+            texto <=> ColaboradoresUi.e-salario;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.salvar-sensiveis(); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        CampoTexto {
+            horizontal-stretch: 1;
+            rotulo: @tr("Banco");
+            campo: "banco";
+            texto <=> ColaboradoresUi.e-banco;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.salvar-sensiveis(); }
+        }
+        CampoTexto {
+            horizontal-stretch: 1;
+            rotulo: @tr("Agência");
+            campo: "agencia";
+            texto <=> ColaboradoresUi.e-agencia;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.salvar-sensiveis(); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        CampoTexto {
+            horizontal-stretch: 1;
+            rotulo: @tr("Conta");
+            campo: "conta";
+            texto <=> ColaboradoresUi.e-conta;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.salvar-sensiveis(); }
+        }
+        CampoTexto {
+            horizontal-stretch: 1;
+            rotulo: @tr("Chave PIX");
+            campo: "pix";
+            texto <=> ColaboradoresUi.e-pix;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.salvar-sensiveis(); }
+        }
+    }
+    Text {
+        text: @tr("Campo em branco apaga o valor. A auditoria registra só quais campos mudaram, nunca os valores.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    init => { i-rg.focar(); }
+}

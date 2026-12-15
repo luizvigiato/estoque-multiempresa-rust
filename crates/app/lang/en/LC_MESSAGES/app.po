@@ -3605,3 +3605,449 @@ msgstr "Document saved."
 msgctxt "Mensagens"
 msgid "Documento removido."
 msgstr "Document removed."
+
+msgctxt "Navegacao"
+msgid "Colaboradores"
+msgstr "Employees"
+
+msgctxt "AppWindow"
+msgid "As alterações deste colaborador ainda não foram salvas e serão perdidas."
+msgstr "The changes to this employee have not been saved and will be lost."
+
+msgctxt "ColaboradoresUi"
+msgid "Todas"
+msgstr "All"
+
+msgctxt "ColaboradoresUi"
+msgid "Sem lotação"
+msgstr "No assignment"
+
+msgctxt "ColaboradoresUi"
+msgid "CLT"
+msgstr "CLT"
+
+msgctxt "ColaboradoresUi"
+msgid "PJ"
+msgstr "Contractor"
+
+msgctxt "ColaboradoresUi"
+msgid "Estágio"
+msgstr "Internship"
+
+msgctxt "ColaboradoresUi"
+msgid "Temporário"
+msgstr "Temporary"
+
+msgctxt "ColaboradoresUi"
+msgid "Ativo"
+msgstr "Active"
+
+msgctxt "ColaboradoresUi"
+msgid "Afastado"
+msgstr "On leave"
+
+msgctxt "ColaboradoresUi"
+msgid "Férias"
+msgstr "Vacation"
+
+msgctxt "ColaboradoresUi"
+msgid "Desligado"
+msgstr "Terminated"
+
+msgctxt "ColaboradoresUi"
+msgid "Em atividade."
+msgstr "Working."
+
+msgctxt "ColaboradoresUi"
+msgid "Afastado temporariamente (licença, auxílio-doença e similares)."
+msgstr "Temporarily away (leave, sick leave and similar)."
+
+msgctxt "ColaboradoresUi"
+msgid "Em férias hoje. Volta a ativo ao fim do período."
+msgstr "On vacation today. Returns to active when the period ends."
+
+msgctxt "ColaboradoresUi"
+msgid "Desligado em {}. Pode ser readmitido."
+msgstr "Terminated on {}. Can be rehired."
+
+msgctxt "ColaboradoresUi"
+msgid "Readmitir"
+msgstr "Rehire"
+
+msgctxt "ColaboradoresUi"
+msgid "Reativar"
+msgstr "Reactivate"
+
+msgctxt "ColaboradoresUi"
+msgid "Afastar"
+msgstr "Put on leave"
+
+msgctxt "ColaboradoresUi"
+msgid "Desligar"
+msgstr "Terminate"
+
+msgctxt "ColaboradoresUi"
+msgid "Readmitir colaborador"
+msgstr "Rehire employee"
+
+msgctxt "ColaboradoresUi"
+msgid "Reativar colaborador"
+msgstr "Reactivate employee"
+
+msgctxt "ColaboradoresUi"
+msgid "Afastar colaborador"
+msgstr "Put employee on leave"
+
+msgctxt "ColaboradoresUi"
+msgid "Desligar colaborador"
+msgstr "Terminate employee"
+
+msgctxt "SeloIncompleto"
+msgid "Cadastro incompleto"
+msgstr "Incomplete record"
+
+msgctxt "ListaColaboradores"
+msgid "Buscar"
+msgstr "Search"
+
+msgctxt "ListaColaboradores"
+msgid "Nome ou CPF"
+msgstr "Name or CPF"
+
+msgctxt "ListaColaboradores"
+msgid "Nome"
+msgstr "Name"
+
+msgctxt "ListaColaboradores"
+msgid "Situação"
+msgstr "Status"
+
+msgctxt "ListaColaboradores"
+msgid "Lotação"
+msgstr "Assignment"
+
+msgctxt "ListaColaboradores"
+msgid "Nome e CPF"
+msgstr "Name and CPF"
+
+msgctxt "ListaColaboradores"
+msgid "Cargo"
+msgstr "Job title"
+
+msgctxt "ListaColaboradores"
+msgid "Nenhum colaborador"
+msgstr "No employees"
+
+msgctxt "ListaColaboradores"
+msgid "{n} colaborador"
+msgid_plural "{n} colaboradores"
+msgstr[0] "{n} employee"
+msgstr[1] "{n} employees"
+
+msgctxt "ValorSensivel"
+msgid "{}: não informado"
+msgstr "{}: not provided"
+
+msgctxt "ValorSensivel"
+msgid "{}: {}"
+msgstr "{}: {}"
+
+msgctxt "CardSensiveis"
+msgid "CPF completo, RG, salário e dados bancários"
+msgstr "Full CPF, ID card, salary and bank details"
+
+msgctxt "CardSensiveis"
+msgid "Visíveis só nesta tela. Ao sair do colaborador eles são ocultados de novo."
+msgstr "Visible only on this screen. They are hidden again when you leave the employee."
+
+msgctxt "CardSensiveis"
+msgid "Ficam ocultos (LGPD) até você pedir. Cada visualização fica registrada na auditoria com o seu usuário."
+msgstr "Hidden (LGPD) until you ask. Every view is recorded in the audit log under your user."
+
+msgctxt "CardSensiveis"
+msgid "CPF"
+msgstr "CPF"
+
+msgctxt "CardSensiveis"
+msgid "RG"
+msgstr "ID card"
+
+msgctxt "CardSensiveis"
+msgid "Salário"
+msgstr "Salary"
+
+msgctxt "CardSensiveis"
+msgid "Banco"
+msgstr "Bank"
+
+msgctxt "CardSensiveis"
+msgid "Agência"
+msgstr "Branch number"
+
+msgctxt "CardSensiveis"
+msgid "Conta"
+msgstr "Account"
+
+msgctxt "CardSensiveis"
+msgid "Chave PIX"
+msgstr "PIX key"
+
+msgctxt "CardSensiveis"
+msgid "Mostrar (o acesso fica registrado)"
+msgstr "Show (access is recorded)"
+
+msgctxt "CardSensiveis"
+msgid "Ocultar"
+msgstr "Hide"
+
+msgctxt "CardSensiveis"
+msgid "Editar dados sensíveis"
+msgstr "Edit sensitive data"
+
+msgctxt "DetalheColaborador"
+msgid "Dados"
+msgstr "Details"
+
+msgctxt "DetalheColaborador"
+msgid "Situação"
+msgstr "Status"
+
+msgctxt "DetalheColaborador"
+msgid "Dados sensíveis"
+msgstr "Sensitive data"
+
+msgctxt "DetalheColaborador"
+msgid "Cadastro incompleto"
+msgstr "Incomplete record"
+
+msgctxt "DetalheColaborador"
+msgid "Criado junto com o usuário de sistema. Preencha cargo, tipo de contrato e admissão para salvar."
+msgstr "Created together with the system user. Fill in job title, contract type and hire date to save."
+
+msgctxt "DetalheColaborador"
+msgid "Dados pessoais"
+msgstr "Personal details"
+
+msgctxt "DetalheColaborador"
+msgid "Nome completo"
+msgstr "Full name"
+
+msgctxt "DetalheColaborador"
+msgid "CPF"
+msgstr "CPF"
+
+msgctxt "DetalheColaborador"
+msgid "Nascimento"
+msgstr "Date of birth"
+
+msgctxt "DetalheColaborador"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+msgctxt "DetalheColaborador"
+msgid "E-mail"
+msgstr "Email"
+
+msgctxt "DetalheColaborador"
+msgid "Telefone"
+msgstr "Phone"
+
+msgctxt "DetalheColaborador"
+msgid "Endereço (opcional)"
+msgstr "Address (optional)"
+
+msgctxt "DetalheColaborador"
+msgid "CEP"
+msgstr "Postal code"
+
+msgctxt "DetalheColaborador"
+msgid "Logradouro"
+msgstr "Street"
+
+msgctxt "DetalheColaborador"
+msgid "Número"
+msgstr "Number"
+
+msgctxt "DetalheColaborador"
+msgid "Complemento"
+msgstr "Address line 2"
+
+msgctxt "DetalheColaborador"
+msgid "Bairro"
+msgstr "District"
+
+msgctxt "DetalheColaborador"
+msgid "Cidade"
+msgstr "City"
+
+msgctxt "DetalheColaborador"
+msgid "UF"
+msgstr "State"
+
+msgctxt "DetalheColaborador"
+msgid "Deixe tudo em branco para não informar. Preenchido, só o complemento é opcional."
+msgstr "Leave everything blank to omit it. Once filled in, only address line 2 is optional."
+
+msgctxt "DetalheColaborador"
+msgid "Contrato e lotação"
+msgstr "Contract and assignment"
+
+msgctxt "DetalheColaborador"
+msgid "Cargo"
+msgstr "Job title"
+
+msgctxt "DetalheColaborador"
+msgid "Setor (opcional)"
+msgstr "Department (optional)"
+
+msgctxt "DetalheColaborador"
+msgid "Tipo de contrato"
+msgstr "Contract type"
+
+msgctxt "DetalheColaborador"
+msgid "Admissão"
+msgstr "Hire date"
+
+msgctxt "DetalheColaborador"
+msgid "Lotação"
+msgstr "Assignment"
+
+msgctxt "DetalheColaborador"
+msgid "A lotação lista só as filiais em que você pode editar colaboradores."
+msgstr "Assignment lists only the branches where you can edit employees."
+
+msgctxt "DetalheColaborador"
+msgid "Situação atual"
+msgstr "Current status"
+
+msgctxt "DetalheColaborador"
+msgid "Mudar situação"
+msgstr "Change status"
+
+msgctxt "DetalheColaborador"
+msgid "Nenhuma mudança de situação disponível para o seu perfil."
+msgstr "No status change available for your profile."
+
+msgctxt "DetalheColaborador"
+msgid "Férias não são uma ação aqui: a situação vira Férias sozinha durante um período registrado."
+msgstr "Vacation is not an action here: the status becomes Vacation on its own during a recorded period."
+
+msgctxt "DetalheColaborador"
+msgid "Salvar alterações"
+msgstr "Save changes"
+
+msgctxt "DetalheColaborador"
+msgid "Cadastrar colaborador"
+msgstr "Register employee"
+
+msgctxt "TelaColaboradores"
+msgid "Colaboradores"
+msgstr "Employees"
+
+msgctxt "TelaColaboradores"
+msgid "Novo colaborador"
+msgstr "New employee"
+
+msgctxt "TelaColaboradores"
+msgid "Cadastro de pessoal, contrato e lotação"
+msgstr "Personnel records, contract and assignment"
+
+msgctxt "TelaColaboradores"
+msgid "Preencha os dados e cadastre"
+msgstr "Fill in the details and register"
+
+msgctxt "TelaColaboradores"
+msgid "Voltar"
+msgstr "Back"
+
+msgctxt "TelaColaboradores"
+msgid "Abrir"
+msgstr "Open"
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "{}: {} → {}."
+msgstr "{}: {} → {}."
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "A data de desligamento é apagada. O usuário de sistema vinculado continua desativado; reative-o na tela Usuários se for o caso."
+msgstr "The termination date is cleared. The linked system user stays deactivated; reactivate it on the Users screen if needed."
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "Data do desligamento"
+msgstr "Termination date"
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "Acesso ao sistema será revogado"
+msgstr "System access will be revoked"
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "O usuário de sistema vinculado será desativado e as sessões abertas, encerradas."
+msgstr "The linked system user will be deactivated and open sessions ended."
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "A situação deste colaborador mudou enquanto isso. Volte à lista e abra-o de novo."
+msgstr "This employee's status changed in the meantime. Go back to the list and open it again."
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "Este colaborador administra os usuários do sistema. Só quem também gerencia usuários pode desligá-lo."
+msgstr "This employee administers system users. Only someone who also manages users can terminate them."
+
+msgctxt "DialogoSituacaoColaborador"
+msgid "Você não pode desligar o seu próprio cadastro: o seu acesso seria revogado."
+msgstr "You cannot terminate your own record: your access would be revoked."
+
+msgctxt "DialogoSensiveis"
+msgid "Editar dados sensíveis"
+msgstr "Edit sensitive data"
+
+msgctxt "DialogoSensiveis"
+msgid "Salvar"
+msgstr "Save"
+
+msgctxt "DialogoSensiveis"
+msgid "RG"
+msgstr "ID card"
+
+msgctxt "DialogoSensiveis"
+msgid "Salário (R$)"
+msgstr "Salary (R$)"
+
+msgctxt "DialogoSensiveis"
+msgid "Banco"
+msgstr "Bank"
+
+msgctxt "DialogoSensiveis"
+msgid "Agência"
+msgstr "Branch number"
+
+msgctxt "DialogoSensiveis"
+msgid "Conta"
+msgstr "Account"
+
+msgctxt "DialogoSensiveis"
+msgid "Chave PIX"
+msgstr "PIX key"
+
+msgctxt "DialogoSensiveis"
+msgid "Campo em branco apaga o valor. A auditoria registra só quais campos mudaram, nunca os valores."
+msgstr "A blank field erases the value. The audit log records only which fields changed, never the values."
+
+msgctxt "Mensagens"
+msgid "Não pode ser antes da admissão."
+msgstr "Cannot be before the hire date."
+
+msgctxt "Mensagens"
+msgid "Deve ser antes da admissão."
+msgstr "Must be before the hire date."
+
+msgctxt "Mensagens"
+msgid "Use um valor positivo, com até 2 casas decimais."
+msgstr "Use a positive value with up to 2 decimal places."
+
+msgctxt "Mensagens"
+msgid "No máximo 90 dias depois de hoje."
+msgstr "At most 90 days from today."

@@ -1,7 +1,7 @@
 //! Itens do editor aberto (nota nova ou transferencia), compartilhados pelas duas telas:
 //! produto por busca, lote e series conforme o rastreio, erros por linha e total ao vivo.
 use super::{
-    busca_com_pausa,
+    busca_com_pausa, colaboradores,
     estoque::{opcao_lote, series_de_texto},
     parceiros,
     produtos::{RASTREIOS, indice, sigla},
@@ -74,7 +74,7 @@ pub(crate) fn fechar(j: &AppWindow) {
 /// e pede confirmacao antes de descarta-lo; devolve se pediu. Sem rascunho a acao segue direto.
 pub(crate) fn confirmar_descarte(s: &Shell, j: &AppWindow, acao: Pendente) -> bool {
     let itens = aberto(j) && j.global::<ItensUi>().get_itens().row_count() > 0;
-    if !itens && !parceiros::alterado(s, j) {
+    if !itens && !parceiros::alterado(s, j) && !colaboradores::alterado(s, j) {
         return false;
     }
     s.estado.borrow_mut().itens.pendente = Some(acao);

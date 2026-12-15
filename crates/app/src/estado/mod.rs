@@ -16,6 +16,7 @@ pub enum Tela {
     Estoque,
     Notas,
     Transferencias,
+    Colaboradores,
     Usuarios,
     Perfis,
     Auditoria,

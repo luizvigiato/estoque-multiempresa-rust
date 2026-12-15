@@ -46,7 +46,7 @@ pub fn formatar_chave(s: &str) -> String {
     )
 }
 
-fn data(d: NaiveDate) -> String {
+pub(crate) fn data(d: NaiveDate) -> String {
     d.format("%d/%m/%Y").to_string()
 }
 

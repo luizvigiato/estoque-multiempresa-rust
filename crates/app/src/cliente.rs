@@ -21,6 +21,10 @@ use dominio::{
         FiltroParceiros, FiltroProdutos, MinimoEntrada, ParceiroEntrada, ParceiroSaida,
         ProdutoEntrada, ProdutoSaida,
     },
+    rh::{
+        ColaboradorEntrada, ColaboradorSaida, FiltroColaboradores, SensiveisEntrada,
+        SensiveisSaida, SituacaoColaboradorEntrada,
+    },
 };
 use reqwest::{
     Method, RequestBuilder, Response,
@@ -379,6 +383,54 @@ impl Cliente {
     pub async fn remover_documento(&self, id: Uuid) -> R<()> {
         self.vazio(self.req(Method::DELETE, &format!("/documentos/{id}")))
             .await
+    }
+    pub async fn colaboradores(&self, f: &FiltroColaboradores) -> R<Vec<ColaboradorSaida>> {
+        self.json(self.req(Method::GET, "/colaboradores").query(f))
+            .await
+    }
+    pub async fn colaborador(&self, id: Uuid) -> R<ColaboradorSaida> {
+        self.json(self.req(Method::GET, &format!("/colaboradores/{id}")))
+            .await
+    }
+    pub async fn criar_colaborador(&self, e: &ColaboradorEntrada) -> R<ColaboradorSaida> {
+        self.json(self.req(Method::POST, "/colaboradores").json(e))
+            .await
+    }
+    /// `cpf` None mantem o atual (enviar exige `rh.dados_sensiveis` global).
+    pub async fn atualizar_colaborador(
+        &self,
+        id: Uuid,
+        e: &ColaboradorEntrada,
+    ) -> R<ColaboradorSaida> {
+        self.json(
+            self.req(Method::PUT, &format!("/colaboradores/{id}"))
+                .json(e),
+        )
+        .await
+    }
+    pub async fn situacao_colaborador(
+        &self,
+        id: Uuid,
+        e: &SituacaoColaboradorEntrada,
+    ) -> R<ColaboradorSaida> {
+        self.json(
+            self.req(Method::POST, &format!("/colaboradores/{id}/situacao"))
+                .json(e),
+        )
+        .await
+    }
+    /// Dados sensiveis (a API audita cada leitura como `ver_sensivel`).
+    pub async fn sensiveis(&self, id: Uuid) -> R<SensiveisSaida> {
+        self.json(self.req(Method::GET, &format!("/colaboradores/{id}/sensiveis")))
+            .await
+    }
+    /// Substitui RG, salario e dados bancarios (ausente = apaga; 204).
+    pub async fn definir_sensiveis(&self, id: Uuid, e: &SensiveisEntrada) -> R<()> {
+        self.vazio(
+            self.req(Method::PUT, &format!("/colaboradores/{id}/sensiveis"))
+                .json(e),
+        )
+        .await
     }
     pub async fn notas(&self, f: &FiltroNotas) -> R<PaginaNotas> {
         self.json(self.req(Method::GET, "/notas").query(f)).await

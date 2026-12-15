@@ -21,6 +21,9 @@ pub fn itens_menu(s: &Sessao) -> Vec<Tela> {
     if e.contains(&Permissao::FornecedorVer) {
         v.push(Tela::Parceiros);
     }
+    if e.contains(&Permissao::RhVer) {
+        v.push(Tela::Colaboradores);
+    }
     v.extend([Tela::Empresa, Tela::Filiais]);
     if g.contains(&Permissao::UsuarioGerenciar) {
         v.extend([Tela::Usuarios, Tela::Perfis]);
@@ -92,6 +95,7 @@ mod testes {
                 Tela::Notas,
                 Tela::Transferencias,
                 Tela::Parceiros,
+                Tela::Colaboradores,
                 Tela::Empresa,
                 Tela::Filiais,
                 Tela::Usuarios,
@@ -170,6 +174,16 @@ mod testes {
         );
         let m = itens_menu(&s);
         assert!(!m.contains(&Tela::Notas) && !m.contains(&Tela::Transferencias));
+    }
+
+    #[test]
+    fn colaboradores_com_rh_ver_efetivo() {
+        let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
+        let s = sessao(vec![atrib(Some(a), vec![Permissao::RhVer])], Some(a));
+        assert!(itens_menu(&s).contains(&Tela::Colaboradores));
+        // Outra filial ativa: a permissao nao vale nela.
+        let s = sessao(vec![atrib(Some(a), vec![Permissao::RhVer])], Some(b));
+        assert!(!itens_menu(&s).contains(&Tela::Colaboradores));
     }
 
     #[test]

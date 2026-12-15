@@ -91,6 +91,10 @@ export global Mensagens {
         if codigo == "JANELA_INVALIDA" { return @tr("Use de 1 a 36 meses."); }
         if codigo == "LIMITE_A_INVALIDO" { return @tr("De 0 a 100, até 2 casas, acima do limite da classe B."); }
         if codigo == "LIMITE_INVALIDO" { return @tr("De 0 a 100, com até 2 casas decimais."); }
+        if codigo == "ANTES_DA_ADMISSAO" { return @tr("Não pode ser antes da admissão."); }
+        if codigo == "NASCIMENTO_APOS_ADMISSAO" { return @tr("Deve ser antes da admissão."); }
+        if codigo == "SALARIO_INVALIDO" { return @tr("Use um valor positivo, com até 2 casas decimais."); }
+        if codigo == "ADMISSAO_DISTANTE" { return @tr("No máximo 90 dias depois de hoje."); }
         if codigo == "SERIE_OBRIGATORIA" { return @tr("Informe ou marque ao menos um número de série."); }
         erro(codigo)
     }

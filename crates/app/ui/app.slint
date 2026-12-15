@@ -18,6 +18,7 @@ import { TelaProdutos, DialogoProduto, ProdutosUi, LinhaProduto } from "telas/pr
 import { TelaParceiros, DialogoParceiro, DialogoSituacao, DialogoAvaliacao, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido, ResumoQualidade, BarraMes, LinhaAvaliacao } from "telas/parceiros.slint";
 import { TelaEstoque, DialogoAjuste, DialogoLinhaDoTempo, EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie } from "telas/estoque.slint";
 import { TelaNotas, DialogoNota, DialogoEstorno, NotasUi, LinhaNota, DetalheNota, LinhaItemNota } from "telas/notas.slint";
+import { TelaColaboradores, DialogoSituacaoColaborador, DialogoSensiveis, ColaboradoresUi, LinhaColaborador } from "telas/colaboradores.slint";
 import { ItensUi, ItemNotaUi } from "telas/itens.slint";
 import { DocumentosUi, LinhaDocumento, DialogoEnvioDocumento, DialogoRemocaoDocumento } from "telas/documentos.slint";
 import { TelaTransferencias, DialogoTransferencia, DialogoRecebimento, DialogoCancelamento, TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi } from "telas/transferencias.slint";
@@ -30,9 +31,10 @@ export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro, LinhaProdutoForne
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
 export { NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota, ItensUi }
 export { DocumentosUi, LinhaDocumento }
+export { ColaboradoresUi, LinhaColaborador }
 export { TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi }
 
-export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, usuarios, perfis, auditoria, sobre }
+export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, colaboradores, usuarios, perfis, auditoria, sobre }
 
 global Navegacao {
     pure public function rotulo(t: Tela) -> string {
@@ -44,6 +46,7 @@ global Navegacao {
         if t == Tela.estoque { return @tr("Estoque"); }
         if t == Tela.notas { return @tr("Notas"); }
         if t == Tela.transferencias { return @tr("Transferências"); }
+        if t == Tela.colaboradores { return @tr("Colaboradores"); }
         if t == Tela.usuarios { return @tr("Usuários"); }
         if t == Tela.perfis { return @tr("Perfis"); }
         if t == Tela.auditoria { return @tr("Auditoria"); }
@@ -60,6 +63,7 @@ global Navegacao {
         if t == Tela.estoque { return Icones.estoque; }
         if t == Tela.notas { return Icones.notas; }
         if t == Tela.transferencias { return Icones.transferencias; }
+        if t == Tela.colaboradores { return Icones.colaboradores; }
         if t == Tela.usuarios { return Icones.usuarios; }
         if t == Tela.perfis { return Icones.perfis; }
         if t == Tela.auditoria { return Icones.auditoria; }
@@ -450,7 +454,13 @@ export component AppWindow inherits Window {
                     ocupado: root.ocupado;
                 }
 
-                if tela-atual != Tela.empresa && tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque && tela-atual != Tela.notas && tela-atual != Tela.transferencias: Rectangle { }
+                if tela-atual == Tela.colaboradores: TelaColaboradores {
+                    vertical-stretch: 1;
+                    carregando: root.carregando;
+                    ocupado: root.ocupado;
+                }
+
+                if tela-atual != Tela.colaboradores && tela-atual != Tela.empresa && tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque && tela-atual != Tela.notas && tela-atual != Tela.transferencias: Rectangle { }
             }
         }
     }
@@ -535,6 +545,20 @@ export component AppWindow inherits Window {
         aviso <=> root.aviso;
     }
 
+    if ColaboradoresUi.situacao-aberta && !autenticacao: DialogoSituacaoColaborador {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if ColaboradoresUi.edicao-sensiveis && !autenticacao: DialogoSensiveis {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
     if TransferenciasUi.detalhe-aberto && !autenticacao: DialogoTransferencia {
         width: 100%;
         height: 100%;
@@ -609,10 +633,12 @@ export component AppWindow inherits Window {
         width: 100%;
         height: 100%;
         perigoso: true;
-        // Parceiros: alteracoes do detalhe; notas e transferencias: itens do editor.
-        titulo: tela-atual == Tela.parceiros ? @tr("Descartar alterações?") : @tr("Descartar itens?");
+        // Parceiros e colaboradores: detalhe; notas e transferencias: itens.
+        titulo: tela-atual == Tela.parceiros || tela-atual == Tela.colaboradores ? @tr("Descartar alterações?") : @tr("Descartar itens?");
         mensagem: tela-atual == Tela.parceiros
             ? @tr("As alterações deste parceiro ainda não foram salvas e serão perdidas.")
+            : tela-atual == Tela.colaboradores
+            ? @tr("As alterações deste colaborador ainda não foram salvas e serão perdidas.")
             : @tr("Os itens adicionados ainda não foram registrados e serão perdidos.");
         texto-confirmar: @tr("Descartar");
         texto-cancelar: @tr("Continuar editando");
