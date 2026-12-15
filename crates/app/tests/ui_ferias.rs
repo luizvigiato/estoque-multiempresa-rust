@@ -10,8 +10,9 @@ use chrono::{Days, Local, NaiveDate};
 use comum::{criar_empresa_teste, criar_usuario_teste, esperar, subir_api};
 use dominio::{
     auth::PedidoLogin,
-    rh::{ColaboradorEntrada, TipoContrato},
+    rh::{CancelamentoEntrada, ColaboradorEntrada, TipoContrato},
 };
+use i_slint_backend_testing::ElementHandle;
 use slint::{ComponentHandle, Model};
 use sqlx::PgPool;
 use std::{path::PathBuf, sync::Arc};
@@ -80,8 +81,8 @@ async fn ferias_documentos_e_usuario_vinculado(pool: PgPool) {
         .await
         .unwrap()
         .token;
-    let joana = anonimo
-        .com_token(token)
+    let api = anonimo.com_token(token);
+    let joana = api
         .criar_colaborador(&ColaboradorEntrada {
             nome: "Joana Lima".into(),
             cpf: Some("52998224725".into()),
@@ -99,6 +100,7 @@ async fn ferias_documentos_e_usuario_vinculado(pool: PgPool) {
         .unwrap()
         .id;
 
+    let banco = pool.clone();
     tokio::task::spawn_blocking(move || {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let dir = tempfile::tempdir().unwrap();
@@ -191,11 +193,38 @@ async fn ferias_documentos_e_usuario_vinculado(pool: PgPool) {
         assert!(!c.get_registro_ferias_aberto());
         assert_eq!(ferias(&j).len(), 2);
 
+        // Cancelado por outra pessoa enquanto a lista estava aberta: o 409 recarrega a lista.
+        let aberta = ferias(&j).into_iter().find(|l| !l.cancelada).unwrap();
+        rt.block_on(api.cancelar_ferias(
+            aberta.id.parse().unwrap(),
+            &CancelamentoEntrada {
+                motivo: "Outra pessoa".into(),
+            },
+        ))
+        .unwrap();
+        c.invoke_pedir_cancelamento(aberta.id.clone(), aberta.periodo.clone());
+        c.set_motivo_cancelamento("De novo".into());
+        c.invoke_cancelar_ferias();
+        ocioso(&j);
+        assert!(ferias(&j).iter().all(|l| l.cancelada), "lista recarregada");
+        c.set_cancelamento_ferias_aberto(false);
+
         // Documentos do colaborador: tipos de RH.
         let d = j.global::<DocumentosUi>();
         c.invoke_ir_para_aba(4);
         ocioso(&j);
         assert!(d.get_pode_ver() && d.get_pode_enviar());
+        let leituras = || -> i64 {
+            rt.block_on(
+                sqlx::query_scalar(
+                    "SELECT count(*) FROM auditoria \
+                     WHERE acao = 'ver_sensivel' AND entidade = 'colaborador'",
+                )
+                .fetch_one(&banco),
+            )
+            .unwrap()
+        };
+        assert_eq!(leituras(), 1, "abrir a aba lista uma vez, auditada");
         assert_eq!(d.get_opcoes_tipo().row_data(0).unwrap(), "Contrato");
         d.invoke_novo_envio();
         d.invoke_escolher_arquivo();
@@ -207,9 +236,22 @@ async fn ferias_documentos_e_usuario_vinculado(pool: PgPool) {
         assert_eq!(d.get_linhas().row_data(0).unwrap().tipo, "contrato");
 
         // Sair do detalhe esquece ferias e documentos.
+        let do_painel = d.get_linhas();
         c.invoke_fechar_detalhe();
         assert_eq!(c.get_ferias().row_count(), 0);
         assert_eq!(d.get_linhas().row_count(), 0);
+
+        // Painel de outra entidade (ex.: fornecedor) com documentos: a aba nao mostra a contagem.
+        d.set_linhas(do_painel);
+        c.invoke_abrir_detalhe(i32::try_from(i).unwrap());
+        ocioso(&j);
+        let aba = |t: &str| {
+            ElementHandle::find_by_accessible_label(&j, t)
+                .next()
+                .is_some()
+        };
+        assert!(aba("Documentos") && !aba("Documentos (1)"));
+        c.invoke_fechar_detalhe();
 
         // Usuario a partir da Joana (o colaborador do proprio rh@ ja tem usuario).
         let u = j.global::<UsuariosUi>();

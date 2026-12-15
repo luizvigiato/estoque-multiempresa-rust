@@ -524,7 +524,8 @@ component DetalheColaborador inherits VerticalLayout {
                 clicada => { ColaboradoresUi.ir-para-aba(3); }
             }
             if ColaboradoresUi.pode-sensiveis: Aba {
-                texto: DocumentosUi.linhas.length > 0 ? @tr("Documentos ({})", DocumentosUi.linhas.length) : @tr("Documentos");
+                // So na aba aberta: fora dela as linhas podem ser de outro painel (fornecedor, nota).
+                texto: root.aba == 4 && DocumentosUi.linhas.length > 0 ? @tr("Documentos ({})", DocumentosUi.linhas.length) : @tr("Documentos");
                 ativa: root.aba == 4;
                 clicada => { ColaboradoresUi.ir-para-aba(4); }
             }

@@ -1008,12 +1008,28 @@ fn confirmar_ferias(s: &Shell, j: &AppWindow) {
                 j.set_aviso("SALVO".into());
                 depois_de_ferias(s, id, geracao);
             }
-            Err(erro) => match erro_ferias(&erro) {
-                Some((campo, chave)) => erro_campo(j, campo, chave),
-                None => s.erro_de_envio(j, &erro, CAMPOS_FERIAS),
-            },
+            Err(erro) => {
+                recarregar_se_obsoleta(s, &erro);
+                match erro_ferias(&erro) {
+                    Some((campo, chave)) => erro_campo(j, campo, chave),
+                    None => s.erro_de_envio(j, &erro, CAMPOS_FERIAS),
+                }
+            }
         },
     );
+}
+
+/// 409/404: outra pessoa mudou os periodos; a lista na tela esta velha.
+fn recarregar_se_obsoleta(s: &Shell, erro: &ErroCliente) {
+    if matches!(
+        erro,
+        ErroCliente::Api {
+            codigo: CodigoErro::Conflito | CodigoErro::NaoEncontrado,
+            ..
+        }
+    ) {
+        carregar_ferias(s);
+    }
 }
 
 fn cancelar_ferias(s: &Shell, j: &AppWindow) {
@@ -1028,15 +1044,21 @@ fn cancelar_ferias(s: &Shell, j: &AppWindow) {
     s.enviar(
         &["motivo"],
         async move {
-            cliente
+            Ok(cliente
                 .cancelar_ferias(ferias, &CancelamentoEntrada { motivo })
-                .await
+                .await)
         },
-        move |s, j, _| {
-            j.global::<ColaboradoresUi>()
-                .set_cancelamento_ferias_aberto(false);
-            j.set_aviso("SALVO".into());
-            depois_de_ferias(s, id, geracao);
+        move |s, j, r| match r {
+            Ok(_) => {
+                j.global::<ColaboradoresUi>()
+                    .set_cancelamento_ferias_aberto(false);
+                j.set_aviso("SALVO".into());
+                depois_de_ferias(s, id, geracao);
+            }
+            Err(erro) => {
+                recarregar_se_obsoleta(s, &erro);
+                s.erro_de_envio(j, &erro, &["motivo"]);
+            }
         },
     );
 }
