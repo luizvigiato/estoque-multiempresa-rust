@@ -12,7 +12,7 @@ use comum::{
     login,
 };
 use http_body_util::BodyExt;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -813,9 +813,23 @@ async fn documento_colaborador_exige_sensiveis(pool: PgPool) {
     assert_eq!(s, StatusCode::FORBIDDEN);
     assert_eq!(auditados(&pool, "baixar", None).await, 0);
 
+    assert_eq!(auditados(&pool, "ver_sensivel", None).await, 0);
     let (s, l) = chamar(&a.app, Method::GET, &lista, Some(&com), None, None).await;
     assert_eq!(s, StatusCode::OK, "{l}");
     assert_eq!(l.as_array().unwrap().len(), 1);
+    // Listar documentos de colaborador e ver dado sensivel: auditado, sem nome de arquivo.
+    let (id_aud, depois): (String, Value) = sqlx::query_as(
+        "SELECT entidade_id, depois FROM auditoria \
+         WHERE acao = 'ver_sensivel' AND entidade = 'colaborador'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (id_aud, depois.clone()),
+        (c.to_string(), json!({"documentos": 1}))
+    );
+    assert!(!depois.to_string().contains("contrato"), "{depois}");
     let (s, _, corpo) = bruto(&a.app, Method::GET, &conteudo, &com, None, None).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(corpo, PDF);

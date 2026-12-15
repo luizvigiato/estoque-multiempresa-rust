@@ -374,7 +374,8 @@ pub struct FiltroDocumentos {
 }
 
 /// Documentos nao removidos do parceiro, da nota ou do colaborador (este so com
-/// `rh.dados_sensiveis`), mais novos primeiro.
+/// `rh.dados_sensiveis`; a leitura fica na auditoria como `ver_sensivel`), mais novos
+/// primeiro.
 #[utoipa::path(get, path = "/documentos", security(("bearer" = [])),
     params(("entidade" = TipoEntidadeDocumento, Query, description = "parceiro, nota ou colaborador"),
            ("entidade_id" = Uuid, Query, description = "Id do parceiro, da nota ou do colaborador")),
@@ -385,6 +386,7 @@ pub struct FiltroDocumentos {
 ))]
 pub async fn listar(
     State(estado): State<Estado>,
+    ip: Ip,
     auth: Autenticado,
     Query(f): Query<FiltroDocumentos>,
 ) -> Result<axum::Json<Vec<DocumentoSaida>>, ErroApi> {
@@ -398,6 +400,28 @@ pub async fn listar(
     .bind(f.entidade_id)
     .fetch_all(&mut *tx)
     .await?;
+    // Como `GET /colaboradores/{id}/sensiveis`: a lista ja diz que documentos existem.
+    if f.entidade == TipoEntidadeDocumento::Colaborador {
+        let filial: Option<Uuid> =
+            sqlx::query_scalar("SELECT filial_id FROM colaborador WHERE id = $1")
+                .bind(f.entidade_id)
+                .fetch_one(&mut *tx)
+                .await?;
+        auditoria::registrar(
+            &mut tx,
+            &auth.ctx,
+            Evento {
+                acao: "ver_sensivel",
+                entidade: "colaborador",
+                entidade_id: f.entidade_id.to_string(),
+                antes: None,
+                depois: Some(json!({"documentos": linhas.len()})),
+                filial_id: filial,
+                ip: ip_de(&ip),
+            },
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(axum::Json(linhas.into_iter().map(saida).collect()))
 }
