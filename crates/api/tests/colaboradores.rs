@@ -67,6 +67,13 @@ fn entrada(cpf: &str, filial: Option<Uuid>) -> Value {
                         "cidade": "Campinas", "uf": "SP", "cep": "13010000"}})
 }
 
+/// Entrada de `PUT` sem `cpf` (mantem o atual; nao exige sensiveis).
+fn sem_cpf(filial: Option<Uuid>) -> Value {
+    let mut v = entrada("", filial);
+    v.as_object_mut().unwrap().remove("cpf");
+    v
+}
+
 impl Amb {
     async fn chamar(
         &self,
@@ -275,6 +282,7 @@ async fn cpf_mascarado_sem_permissao(pool: PgPool) {
         )
         .await;
     assert_eq!(s, StatusCode::FORBIDDEN);
+    // Mesmo o CPF atual: o 200/403 confirmaria um CPF adivinhado.
     let (s, _) = a
         .chamar(
             Method::PUT,
@@ -283,7 +291,83 @@ async fn cpf_mascarado_sem_permissao(pool: PgPool) {
             Some(entrada(&cpf, Some(a.f1))),
         )
         .await;
-    assert_eq!(s, StatusCode::OK, "mesmo CPF: edicao comum");
+    assert_eq!(s, StatusCode::FORBIDDEN, "mesmo CPF sem sensiveis");
+    // Sem `cpf`: edicao comum, CPF mantido.
+    let mut sem_cpf = sem_cpf(Some(a.f1));
+    sem_cpf["nome"] = json!("Ana Lima");
+    let (s, v) = a
+        .chamar(
+            Method::PUT,
+            &format!("/colaboradores/{id}"),
+            &editor,
+            Some(sem_cpf.clone()),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(
+        (&v["nome"], &v["cpf_mascarado"]),
+        (&json!("Ana Lima"), &json!(mascara(&cpf)))
+    );
+    // Criar exige CPF.
+    let (s, v) = a
+        .chamar(Method::POST, "/colaboradores", &a.admin, Some(sem_cpf))
+        .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("cpf"))
+    );
+}
+
+#[sqlx::test]
+async fn busca_por_cpf_so_com_sensiveis(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let (na_f1, cpf1) = a.criar(Some(a.f1)).await;
+    let (_, cpf2) = a.criar(Some(a.f2)).await;
+    let ids = |v: Value| -> Vec<String> {
+        v.as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let buscar = |t: String, cpf: String| {
+        let a = &a;
+        async move {
+            let (s, v) = a
+                .chamar(
+                    Method::GET,
+                    &format!("/colaboradores?busca={cpf}"),
+                    &t,
+                    None,
+                )
+                .await;
+            assert_eq!(s, StatusCode::OK, "{v}");
+            ids(v)
+        }
+    };
+    // Sem sensiveis: busca so por nome; CPF exato nao acha nada.
+    assert_eq!(
+        buscar(a.leitor.clone(), cpf1.clone()).await,
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        buscar(a.admin.clone(), cpf1.clone()).await,
+        [na_f1.to_string()]
+    );
+    // Sensiveis global nao amplia a visibilidade de rh.ver (so F1).
+    let u = criar_usuario_teste(
+        &pool,
+        a.empresa,
+        "sf1@x.com",
+        SENHA,
+        &["rh.dados_sensiveis"],
+        None,
+    )
+    .await;
+    adicionar_atribuicao(&pool, a.empresa, u, &["rh.ver"], Some(a.f1)).await;
+    let sf1 = login(&a.app, "sf1@x.com", SENHA).await;
+    assert_eq!(buscar(sf1.clone(), cpf1).await, [na_f1.to_string()]);
+    assert_eq!(buscar(sf1, cpf2).await, Vec::<String>::new());
 }
 
 #[sqlx::test]
@@ -563,19 +647,15 @@ async fn trocar_lotacao_exige_as_duas_filiais(pool: PgPool) {
     let u = criar_usuario_teste(&pool, a.empresa, "t@x.com", SENHA, RH, Some(a.f1)).await;
     adicionar_atribuicao(&pool, a.empresa, u, &["rh.ver"], Some(a.f2)).await;
     let t = login(&a.app, "t@x.com", SENHA).await;
-    let (na_f1, cpf1) = a.criar(Some(a.f1)).await;
-    let (na_f2, cpf2) = a.criar(Some(a.f2)).await;
-    for (id, cpf, destino) in [
-        (na_f1, &cpf1, Some(a.f2)),
-        (na_f1, &cpf1, None),
-        (na_f2, &cpf2, Some(a.f1)),
-    ] {
+    let (na_f1, _) = a.criar(Some(a.f1)).await;
+    let (na_f2, _) = a.criar(Some(a.f2)).await;
+    for (id, destino) in [(na_f1, Some(a.f2)), (na_f1, None), (na_f2, Some(a.f1))] {
         let (s, _) = a
             .chamar(
                 Method::PUT,
                 &format!("/colaboradores/{id}"),
                 &t,
-                Some(entrada(cpf, destino)),
+                Some(sem_cpf(destino)),
             )
             .await;
         assert_eq!(s, StatusCode::FORBIDDEN, "{id} -> {destino:?}");
@@ -596,7 +676,7 @@ async fn trocar_lotacao_exige_as_duas_filiais(pool: PgPool) {
             Method::PUT,
             &format!("/colaboradores/{na_f1}"),
             &t,
-            Some(entrada(&cpf1, Some(a.f2))),
+            Some(sem_cpf(Some(a.f2))),
         )
         .await;
     assert_eq!(
@@ -696,6 +776,59 @@ async fn desligar_revoga_sessao(pool: PgPool) {
         )
         .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(auditados(&pool, "desativar", Some("usuario")).await, 1);
+}
+
+#[sqlx::test]
+async fn desligar_administrador_exige_usuario_gerenciar(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let chefe = criar_usuario_teste(
+        &pool,
+        a.empresa,
+        "chefe@x.com",
+        SENHA,
+        &["usuario.gerenciar"],
+        None,
+    )
+    .await;
+    let token = login(&a.app, "chefe@x.com", SENHA).await;
+    let id: Uuid = sqlx::query_scalar("SELECT colaborador_id FROM usuario WHERE id = $1")
+        .bind(chefe)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let desligar = Some(json!({"situacao": "desligado", "data_desligamento": "2026-12-10"}));
+    let uri = format!("/colaboradores/{id}/situacao");
+    // Admin de RH sem usuario.gerenciar: 403, nada muda.
+    let (s, _) = a
+        .chamar(Method::POST, &uri, &a.admin, desligar.clone())
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = a.chamar(Method::GET, "/auth/eu", &token, None).await;
+    assert_eq!(s, StatusCode::OK);
+    let situacao: String = sqlx::query_scalar("SELECT situacao FROM colaborador WHERE id = $1")
+        .bind(id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(situacao, "ativo");
+    assert_eq!(auditados(&pool, "situacao", Some("colaborador")).await, 0);
+    assert_eq!(auditados(&pool, "desativar", Some("usuario")).await, 0);
+    // Com usuario.gerenciar global tambem: desliga.
+    criar_usuario_teste(
+        &pool,
+        a.empresa,
+        "super@x.com",
+        SENHA,
+        &["rh.ver", "rh.editar", "usuario.gerenciar"],
+        None,
+    )
+    .await;
+    let super_ = login(&a.app, "super@x.com", SENHA).await;
+    let (s, v) = a.chamar(Method::POST, &uri, &super_, desligar).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (s, _) = a.chamar(Method::GET, "/auth/eu", &token, None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
     assert_eq!(auditados(&pool, "desativar", Some("usuario")).await, 1);
 }
 

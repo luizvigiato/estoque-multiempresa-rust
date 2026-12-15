@@ -84,7 +84,8 @@ impl Endereco {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ColaboradorEntrada {
     pub nome: String,
-    pub cpf: String,
+    /// Obrigatorio ao criar. No `PUT`, ausente = mantem; presente exige `rh.dados_sensiveis`.
+    pub cpf: Option<String>,
     pub nascimento: Option<NaiveDate>,
     pub email: Option<String>,
     pub telefone: Option<String>,
@@ -103,7 +104,9 @@ impl ColaboradorEntrada {
         if !(1..=200).contains(&self.nome.trim().chars().count()) {
             return Err("nome");
         }
-        Cpf::parse(&self.cpf).map_err(|_| "cpf")?;
+        if let Some(c) = &self.cpf {
+            Cpf::parse(c).map_err(|_| "cpf")?;
+        }
         if self.nascimento.is_some_and(|n| n >= self.admissao) {
             return Err("nascimento");
         }
@@ -412,7 +415,7 @@ mod testes {
     fn colaborador() -> ColaboradorEntrada {
         ColaboradorEntrada {
             nome: "Ana".into(),
-            cpf: "529.982.247-25".into(),
+            cpf: Some("529.982.247-25".into()),
             nascimento: Some(d("1990-05-01")),
             email: Some("ana@x.com".into()),
             telefone: None,
@@ -438,7 +441,7 @@ mod testes {
         let hoje = d("2026-12-15");
         assert_eq!(colaborador().validar(hoje), Ok(()));
         let mut c = colaborador();
-        c.cpf = "529.982.247-24".into();
+        c.cpf = Some("529.982.247-24".into());
         assert_eq!(c.validar(hoje), Err("cpf"));
         let mut c = colaborador();
         c.nascimento = Some(d("2026-12-02"));

@@ -156,7 +156,7 @@ fn filial_invalida(e: sqlx::Error) -> ErroApi {
     }
 }
 
-/// Lista colaboradores ao alcance de `rh.ver`, por nome.
+/// Lista colaboradores ao alcance de `rh.ver`, por nome (e CPF exato, com `rh.dados_sensiveis`).
 #[utoipa::path(get, path = "/colaboradores", security(("bearer" = [])), params(FiltroColaboradores), responses(
     (status = 200, body = Vec<ColaboradorSaida>),
     (status = 403, description = "PERMISSAO_NEGADA"),
@@ -169,7 +169,13 @@ pub async fn listar(
 ) -> Result<axum::Json<Vec<ColaboradorSaida>>, ErroApi> {
     exigir_alguma(&auth, Permissao::RhVer)?;
     let busca = opcional(f.busca.as_deref());
-    let cpf = busca.as_deref().map(so_digitos).filter(|d| d.len() == 11);
+    // CPF completo e sensivel: sem `rh.dados_sensiveis` global a busca e so por nome (senao,
+    // com os digitos da mascara, poucas buscas exatas revelariam o CPF).
+    let cpf = busca
+        .as_deref()
+        .filter(|_| auth.filiais_com(Permissao::RhDadosSensiveis).is_none())
+        .map(so_digitos)
+        .filter(|d| d.len() == 11);
     let nome = busca.map(|b| escapar_like(&b));
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     // shortcut: lista inteira, sem paginacao; paginar por cursor (como /produtos) se uma
@@ -217,7 +223,7 @@ pub async fn obter(
     (status = 201, body = ColaboradorSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 409, description = "CONFLITO (campo cpf: ja cadastrado)"),
-    (status = 422, description = "DADOS_INVALIDOS (campo nome, cpf, nascimento, email, telefone, endereco.<campo>, cargo, setor, admissao ou filial_id)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo nome, cpf: obrigatorio, nascimento, email, telefone, endereco.<campo>, cargo, setor, admissao ou filial_id)"),
 ))]
 pub async fn criar(
     State(estado): State<Estado>,
@@ -227,7 +233,11 @@ pub async fn criar(
 ) -> Result<(StatusCode, axum::Json<ColaboradorSaida>), ErroApi> {
     exigir_na(&auth, Permissao::RhEditar, e.filial_id)?;
     e.validar(Utc::now().date_naive()).map_err(invalido)?;
-    let cpf = Cpf::parse(&e.cpf).map_err(|_| invalido("cpf"))?;
+    let cpf = e
+        .cpf
+        .as_deref()
+        .and_then(|c| Cpf::parse(c).ok())
+        .ok_or_else(|| invalido("cpf"))?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO colaborador (empresa_id, nome, cpf, nascimento, email, telefone, endereco, \
@@ -270,12 +280,13 @@ pub async fn criar(
 }
 
 /// Atualiza o cadastro. Trocar a lotacao exige `rh.editar` na filial antiga e na nova;
-/// trocar o CPF (dado sensivel) exige `rh.dados_sensiveis`.
+/// `cpf` ausente mantem o atual; presente (mesmo igual) exige `rh.dados_sensiveis` global,
+/// senao a resposta confirmaria um CPF adivinhado.
 #[utoipa::path(put, path = "/colaboradores/{id}", security(("bearer" = [])),
     params(("id" = Uuid, Path, description = "Id do colaborador")),
     request_body = ColaboradorEntrada, responses(
     (status = 200, body = ColaboradorSaida),
-    (status = 403, description = "PERMISSAO_NEGADA"),
+    (status = 403, description = "PERMISSAO_NEGADA (inclusive cpf enviado sem rh.dados_sensiveis global)"),
     (status = 404, description = "NAO_ENCONTRADO"),
     (status = 409, description = "CONFLITO (campo cpf: ja cadastrado)"),
     (status = 422, description = "DADOS_INVALIDOS (campo nome, cpf, nascimento, email, telefone, endereco.<campo>, cargo, setor, admissao: depois do desligamento, ou filial_id)"),
@@ -289,32 +300,37 @@ pub async fn atualizar(
 ) -> Result<axum::Json<ColaboradorSaida>, ErroApi> {
     exigir_alguma(&auth, Permissao::RhEditar)?;
     e.validar(Utc::now().date_naive()).map_err(invalido)?;
-    let cpf = Cpf::parse(&e.cpf).map_err(|_| invalido("cpf"))?;
+    let cpf = e
+        .cpf
+        .as_deref()
+        .map(Cpf::parse)
+        .transpose()
+        .map_err(|_| invalido("cpf"))?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let filial = lotacao(&mut tx, &auth, id, true).await?;
     exigir_na(&auth, Permissao::RhEditar, filial)?;
     exigir_na(&auth, Permissao::RhEditar, e.filial_id)?;
-    let (cpf_atual, desligamento): (String, Option<NaiveDate>) =
-        sqlx::query_as("SELECT cpf, desligamento FROM colaborador WHERE id = $1")
+    if cpf.is_some() {
+        auth.exigir_global(Permissao::RhDadosSensiveis)?;
+    }
+    let desligamento: Option<NaiveDate> =
+        sqlx::query_scalar("SELECT desligamento FROM colaborador WHERE id = $1")
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
-    if cpf.digitos() != cpf_atual {
-        auth.exigir_global(Permissao::RhDadosSensiveis)?;
-    }
     if desligamento.is_some_and(|d| e.admissao > d) {
         return Err(invalido("admissao"));
     }
     let antes = buscar(&mut tx, id).await?;
     sqlx::query(
-        "UPDATE colaborador SET nome = $2, cpf = $3, nascimento = $4, email = $5, telefone = $6, \
+        "UPDATE colaborador SET nome = $2, cpf = coalesce($3, cpf), nascimento = $4, email = $5, telefone = $6, \
                 endereco = $7, cargo = $8, setor = $9, filial_id = $10, tipo_contrato = $11, \
                 admissao = $12 \
          WHERE id = $1",
     )
     .bind(id)
     .bind(e.nome.trim())
-    .bind(cpf.digitos())
+    .bind(cpf.as_ref().map(Cpf::digitos))
     .bind(e.nascimento)
     .bind(opcional(e.email.as_deref()))
     .bind(opcional(e.telefone.as_deref()))
@@ -353,7 +369,7 @@ pub async fn atualizar(
     params(("id" = Uuid, Path, description = "Id do colaborador")),
     request_body = SituacaoColaboradorEntrada, responses(
     (status = 200, body = ColaboradorSaida),
-    (status = 403, description = "PERMISSAO_NEGADA"),
+    (status = 403, description = "PERMISSAO_NEGADA (inclusive desligar quem tem usuario.gerenciar global sem te-la)"),
     (status = 404, description = "NAO_ENCONTRADO"),
     (status = 409, description = "CONFLITO (campo situacao: mesma situacao, ou desligado para afastado)"),
     (status = 422, description = "DADOS_INVALIDOS (campo situacao: ferias; data_desligamento: obrigatoria so com desligado, nao antes da admissao; id: desligar a si mesmo)"),
@@ -385,21 +401,32 @@ pub async fn situacao(
     {
         return Err(invalido("data_desligamento"));
     }
+    let usuario: Option<(Uuid, bool)> = if e.situacao == Desligado {
+        sqlx::query_as(
+            "SELECT u.id, EXISTS (SELECT 1 FROM atribuicao a \
+                 JOIN perfil_permissao pp ON pp.perfil_id = a.perfil_id \
+                 WHERE a.usuario_id = u.id AND a.filial_id IS NULL AND pp.permissao = $2) \
+             FROM usuario u WHERE u.colaborador_id = $1 AND u.ativo FOR NO KEY UPDATE",
+        )
+        .bind(id)
+        .bind(Permissao::UsuarioGerenciar.as_str())
+        .fetch_optional(&mut *tx)
+        .await?
+    } else {
+        None
+    };
+    // Desligar um administrador de usuarios e desativa-lo: so quem tambem administra.
+    if usuario.is_some_and(|(_, admin)| admin) {
+        auth.exigir_global(Permissao::UsuarioGerenciar)?;
+    }
     sqlx::query("UPDATE colaborador SET situacao = $2, desligamento = $3 WHERE id = $1")
         .bind(id)
         .bind(para_texto(&e.situacao))
         .bind(e.data_desligamento)
         .execute(&mut *tx)
         .await?;
-    if e.situacao == Desligado {
-        let usuario: Option<Uuid> =
-            sqlx::query_scalar("SELECT id FROM usuario WHERE colaborador_id = $1 AND ativo")
-                .bind(id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        if let Some(u) = usuario {
-            desativar_usuario(&mut tx, &auth.ctx, ip_de(&ip), u).await?;
-        }
+    if let Some((u, _)) = usuario {
+        desativar_usuario(&mut tx, &auth.ctx, ip_de(&ip), u).await?;
     }
     auditoria::registrar(
         &mut tx,
