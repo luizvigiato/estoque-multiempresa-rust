@@ -438,6 +438,7 @@ fn alternar_situacao(s: &Shell, j: &AppWindow) {
 pub(crate) fn limpar(j: &AppWindow) {
     let g = j.global::<UsuariosUi>();
     g.set_linhas(modelo(Vec::new()));
+    g.set_opcoes_colaborador(modelo(Vec::new()));
     g.set_selecionada(-1);
     g.set_senha(SharedString::new());
     g.set_dialogo_aberto(false);

@@ -337,6 +337,7 @@ export component DialogoUsuario inherits Modal {
             campo: "nome";
             texto <=> UsuariosUi.nome;
             habilitado: !root.ocupado;
+            init => { self.focar(); }
         }
         CampoTexto {
             // Metades exatas: as duas linhas de campos ficam alinhadas.
