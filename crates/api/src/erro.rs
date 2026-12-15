@@ -102,7 +102,8 @@ impl From<sqlx::Error> for ErroApi {
             {
                 Self::novo(CodigoErro::EstoqueSaldoInsuficiente)
             }
-            // Classe 22: dado recusado pelo banco (ex.: byte nulo em texto, 22021/22P05).
+            // Classe 22: dado recusado pelo banco (ex.: byte nulo em texto, 22021/22P05; data
+            // fora do alcance do `date`, 22008).
             sqlx::Error::Database(d) if d.code().is_some_and(|c| c.starts_with("22")) => {
                 Self::novo(CodigoErro::DadosInvalidos)
             }

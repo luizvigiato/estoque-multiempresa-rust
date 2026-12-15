@@ -185,6 +185,9 @@ pub async fn criar(
     .await?;
     inserir_atribuicoes(&mut tx, auth.ctx.empresa_id, id, &e.atribuicoes).await?;
     let depois = buscar(&mut tx, Some(id)).await?.remove(0);
+    // `UsuarioSaida` nao traz o vinculo; a auditoria registra a qual colaborador.
+    let mut auditado = json!(depois);
+    auditado["colaborador_id"] = json!(colaborador);
     auditoria::registrar(
         &mut tx,
         &auth.ctx,
@@ -193,7 +196,7 @@ pub async fn criar(
             entidade: "usuario",
             entidade_id: id.to_string(),
             antes: None,
-            depois: Some(json!(depois)),
+            depois: Some(auditado),
             filial_id: None,
             ip: ip_de(&ip),
         },

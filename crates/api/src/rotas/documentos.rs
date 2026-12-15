@@ -133,6 +133,18 @@ async fn alvo(
     }
 }
 
+/// Documento na auditoria. De colaborador (LGPD) sem `nome_arquivo` nem `tipo`: dizem do
+/// que se trata (atestado, exame) e `auditoria.ver` nao e acesso a dado sensivel.
+fn auditado(mut v: serde_json::Value) -> serde_json::Value {
+    if v["entidade"] == "colaborador"
+        && let Some(o) = v.as_object_mut()
+    {
+        o.remove("nome_arquivo");
+        o.remove("tipo");
+    }
+    v
+}
+
 fn erro_multipart(e: &MultipartError) -> ErroApi {
     if e.status() == StatusCode::PAYLOAD_TOO_LARGE {
         ErroApi::novo(CodigoErro::ArquivoGrandeDemais)
@@ -334,7 +346,7 @@ pub async fn criar(
                 entidade: "documento",
                 entidade_id: id.to_string(),
                 antes: None,
-                depois: Some(serde_json::to_value(&doc).unwrap_or_default()),
+                depois: Some(auditado(json!(doc))),
                 filial_id: filial,
                 ip: ip_de(&ip),
             },
@@ -473,12 +485,12 @@ pub async fn conteudo(
             entidade: "documento",
             entidade_id: id.to_string(),
             antes: None,
-            depois: Some(json!({
+            depois: Some(auditado(json!({
                 "entidade": entidade,
                 "entidade_id": entidade_id,
                 "nome_arquivo": nome,
                 "sha256": sha256,
-            })),
+            }))),
             filial_id: filial,
             ip: ip_de(&ip),
         },
@@ -540,7 +552,7 @@ pub async fn remover(
             acao: "excluir",
             entidade: "documento",
             entidade_id: id.to_string(),
-            antes: Some(serde_json::to_value(saida(antes)).unwrap_or_default()),
+            antes: Some(auditado(json!(saida(antes)))),
             depois: Some(
                 json!({ "removido_em": removido_em, "removido_por": auth.ctx.usuario_id }),
             ),

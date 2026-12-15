@@ -841,6 +841,17 @@ async fn documento_colaborador_exige_sensiveis(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::NO_CONTENT);
     assert_eq!(auditados(&pool, "excluir", Some("documento")).await, 1);
+    // LGPD: nome do arquivo e tipo do documento de colaborador ficam fora da auditoria
+    // (tipo "contrato", arquivo "contrato.pdf").
+    let trilha: String = sqlx::query_scalar(
+        "SELECT string_agg(coalesce(antes::text, '') || coalesce(depois::text, ''), ' ') \
+         FROM auditoria WHERE entidade = 'documento'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(trilha.contains(&c.to_string()), "{trilha}");
+    assert!(!trilha.contains("contrato"), "{trilha}");
 }
 
 #[sqlx::test]

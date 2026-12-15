@@ -525,6 +525,7 @@ async fn usuario_para_colaborador_existente(pool: PgPool) {
     .await
     .unwrap();
     assert_eq!(depois["email"], "b@a.com");
+    assert_eq!(depois["colaborador_id"], c.to_string());
     login(&a, "b@a.com", "outra-senha-9").await;
 
     // Segundo usuario no mesmo colaborador.
@@ -590,6 +591,20 @@ async fn usuario_para_colaborador_existente(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
+    let depois: Value = sqlx::query_scalar(
+        "SELECT depois FROM auditoria WHERE acao = 'criar' AND entidade = 'usuario' \
+         AND entidade_id = $1",
+    )
+    .bind(v["id"].as_str().unwrap())
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let minimo: Uuid =
+        sqlx::query_scalar("SELECT colaborador_id FROM usuario WHERE email = 'c@a.com'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(depois["colaborador_id"], minimo.to_string());
 }
 
 #[sqlx::test(migrations = "./migrations")]

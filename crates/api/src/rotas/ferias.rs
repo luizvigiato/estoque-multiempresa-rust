@@ -121,8 +121,9 @@ pub async fn registrar(
     e.validar()
         .map_err(|c| ErroApi::com_campo(CodigoErro::DadosInvalidos, c))?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    // FOR SHARE antes de tudo: um desligamento concorrente (FOR NO KEY UPDATE) espera ou
-    // ja terminou, e a lotacao lida abaixo nao muda ate o commit.
+    // Trava antes de conferir a visibilidade para que a lotacao conferida seja a que vale
+    // ate o commit; FOR SHARE tambem faz um desligamento concorrente esperar ou ja ter
+    // terminado. Inexistente aqui = 404, como fora do alcance.
     let situacao: String =
         sqlx::query_scalar("SELECT situacao FROM colaborador WHERE id = $1 FOR SHARE")
             .bind(id)

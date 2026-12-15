@@ -330,3 +330,20 @@ async fn ferias_de_outra_filial_404(pool: PgPool) {
         .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
 }
+
+#[sqlx::test]
+async fn data_fora_do_alcance_do_banco_422(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let c = a.colaborador(a.f1).await;
+    // chrono aceita o ano -5000 (passa do JSON e do dominio); o `date` do Postgres comeca
+    // em 4713 a.C. e recusa com 22008.
+    let p = periodo("integral", "-5000-01-01", "-5000-01-05");
+    let e: dominio::rh::FeriasEntrada = serde_json::from_value(p.clone()).unwrap();
+    assert_eq!(e.validar(), Ok(5));
+    let (s, v) = a.registrar(c, p).await;
+    assert_eq!(
+        (s, v["codigo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("DADOS_INVALIDOS")),
+        "{v}"
+    );
+}
