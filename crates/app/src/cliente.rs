@@ -85,6 +85,7 @@ fn entidade_texto(e: TipoEntidadeDocumento) -> &'static str {
     match e {
         TipoEntidadeDocumento::Parceiro => "parceiro",
         TipoEntidadeDocumento::Nota => "nota",
+        TipoEntidadeDocumento::Colaborador => "colaborador",
     }
 }
 

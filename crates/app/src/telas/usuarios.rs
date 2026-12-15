@@ -280,8 +280,10 @@ fn salvar(s: &Shell, j: &AppWindow) {
         return erro_campo(j, "senha", "SENHA_CURTA");
     }
     let pedido = UsuarioEntrada {
-        nome: g.get_nome().trim().to_owned(),
-        cpf: cpf.digitos().to_owned(),
+        nome: Some(g.get_nome().trim().to_owned()),
+        cpf: Some(cpf.digitos().to_owned()),
+        // Task 6: escolher colaborador existente.
+        colaborador_id: None,
         email: g.get_email().trim().to_owned(),
         senha: g.get_senha().into(),
         atribuicoes,

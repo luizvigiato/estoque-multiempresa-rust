@@ -114,6 +114,8 @@ async fn alvo(
             }
             Ok(Some(filial))
         }
+        // Task 4: documentos de colaborador (`rh.dados_sensiveis`); `validar` ainda nao aceita.
+        TipoEntidadeDocumento::Colaborador => Err(ErroApi::novo(CodigoErro::NaoEncontrado)),
     }
 }
 

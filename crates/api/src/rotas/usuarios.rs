@@ -7,6 +7,7 @@ use dominio::{
     documentos::Cpf,
     erros::CodigoErro,
     permissoes::Permissao,
+    rh::OrigemColaborador,
 };
 use serde_json::json;
 use sqlx::PgConnection;
@@ -117,10 +118,15 @@ pub async fn criar(
     Json(e): Json<UsuarioEntrada>,
 ) -> Result<(StatusCode, axum::Json<UsuarioSaida>), ErroApi> {
     auth.exigir_global(Permissao::UsuarioGerenciar)?;
-    if e.nome.trim().is_empty() {
+    let (nome, cpf) = match e.origem().map_err(invalido)? {
+        OrigemColaborador::Novo { nome, cpf } => (nome, cpf),
+        // Task 4: vincular colaborador existente.
+        OrigemColaborador::Existente(_) => return Err(invalido("colaborador_id")),
+    };
+    if nome.trim().is_empty() {
         return Err(invalido("nome"));
     }
-    let cpf = Cpf::parse(&e.cpf).map_err(|_| invalido("cpf"))?;
+    let cpf = Cpf::parse(&cpf).map_err(|_| invalido("cpf"))?;
     let email = e.email.trim();
     if !email.contains('@') {
         return Err(invalido("email"));
@@ -138,7 +144,7 @@ pub async fn criar(
         "INSERT INTO colaborador (empresa_id, nome, cpf) VALUES ($1, $2, $3) RETURNING id",
     )
     .bind(auth.ctx.empresa_id)
-    .bind(e.nome.trim())
+    .bind(nome.trim())
     .bind(cpf.digitos())
     .fetch_one(&mut *tx)
     .await?;

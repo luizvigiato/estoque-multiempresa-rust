@@ -255,6 +255,7 @@ pub struct MesQualidade {
 pub enum TipoEntidadeDocumento {
     Parceiro,
     Nota,
+    Colaborador,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

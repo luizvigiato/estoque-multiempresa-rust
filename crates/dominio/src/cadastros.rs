@@ -5,6 +5,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use crate::permissoes::Permissao;
+use crate::rh::OrigemColaborador;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -113,12 +114,31 @@ pub struct AtribuicaoSaida {
 #[derive(Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct UsuarioEntrada {
-    pub nome: String,
-    pub cpf: String,
+    /// Com `cpf`, cria um colaborador minimo. Exclusivo com `colaborador_id`.
+    pub nome: Option<String>,
+    pub cpf: Option<String>,
+    /// Colaborador ja cadastrado (sem usuario, nao desligado).
+    pub colaborador_id: Option<Uuid>,
     pub email: String,
     /// Minimo de 10 caracteres.
     pub senha: String,
     pub atribuicoes: Vec<AtribuicaoEntrada>,
+}
+
+impl UsuarioEntrada {
+    /// `colaborador_id` ou `nome`+`cpf`, nunca os dois. Erro = nome do campo.
+    pub fn origem(&self) -> Result<OrigemColaborador, &'static str> {
+        match (self.colaborador_id, &self.nome, &self.cpf) {
+            (Some(_), Some(_), _) | (Some(_), _, Some(_)) => Err("colaborador_id"),
+            (Some(id), None, None) => Ok(OrigemColaborador::Existente(id)),
+            (None, None, _) => Err("nome"),
+            (None, _, None) => Err("cpf"),
+            (None, Some(nome), Some(cpf)) => Ok(OrigemColaborador::Novo {
+                nome: nome.clone(),
+                cpf: cpf.clone(),
+            }),
+        }
+    }
 }
 
 /// Nunca inclui senha nem hash.
