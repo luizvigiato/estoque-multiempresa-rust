@@ -201,16 +201,32 @@ pub struct ColaboradorSaida {
     pub email: Option<String>,
     pub telefone: Option<String>,
     pub endereco: Option<Endereco>,
-    pub cargo: String,
+    /// `cargo`, `tipo_contrato` e `admissao` nulos: colaborador minimo (criado junto com
+    /// o usuario), cadastro ainda nao completado.
+    pub cargo: Option<String>,
     pub setor: Option<String>,
     pub filial_id: Option<Uuid>,
     pub filial_nome: Option<String>,
-    pub tipo_contrato: TipoContrato,
-    pub admissao: NaiveDate,
+    pub tipo_contrato: Option<TipoContrato>,
+    pub admissao: Option<NaiveDate>,
     pub desligamento: Option<NaiveDate>,
     /// Situacao efetiva (pode ser `ferias`).
     pub situacao: SituacaoColaborador,
     pub usuario_id: Option<Uuid>,
+}
+
+/// Filtro de `GET /colaboradores`; `busca` casa o nome ou o CPF exato.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema, utoipa::IntoParams))]
+#[cfg_attr(feature = "openapi", into_params(parameter_in = Query))]
+pub struct FiltroColaboradores {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub busca: Option<String>,
+    /// Situacao efetiva (`ferias` inclusive).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub situacao: Option<SituacaoColaborador>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filial_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

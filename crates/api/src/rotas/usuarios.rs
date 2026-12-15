@@ -11,13 +11,14 @@ use dominio::{
 };
 use serde_json::json;
 use sqlx::PgConnection;
+use std::net::IpAddr;
 use uuid::Uuid;
 
 use super::{Ip, ip_de};
 use crate::{
     auditoria::{self, Evento},
     auth::{Autenticado, senha::gerar_hash},
-    db::tenant::iniciar,
+    db::tenant::{Contexto, iniciar},
     erro::{ErroApi, Json, Path},
     estado::Estado,
 };
@@ -244,24 +245,24 @@ pub async fn atribuicoes(
     Ok(axum::Json(depois))
 }
 
-async fn mudar_situacao(
-    estado: Estado,
-    ip: Ip,
-    auth: Autenticado,
+/// Liga/desliga o usuario (desligar revoga as sessoes) e audita, na transacao do chamador.
+/// Ninguem desativa a si mesmo.
+async fn alterar_ativo(
+    tx: &mut PgConnection,
+    ctx: &Contexto,
+    ip: Option<IpAddr>,
     id: Uuid,
     ativo: bool,
-) -> Result<axum::Json<UsuarioSaida>, ErroApi> {
-    auth.exigir_global(Permissao::UsuarioGerenciar)?;
-    if !ativo && auth.ctx.usuario_id == Some(id) {
+) -> Result<UsuarioSaida, ErroApi> {
+    if !ativo && ctx.usuario_id == Some(id) {
         return Err(invalido("id"));
     }
-    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     sqlx::query_scalar::<_, Uuid>("SELECT id FROM usuario WHERE id = $1 FOR UPDATE")
         .bind(id)
         .fetch_optional(&mut *tx)
         .await?
         .ok_or(ErroApi::novo(CodigoErro::NaoEncontrado))?;
-    let antes = buscar(&mut tx, Some(id)).await?.remove(0);
+    let antes = buscar(tx, Some(id)).await?.remove(0);
     sqlx::query("UPDATE usuario SET ativo = $2 WHERE id = $1")
         .bind(id)
         .bind(ativo)
@@ -273,10 +274,10 @@ async fn mudar_situacao(
             .execute(&mut *tx)
             .await?;
     }
-    let depois = buscar(&mut tx, Some(id)).await?.remove(0);
+    let depois = buscar(tx, Some(id)).await?.remove(0);
     auditoria::registrar(
-        &mut tx,
-        &auth.ctx,
+        tx,
+        ctx,
         Evento {
             acao: if ativo { "reativar" } else { "desativar" },
             entidade: "usuario",
@@ -284,10 +285,34 @@ async fn mudar_situacao(
             antes: Some(json!(antes)),
             depois: Some(json!(depois)),
             filial_id: None,
-            ip: ip_de(&ip),
+            ip,
         },
     )
     .await?;
+    Ok(depois)
+}
+
+/// Desativa o usuario e revoga as sessoes (auditado como `desativar`); tambem usado ao
+/// desligar o colaborador.
+pub(crate) async fn desativar_usuario(
+    tx: &mut PgConnection,
+    ctx: &Contexto,
+    ip: Option<IpAddr>,
+    id: Uuid,
+) -> Result<UsuarioSaida, ErroApi> {
+    alterar_ativo(tx, ctx, ip, id, false).await
+}
+
+async fn mudar_situacao(
+    estado: Estado,
+    ip: Ip,
+    auth: Autenticado,
+    id: Uuid,
+    ativo: bool,
+) -> Result<axum::Json<UsuarioSaida>, ErroApi> {
+    auth.exigir_global(Permissao::UsuarioGerenciar)?;
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let depois = alterar_ativo(&mut tx, &auth.ctx, ip_de(&ip), id, ativo).await?;
     tx.commit().await?;
     Ok(axum::Json(depois))
 }

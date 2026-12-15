@@ -80,7 +80,7 @@ pub async fn chamar(
 }
 
 /// CPF valido e unico no processo (DVs calculados).
-fn cpf_unico() -> String {
+pub fn cpf_unico() -> String {
     use std::sync::atomic::{AtomicU32, Ordering};
     static SEQ: AtomicU32 = AtomicU32::new(0);
     let base = 100_000_000 + SEQ.fetch_add(1, Ordering::Relaxed);

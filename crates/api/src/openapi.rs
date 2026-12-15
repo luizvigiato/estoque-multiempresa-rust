@@ -80,6 +80,13 @@ impl Modify for EsquemaBearer {
         crate::rotas::usuarios::atribuicoes,
         crate::rotas::usuarios::desativar,
         crate::rotas::usuarios::reativar,
+        crate::rotas::colaboradores::listar,
+        crate::rotas::colaboradores::obter,
+        crate::rotas::colaboradores::criar,
+        crate::rotas::colaboradores::atualizar,
+        crate::rotas::colaboradores::situacao,
+        crate::rotas::colaboradores::ver_sensiveis,
+        crate::rotas::colaboradores::atualizar_sensiveis,
     ),
     modifiers(&EsquemaBearer),
 )]

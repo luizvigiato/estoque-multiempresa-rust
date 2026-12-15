@@ -242,6 +242,10 @@ msgctxt "AuditoriaUi"
 msgid "Download"
 msgstr "Download"
 
+msgctxt "AuditoriaUi"
+msgid "Leitura de dados sensíveis"
+msgstr "Sensitive data viewed"
+
 #: crates/app/ui/telas/auditoria.slint:62
 msgctxt "AuditoriaUi"
 msgid "Todas"
@@ -2688,6 +2692,14 @@ msgstr "Stock movement"
 msgctxt "AuditoriaUi"
 msgid "Transferência"
 msgstr "Transfer"
+
+msgctxt "AuditoriaUi"
+msgid "Colaborador"
+msgstr "Employee"
+
+msgctxt "AuditoriaUi"
+msgid "Dados sensíveis de colaborador"
+msgstr "Employee sensitive data"
 
 #: crates/app/ui/app.slint:587
 msgctxt "AppWindow"

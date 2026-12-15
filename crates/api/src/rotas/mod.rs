@@ -1,4 +1,5 @@
 pub mod auditoria;
+pub mod colaboradores;
 pub mod documentos;
 pub mod empresa;
 pub mod estoque;

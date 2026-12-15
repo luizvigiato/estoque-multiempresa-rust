@@ -159,6 +159,22 @@ fn roteador() -> Router<Estado> {
         )
         .route("/usuarios/{id}/desativar", post(rotas::usuarios::desativar))
         .route("/usuarios/{id}/reativar", post(rotas::usuarios::reativar))
+        .route(
+            "/colaboradores",
+            get(rotas::colaboradores::listar).post(rotas::colaboradores::criar),
+        )
+        .route(
+            "/colaboradores/{id}",
+            get(rotas::colaboradores::obter).put(rotas::colaboradores::atualizar),
+        )
+        .route(
+            "/colaboradores/{id}/situacao",
+            post(rotas::colaboradores::situacao),
+        )
+        .route(
+            "/colaboradores/{id}/sensiveis",
+            get(rotas::colaboradores::ver_sensiveis).put(rotas::colaboradores::atualizar_sensiveis),
+        )
         // Cliente lento ou consulta presa nao seguram conexao e transacao para sempre.
         // So vale para as rotas acima: o envio de documento tem prazo proprio.
         .route_layer(prazo(30))

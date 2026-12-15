@@ -64,6 +64,7 @@ pub const CAMPOS_UNICOS: &[(&str, &str)] = &[
     ("produto_empresa_id_codigo_key", "codigo"),
     ("produto_empresa_id_ean_key", "ean"),
     ("parceiro_empresa_id_documento_key", "documento"),
+    ("colaborador_empresa_id_cpf_key", "cpf"),
     (
         "nota_empresa_id_parceiro_id_tipo_serie_numero_key",
         "numero",
