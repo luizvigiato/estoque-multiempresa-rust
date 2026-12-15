@@ -1,7 +1,8 @@
 //! Tela Usuarios: lista (`GET /usuarios`, com perfis e filiais para os resumos e opcoes),
-//! novo (`POST`), atribuicoes (`PUT /usuarios/{id}/atribuicoes`, substitui todas) e
+//! novo (`POST`, a partir de um colaborador existente ou com nome e CPF), atribuicoes (`PUT /usuarios/{id}/atribuicoes`, substitui todas) e
 //! desativar/reativar (`POST /usuarios/{id}/desativar|reativar`).
 use super::shell::{Shell, erro_campo, modelo};
+use crate::cliente::ErroCliente;
 use crate::{AppWindow, ErroCampo, LinhaAtribuicao, LinhaUsuario, UsuariosUi};
 use dominio::{
     cadastros::{
@@ -9,9 +10,22 @@ use dominio::{
         UsuarioSaida,
     },
     documentos::Cpf,
+    erros::CodigoErro,
+    permissoes::Permissao,
+    rh::{ColaboradorSaida, FiltroColaboradores, SituacaoColaborador},
 };
 use slint::{ComponentHandle, Model, SharedString};
 use uuid::Uuid;
+
+/// Campos do usuario novo cujo erro da API destaca o campo.
+const CAMPOS: &[&str] = &[
+    "colaborador_id",
+    "nome",
+    "cpf",
+    "email",
+    "senha",
+    "atribuicoes",
+];
 
 /// Minimo da API para a senha.
 const SENHA_MINIMA: usize = 10;
@@ -128,6 +142,14 @@ fn indice(i: Option<usize>) -> i32 {
     i.and_then(|i| i32::try_from(i).ok()).unwrap_or(-1)
 }
 
+/// Colaboradores que podem ganhar usuario: sem usuario e nao desligados (a API confere de novo).
+#[must_use]
+pub fn colaboradores_livres(v: &[ColaboradorSaida]) -> Vec<&ColaboradorSaida> {
+    v.iter()
+        .filter(|c| c.usuario_id.is_none() && c.situacao != SituacaoColaborador::Desligado)
+        .collect()
+}
+
 /// CPF com mascara se valido; senao o texto como veio.
 fn formatar_cpf(s: &str) -> String {
     Cpf::parse(s).map_or_else(|_| s.to_owned(), |c| c.to_string())
@@ -135,7 +157,7 @@ fn formatar_cpf(s: &str) -> String {
 
 pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<UsuariosUi>();
-    let novo = s.com(|_, j, ()| {
+    let novo = s.com(|s, j, ()| {
         j.global::<ErroCampo>().set_campo(SharedString::new());
         let g = j.global::<UsuariosUi>();
         g.set_id(SharedString::new());
@@ -146,6 +168,7 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
         g.set_proprio(false);
         g.set_atribuicoes(modelo(Vec::new()));
         g.set_dialogo_aberto(true);
+        carregar_livres(s, j);
     });
     g.on_novo(move || novo(()));
     g.on_editar_atribuicoes(s.com(editar_atribuicoes));
@@ -208,6 +231,50 @@ pub(crate) fn carregar(s: &Shell) {
     );
 }
 
+/// Opcoes do combo "Colaborador": "Novo" e, com `rh.ver` em alguma atribuicao, os
+/// colaboradores visiveis sem usuario. Sem `rh.ver` so "Novo" (a UI explica).
+fn carregar_livres(s: &Shell, j: &AppWindow) {
+    let g = j.global::<UsuariosUi>();
+    let rotulo_novo = g.get_rotulo_novo_colaborador();
+    g.set_opcoes_colaborador(modelo(vec![rotulo_novo.clone()]));
+    g.set_colaborador(0);
+    let (cliente, com_rh, seq) = {
+        let mut e = s.estado.borrow_mut();
+        e.seq_livres += 1;
+        e.colaboradores_livres.clear();
+        let com_rh = e.sessao.as_ref().is_some_and(|x| {
+            x.eu.atribuicoes
+                .iter()
+                .any(|a| a.permissoes.contains(&Permissao::RhVer))
+        });
+        (e.cliente_sessao(), com_rh, e.seq_livres)
+    };
+    g.set_sem_rh(!com_rh);
+    let (Some(cliente), true) = (cliente, com_rh) else {
+        return;
+    };
+    s.carregar(
+        async move { cliente.colaboradores(&FiltroColaboradores::default()).await },
+        move |s, j, v| {
+            let mut e = s.estado.borrow_mut();
+            if e.seq_livres != seq {
+                return;
+            }
+            let livres = colaboradores_livres(&v);
+            j.global::<UsuariosUi>().set_opcoes_colaborador(modelo(
+                std::iter::once(rotulo_novo)
+                    .chain(
+                        livres
+                            .iter()
+                            .map(|c| format!("{} ({})", c.nome, c.cpf_mascarado).into()),
+                    )
+                    .collect(),
+            ));
+            e.colaboradores_livres = livres.iter().map(|c| c.id).collect();
+        },
+    );
+}
+
 fn mostrar(e: &super::shell::Estado, j: &AppWindow) {
     let Some(eu) = e.sessao.as_ref().map(|s| s.eu.usuario.id) else {
         return;
@@ -236,7 +303,7 @@ fn mostrar(e: &super::shell::Estado, j: &AppWindow) {
 
 fn salvar(s: &Shell, j: &AppWindow) {
     let g = j.global::<UsuariosUi>();
-    let (cliente, atribuicoes, eu) = {
+    let (cliente, atribuicoes, eu, colaborador_id) = {
         let estado = s.estado.borrow();
         let Some(cliente) = estado.cliente_sessao() else {
             return;
@@ -245,7 +312,12 @@ fn salvar(s: &Shell, j: &AppWindow) {
         let linhas: Vec<_> = g.get_atribuicoes().iter().collect();
         let atribuicoes = atribuicoes_da_ui(&linhas, &filiais_ativas(&estado.filiais), &perfis);
         let eu = estado.sessao.as_ref().map(|s| s.eu.usuario.id);
-        (cliente, atribuicoes, eu)
+        // 0 = "Novo (nome e CPF)"; depois, os livres na ordem do combo.
+        let colaborador_id = usize::try_from(g.get_colaborador() - 1)
+            .ok()
+            .and_then(|i| estado.colaboradores_livres.get(i))
+            .copied();
+        (cliente, atribuicoes, eu, colaborador_id)
     };
     let atribuicoes = match atribuicoes {
         Ok(v) => v,
@@ -272,26 +344,43 @@ fn salvar(s: &Shell, j: &AppWindow) {
         );
         return;
     }
-    let cpf = g.get_cpf();
-    let Ok(cpf) = Cpf::parse(&cpf) else {
-        return erro_campo(j, "cpf", "DADOS_INVALIDOS");
+    let (nome, cpf) = if colaborador_id.is_some() {
+        (None, None)
+    } else {
+        let Ok(cpf) = Cpf::parse(&g.get_cpf()) else {
+            return erro_campo(j, "cpf", "DADOS_INVALIDOS");
+        };
+        (
+            Some(g.get_nome().trim().to_owned()),
+            Some(cpf.digitos().to_owned()),
+        )
     };
     if g.get_senha().chars().count() < SENHA_MINIMA {
         return erro_campo(j, "senha", "SENHA_CURTA");
     }
     let pedido = UsuarioEntrada {
-        nome: Some(g.get_nome().trim().to_owned()),
-        cpf: Some(cpf.digitos().to_owned()),
-        // Task 6: escolher colaborador existente.
-        colaborador_id: None,
+        nome,
+        cpf,
+        colaborador_id,
         email: g.get_email().trim().to_owned(),
         senha: g.get_senha().into(),
         atribuicoes,
     };
     s.enviar(
-        &["nome", "cpf", "email", "senha", "atribuicoes"],
-        async move { cliente.criar_usuario(&pedido).await },
-        concluir,
+        CAMPOS,
+        // O erro volta como valor: colaborador que deixou de estar livre tem mensagem propria.
+        async move { Ok(cliente.criar_usuario(&pedido).await) },
+        move |s, j, r| match r {
+            Ok(u) => concluir(s, j, u),
+            Err(ErroCliente::Api {
+                codigo: CodigoErro::Conflito,
+                campo: Some(c),
+            }) if c == "colaborador_id" => {
+                carregar_livres(s, j);
+                erro_campo(j, "colaborador_id", "COLABORADOR_INDISPONIVEL");
+            }
+            Err(e) => s.erro_de_envio(j, &e, CAMPOS),
+        },
     );
 }
 
@@ -469,6 +558,39 @@ mod testes {
                 .len(),
             2
         );
+    }
+
+    #[test]
+    fn livres_sem_usuario_e_nao_desligados() {
+        let c = |nome: &str, usuario, situacao| ColaboradorSaida {
+            id: Uuid::new_v4(),
+            nome: nome.into(),
+            cpf_mascarado: String::new(),
+            nascimento: None,
+            email: None,
+            telefone: None,
+            endereco: None,
+            cargo: None,
+            setor: None,
+            filial_id: None,
+            filial_nome: None,
+            tipo_contrato: None,
+            admissao: None,
+            desligamento: None,
+            situacao,
+            usuario_id: usuario,
+        };
+        let v = [
+            c("A", None, SituacaoColaborador::Ferias),
+            c("B", Some(Uuid::new_v4()), SituacaoColaborador::Ativo),
+            c("C", None, SituacaoColaborador::Desligado),
+            c("D", None, SituacaoColaborador::Afastado),
+        ];
+        let nomes: Vec<_> = colaboradores_livres(&v)
+            .iter()
+            .map(|c| c.nome.as_str())
+            .collect();
+        assert_eq!(nomes, ["A", "D"]);
     }
 
     #[test]

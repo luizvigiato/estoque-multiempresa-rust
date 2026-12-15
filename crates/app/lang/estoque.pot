@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-15 20:24+0000\n"
+"POT-Creation-Date: 2026-12-15 20:56+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -107,95 +107,95 @@ msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:366 crates/app/ui/app.slint:652
-#: crates/app/ui/app.slint:366 crates/app/ui/app.slint:652
+#: crates/app/ui/app.slint:366 crates/app/ui/app.slint:666
+#: crates/app/ui/app.slint:366 crates/app/ui/app.slint:666
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:604
+#: crates/app/ui/app.slint:618
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:604
+#: crates/app/ui/app.slint:618
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:606
+#: crates/app/ui/app.slint:620
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr ""
 
-#: crates/app/ui/app.slint:607
+#: crates/app/ui/app.slint:621
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:608
+#: crates/app/ui/app.slint:622
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:608
+#: crates/app/ui/app.slint:622
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:622
+#: crates/app/ui/app.slint:636
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:623
+#: crates/app/ui/app.slint:637
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:624
+#: crates/app/ui/app.slint:638
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
 #. Parceiros e colaboradores: detalhe; notas e transferencias: itens.
-#: crates/app/ui/app.slint:637
+#: crates/app/ui/app.slint:651
 msgctxt "AppWindow"
 msgid "Descartar alterações?"
 msgstr ""
 
 #. Parceiros e colaboradores: detalhe; notas e transferencias: itens.
-#: crates/app/ui/app.slint:637
+#: crates/app/ui/app.slint:651
 msgctxt "AppWindow"
 msgid "Descartar itens?"
 msgstr ""
 
-#: crates/app/ui/app.slint:639
+#: crates/app/ui/app.slint:653
 msgctxt "AppWindow"
 msgid "As alterações deste parceiro ainda não foram salvas e serão perdidas."
 msgstr ""
 
-#: crates/app/ui/app.slint:641
+#: crates/app/ui/app.slint:655
 msgctxt "AppWindow"
 msgid "As alterações deste colaborador ainda não foram salvas e serão perdidas."
 msgstr ""
 
-#: crates/app/ui/app.slint:642
+#: crates/app/ui/app.slint:656
 msgctxt "AppWindow"
 msgid "Os itens adicionados ainda não foram registrados e serão perdidos."
 msgstr ""
 
-#: crates/app/ui/app.slint:643
+#: crates/app/ui/app.slint:657
 msgctxt "AppWindow"
 msgid "Descartar"
 msgstr ""
 
-#: crates/app/ui/app.slint:644
+#: crates/app/ui/app.slint:658
 msgctxt "AppWindow"
 msgid "Continuar editando"
 msgstr ""
 
-#: crates/app/ui/app.slint:653
+#: crates/app/ui/app.slint:667
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""
@@ -566,557 +566,761 @@ msgctxt "TelaAuditoria"
 msgid "Carregar mais"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:36
-#: crates/app/ui/telas/colaboradores.slint:36
+#: crates/app/ui/telas/colaboradores.slint:50
+#: crates/app/ui/telas/colaboradores.slint:50
 msgctxt "ColaboradoresUi"
 msgid "Todas"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:37
+#: crates/app/ui/telas/colaboradores.slint:51
 msgctxt "ColaboradoresUi"
 msgid "Sem lotação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:39
+#: crates/app/ui/telas/colaboradores.slint:53
 msgctxt "ColaboradoresUi"
 msgid "CLT"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:39
+#: crates/app/ui/telas/colaboradores.slint:53
 msgctxt "ColaboradoresUi"
 msgid "PJ"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:39
+#: crates/app/ui/telas/colaboradores.slint:53
 msgctxt "ColaboradoresUi"
 msgid "Estágio"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:39
+#: crates/app/ui/telas/colaboradores.slint:53
 msgctxt "ColaboradoresUi"
 msgid "Temporário"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:107
+#. `rh.editar` na lotacao e nao desligado
+#: crates/app/ui/telas/colaboradores.slint:124
+msgctxt "ColaboradoresUi"
+msgid "Integral"
+msgstr ""
+
+#. `rh.editar` na lotacao e nao desligado
+#: crates/app/ui/telas/colaboradores.slint:124
+msgctxt "ColaboradoresUi"
+msgid "Fracionada"
+msgstr ""
+
+#. `rh.editar` na lotacao e nao desligado
+#: crates/app/ui/telas/colaboradores.slint:124
+msgctxt "ColaboradoresUi"
+msgid "Coletiva"
+msgstr ""
+
+#. `rh.editar` na lotacao e nao desligado
+#: crates/app/ui/telas/colaboradores.slint:124
+msgctxt "ColaboradoresUi"
+msgid "Abono pecuniário"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:148
 msgctxt "ColaboradoresUi"
 msgid "Ativo"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:108
+#: crates/app/ui/telas/colaboradores.slint:149
 msgctxt "ColaboradoresUi"
 msgid "Afastado"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:109
+#: crates/app/ui/telas/colaboradores.slint:150
 msgctxt "ColaboradoresUi"
 msgid "Férias"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:110
+#: crates/app/ui/telas/colaboradores.slint:151
 msgctxt "ColaboradoresUi"
 msgid "Desligado"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:115
+#: crates/app/ui/telas/colaboradores.slint:156
 msgctxt "ColaboradoresUi"
 msgid "Em atividade."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:116
+#: crates/app/ui/telas/colaboradores.slint:157
 msgctxt "ColaboradoresUi"
 msgid "Afastado temporariamente (licença, auxílio-doença e similares)."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:117
+#: crates/app/ui/telas/colaboradores.slint:158
 msgctxt "ColaboradoresUi"
 msgid "Em férias hoje. Volta a ativo ao fim do período."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:118
+#: crates/app/ui/telas/colaboradores.slint:159
 msgctxt "ColaboradoresUi"
 msgid "Desligado em {}. Pode ser readmitido."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:124
+#: crates/app/ui/telas/colaboradores.slint:165
 msgctxt "ColaboradoresUi"
 msgid "Readmitir"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:125
+#: crates/app/ui/telas/colaboradores.slint:166
 msgctxt "ColaboradoresUi"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:126
+#: crates/app/ui/telas/colaboradores.slint:167
 msgctxt "ColaboradoresUi"
 msgid "Afastar"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:127
+#: crates/app/ui/telas/colaboradores.slint:168
 msgctxt "ColaboradoresUi"
 msgid "Desligar"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:132
+#: crates/app/ui/telas/colaboradores.slint:173
 msgctxt "ColaboradoresUi"
 msgid "Readmitir colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:133
+#: crates/app/ui/telas/colaboradores.slint:174
 msgctxt "ColaboradoresUi"
 msgid "Reativar colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:134
+#: crates/app/ui/telas/colaboradores.slint:175
 msgctxt "ColaboradoresUi"
 msgid "Afastar colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:135
+#: crates/app/ui/telas/colaboradores.slint:176
 msgctxt "ColaboradoresUi"
 msgid "Desligar colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:152
+#: crates/app/ui/telas/colaboradores.slint:193
 msgctxt "SeloIncompleto"
 msgid "Cadastro incompleto"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:167
+#: crates/app/ui/telas/colaboradores.slint:208
 msgctxt "ListaColaboradores"
 msgid "Buscar"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:168
+#: crates/app/ui/telas/colaboradores.slint:209
 msgctxt "ListaColaboradores"
 msgid "Nome ou CPF"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:168
+#: crates/app/ui/telas/colaboradores.slint:209
 msgctxt "ListaColaboradores"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:176
-#: crates/app/ui/telas/colaboradores.slint:176
+#: crates/app/ui/telas/colaboradores.slint:217
+#: crates/app/ui/telas/colaboradores.slint:217
 msgctxt "ListaColaboradores"
 msgid "Situação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:184
-#: crates/app/ui/telas/colaboradores.slint:184
+#: crates/app/ui/telas/colaboradores.slint:225
+#: crates/app/ui/telas/colaboradores.slint:225
 msgctxt "ListaColaboradores"
 msgid "Lotação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:195
+#: crates/app/ui/telas/colaboradores.slint:236
 msgctxt "ListaColaboradores"
 msgid "Nome e CPF"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:196
+#: crates/app/ui/telas/colaboradores.slint:237
 msgctxt "ListaColaboradores"
 msgid "Cargo"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:201
+#: crates/app/ui/telas/colaboradores.slint:242
 msgctxt "ListaColaboradores"
 msgid "Nenhum colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:243
+#: crates/app/ui/telas/colaboradores.slint:284
 msgctxt "ListaColaboradores"
 msgid "{n} colaborador"
 msgid_plural "{n} colaboradores"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/colaboradores.slint:281
+#: crates/app/ui/telas/colaboradores.slint:322
 msgctxt "ValorSensivel"
 msgid "{}: não informado"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:281
+#: crates/app/ui/telas/colaboradores.slint:322
 msgctxt "ValorSensivel"
 msgid "{}: {}"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:291
+#: crates/app/ui/telas/colaboradores.slint:332
 msgctxt "CardSensiveis"
 msgid "CPF completo, RG, salário e dados bancários"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:295
+#: crates/app/ui/telas/colaboradores.slint:336
 msgctxt "CardSensiveis"
 msgid ""
 "Visíveis só nesta tela. Ao sair do colaborador eles são ocultados de novo."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:296
+#: crates/app/ui/telas/colaboradores.slint:337
 msgctxt "CardSensiveis"
 msgid ""
 "Ficam ocultos (LGPD) até você pedir. Cada visualização fica registrada "
 "na auditoria com o seu usuário."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:307
+#: crates/app/ui/telas/colaboradores.slint:348
 msgctxt "CardSensiveis"
 msgid "CPF"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:311
+#: crates/app/ui/telas/colaboradores.slint:352
 msgctxt "CardSensiveis"
 msgid "RG"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:315
+#: crates/app/ui/telas/colaboradores.slint:356
 msgctxt "CardSensiveis"
 msgid "Salário"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:322
+#: crates/app/ui/telas/colaboradores.slint:363
 msgctxt "CardSensiveis"
 msgid "Banco"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:326
+#: crates/app/ui/telas/colaboradores.slint:367
 msgctxt "CardSensiveis"
 msgid "Agência"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:330
+#: crates/app/ui/telas/colaboradores.slint:371
 msgctxt "CardSensiveis"
 msgid "Conta"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:335
+#: crates/app/ui/telas/colaboradores.slint:376
 msgctxt "CardSensiveis"
 msgid "Chave PIX"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:344
+#: crates/app/ui/telas/colaboradores.slint:385
 msgctxt "CardSensiveis"
 msgid "Mostrar (o acesso fica registrado)"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:350
+#: crates/app/ui/telas/colaboradores.slint:391
 msgctxt "CardSensiveis"
 msgid "Ocultar"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:355
+#: crates/app/ui/telas/colaboradores.slint:396
 msgctxt "CardSensiveis"
 msgid "Editar dados sensíveis"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:379
+#: crates/app/ui/telas/colaboradores.slint:405
+msgctxt "SeloCancelada"
+msgid "Cancelada"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:423
+msgctxt "AbaFerias"
+msgid "Período e tipo"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:424
+msgctxt "AbaFerias"
+msgid "Dias"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:425
+msgctxt "AbaFerias"
+msgid "Situação"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:426
+msgctxt "AbaFerias"
+msgid "Registrado por"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:431
+msgctxt "AbaFerias"
+msgid "Carregando…"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:431
+msgctxt "AbaFerias"
+msgid "Nenhum período de férias registrado."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:435
+msgctxt "AbaFerias"
+msgid "{}, {} dias, cancelada: {}"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:436
+msgctxt "AbaFerias"
+msgid "{}, {} dias, {}"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:440
+msgctxt "AbaFerias"
+msgid "{} · motivo: {}"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:468
+msgctxt "AbaFerias"
+msgid "Cancelar férias de {}"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:481
+msgctxt "AbaFerias"
+msgid "Colaborador desligado: não recebe férias novas."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:482
+msgctxt "AbaFerias"
+msgid "{n} período"
+msgid_plural "{n} períodos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/ui/telas/colaboradores.slint:488
+msgctxt "AbaFerias"
+msgid "Registrar férias"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:512
 msgctxt "DetalheColaborador"
 msgid "Dados"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:384
+#: crates/app/ui/telas/colaboradores.slint:517
 msgctxt "DetalheColaborador"
 msgid "Situação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:389
+#: crates/app/ui/telas/colaboradores.slint:522
+msgctxt "DetalheColaborador"
+msgid "Férias"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:527
+msgctxt "DetalheColaborador"
+msgid "Documentos ({})"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:527
+msgctxt "DetalheColaborador"
+msgid "Documentos"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:532
 msgctxt "DetalheColaborador"
 msgid "Dados sensíveis"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:418
+#: crates/app/ui/telas/colaboradores.slint:554
+msgctxt "DetalheColaborador"
+msgid "Nenhum documento deste colaborador."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:575
 msgctxt "DetalheColaborador"
 msgid "Cadastro incompleto"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:424
+#: crates/app/ui/telas/colaboradores.slint:581
 msgctxt "DetalheColaborador"
 msgid ""
 "Criado junto com o usuário de sistema. Preencha cargo, tipo de contrato e "
 "admissão para salvar."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:433
+#: crates/app/ui/telas/colaboradores.slint:590
 msgctxt "DetalheColaborador"
 msgid "Dados pessoais"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:438
+#: crates/app/ui/telas/colaboradores.slint:595
 msgctxt "DetalheColaborador"
 msgid "Nome completo"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:445
+#: crates/app/ui/telas/colaboradores.slint:602
 msgctxt "DetalheColaborador"
 msgid "CPF"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:460
+#: crates/app/ui/telas/colaboradores.slint:617
 msgctxt "DetalheColaborador"
 msgid "Nascimento"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:461
-#: crates/app/ui/telas/colaboradores.slint:461
+#: crates/app/ui/telas/colaboradores.slint:618
+#: crates/app/ui/telas/colaboradores.slint:618
 msgctxt "DetalheColaborador"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:468
+#: crates/app/ui/telas/colaboradores.slint:625
 msgctxt "DetalheColaborador"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:475
+#: crates/app/ui/telas/colaboradores.slint:632
 msgctxt "DetalheColaborador"
 msgid "Telefone"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:484
+#: crates/app/ui/telas/colaboradores.slint:641
 msgctxt "DetalheColaborador"
 msgid "Endereço (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:489
+#: crates/app/ui/telas/colaboradores.slint:646
 msgctxt "DetalheColaborador"
 msgid "CEP"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:497
+#: crates/app/ui/telas/colaboradores.slint:654
 msgctxt "DetalheColaborador"
 msgid "Logradouro"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:504
+#: crates/app/ui/telas/colaboradores.slint:661
 msgctxt "DetalheColaborador"
 msgid "Número"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:514
+#: crates/app/ui/telas/colaboradores.slint:671
 msgctxt "DetalheColaborador"
 msgid "Complemento"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:521
+#: crates/app/ui/telas/colaboradores.slint:678
 msgctxt "DetalheColaborador"
 msgid "Bairro"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:528
+#: crates/app/ui/telas/colaboradores.slint:685
 msgctxt "DetalheColaborador"
 msgid "Cidade"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:535
+#: crates/app/ui/telas/colaboradores.slint:692
 msgctxt "DetalheColaborador"
 msgid "UF"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:542
+#: crates/app/ui/telas/colaboradores.slint:699
 msgctxt "DetalheColaborador"
 msgid ""
 "Deixe tudo em branco para não informar. Preenchido, só o complemento é "
 "opcional."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:550
+#: crates/app/ui/telas/colaboradores.slint:707
 msgctxt "DetalheColaborador"
 msgid "Contrato e lotação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:555
+#: crates/app/ui/telas/colaboradores.slint:712
 msgctxt "DetalheColaborador"
 msgid "Cargo"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:562
+#: crates/app/ui/telas/colaboradores.slint:719
 msgctxt "DetalheColaborador"
 msgid "Setor (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:572
+#: crates/app/ui/telas/colaboradores.slint:729
 msgctxt "DetalheColaborador"
 msgid "Tipo de contrato"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:580
+#: crates/app/ui/telas/colaboradores.slint:737
 msgctxt "DetalheColaborador"
 msgid "Admissão"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:588
+#: crates/app/ui/telas/colaboradores.slint:745
 msgctxt "DetalheColaborador"
 msgid "Lotação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:596
+#: crates/app/ui/telas/colaboradores.slint:753
 msgctxt "DetalheColaborador"
 msgid "A lotação lista só as filiais em que você pode editar colaboradores."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:609
+#: crates/app/ui/telas/colaboradores.slint:766
 msgctxt "DetalheColaborador"
 msgid "Situação atual"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:625
+#: crates/app/ui/telas/colaboradores.slint:782
 msgctxt "DetalheColaborador"
 msgid "Mudar situação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:627
+#: crates/app/ui/telas/colaboradores.slint:784
 msgctxt "DetalheColaborador"
 msgid "Nenhuma mudança de situação disponível para o seu perfil."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:643
+#: crates/app/ui/telas/colaboradores.slint:800
 msgctxt "DetalheColaborador"
 msgid ""
 "Férias não são uma ação aqui: a situação vira Férias sozinha durante "
 "um período registrado."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:655
+#: crates/app/ui/telas/colaboradores.slint:812
 msgctxt "DetalheColaborador"
 msgid "Salvar alterações"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:655
+#: crates/app/ui/telas/colaboradores.slint:812
 msgctxt "DetalheColaborador"
 msgid "Cadastrar colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:671
+#: crates/app/ui/telas/colaboradores.slint:828
 msgctxt "TelaColaboradores"
 msgid "Colaboradores"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:671
-#: crates/app/ui/telas/colaboradores.slint:671
+#: crates/app/ui/telas/colaboradores.slint:828
+#: crates/app/ui/telas/colaboradores.slint:828
 msgctxt "TelaColaboradores"
 msgid "Novo colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:672
+#: crates/app/ui/telas/colaboradores.slint:829
 msgctxt "TelaColaboradores"
 msgid "Cadastro de pessoal, contrato e lotação"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:672
+#: crates/app/ui/telas/colaboradores.slint:829
 msgctxt "TelaColaboradores"
 msgid "Preencha os dados e cadastre"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:682
+#: crates/app/ui/telas/colaboradores.slint:839
 msgctxt "TelaColaboradores"
 msgid "Voltar"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:695
+#: crates/app/ui/telas/colaboradores.slint:852
 msgctxt "TelaColaboradores"
 msgid "Abrir"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:737
+#: crates/app/ui/telas/colaboradores.slint:894
 msgctxt "DialogoSituacaoColaborador"
 msgid "{}: {} → {}."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:744
+#: crates/app/ui/telas/colaboradores.slint:901
 msgctxt "DialogoSituacaoColaborador"
 msgid ""
 "A data de desligamento é apagada. O usuário de sistema vinculado continua "
 "desativado; reative-o na tela Usuários se for o caso."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:751
+#: crates/app/ui/telas/colaboradores.slint:908
 msgctxt "DialogoSituacaoColaborador"
 msgid "Data do desligamento"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:752
+#: crates/app/ui/telas/colaboradores.slint:909
 msgctxt "DialogoSituacaoColaborador"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:770
+#: crates/app/ui/telas/colaboradores.slint:927
 msgctxt "DialogoSituacaoColaborador"
 msgid "Acesso ao sistema será revogado"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:776
+#: crates/app/ui/telas/colaboradores.slint:933
 msgctxt "DialogoSituacaoColaborador"
 msgid ""
 "O usuário de sistema vinculado será desativado e as sessões abertas, "
 "encerradas."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:786
+#: crates/app/ui/telas/colaboradores.slint:943
 msgctxt "DialogoSituacaoColaborador"
 msgid ""
 "A situação deste colaborador mudou enquanto isso. Volte à lista e abra-o "
 "de novo."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:788
+#: crates/app/ui/telas/colaboradores.slint:945
 msgctxt "DialogoSituacaoColaborador"
 msgid ""
 "Este colaborador administra os usuários do sistema. Só quem também "
 "gerencia usuários pode desligá-lo."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:790
+#: crates/app/ui/telas/colaboradores.slint:947
 msgctxt "DialogoSituacaoColaborador"
 msgid ""
 "Você não pode desligar o seu próprio cadastro: o seu acesso seria "
 "revogado."
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:800
+#: crates/app/ui/telas/colaboradores.slint:957
 msgctxt "DialogoSensiveis"
 msgid "Editar dados sensíveis"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:801
+#: crates/app/ui/telas/colaboradores.slint:958
 msgctxt "DialogoSensiveis"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:816
+#: crates/app/ui/telas/colaboradores.slint:973
 msgctxt "DialogoSensiveis"
 msgid "RG"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:825
+#: crates/app/ui/telas/colaboradores.slint:982
 msgctxt "DialogoSensiveis"
 msgid "Salário (R$)"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:837
+#: crates/app/ui/telas/colaboradores.slint:994
 msgctxt "DialogoSensiveis"
 msgid "Banco"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:845
+#: crates/app/ui/telas/colaboradores.slint:1002
 msgctxt "DialogoSensiveis"
 msgid "Agência"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:856
+#: crates/app/ui/telas/colaboradores.slint:1013
 msgctxt "DialogoSensiveis"
 msgid "Conta"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:864
+#: crates/app/ui/telas/colaboradores.slint:1021
 msgctxt "DialogoSensiveis"
 msgid "Chave PIX"
 msgstr ""
 
-#: crates/app/ui/telas/colaboradores.slint:872
+#: crates/app/ui/telas/colaboradores.slint:1029
 msgctxt "DialogoSensiveis"
 msgid ""
 "Campo em branco apaga o valor. A auditoria registra só quais campos "
 "mudaram, nunca os valores."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1043
+msgctxt "DialogoFerias"
+msgid "Registrar férias"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1044
+msgctxt "DialogoFerias"
+msgid "Registrar"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1060
+msgctxt "DialogoFerias"
+msgid "Tipo"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1072
+msgctxt "DialogoFerias"
+msgid "Início"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1073
+#: crates/app/ui/telas/colaboradores.slint:1073
+msgctxt "DialogoFerias"
+msgid "dd/mm/aaaa"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1082
+msgctxt "DialogoFerias"
+msgid "Fim (inclusive)"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1093
+msgctxt "DialogoFerias"
+msgid "{n} dia de férias"
+msgid_plural "{n} dias de férias"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/ui/telas/colaboradores.slint:1095
+msgctxt "DialogoFerias"
+msgid "Abono pecuniário: no máximo 10 dias."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1095
+msgctxt "DialogoFerias"
+msgid "No máximo 30 dias por período."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1096
+msgctxt "DialogoFerias"
+msgid "Informe início e fim para ver os dias."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1105
+msgctxt "DialogoFerias"
+msgid ""
+"Só registro: não há fluxo de aprovação. Períodos não cancelados do "
+"mesmo colaborador não podem se sobrepor."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1116
+#: crates/app/ui/telas/colaboradores.slint:1116
+msgctxt "DialogoCancelarFerias"
+msgid "Cancelar férias"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1118
+msgctxt "DialogoCancelarFerias"
+msgid "Voltar"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1129
+msgctxt "DialogoCancelarFerias"
+msgid ""
+"{}: {}. O cancelamento é definitivo, fica registrado na auditoria e libera "
+"as datas para um novo registro."
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1135
+msgctxt "DialogoCancelarFerias"
+msgid "Motivo"
+msgstr ""
+
+#: crates/app/ui/telas/colaboradores.slint:1136
+msgctxt "DialogoCancelarFerias"
+msgid "Ex.: remarcadas a pedido do colaborador"
 msgstr ""
 
 #: crates/app/ui/telas/configuracao.slint:16
@@ -1159,185 +1363,205 @@ msgctxt "TelaConfiguracao"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:51
+#: crates/app/ui/telas/documentos.slint:55
 msgctxt "DocumentosUi"
 msgid "Certidão"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:52
+#: crates/app/ui/telas/documentos.slint:56
 msgctxt "DocumentosUi"
 msgid "Contrato"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:53
+#: crates/app/ui/telas/documentos.slint:57
 msgctxt "DocumentosUi"
 msgid "XML da NF-e"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:54
+#: crates/app/ui/telas/documentos.slint:58
 msgctxt "DocumentosUi"
 msgid "DANFE"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:55
+#: crates/app/ui/telas/documentos.slint:59
+msgctxt "DocumentosUi"
+msgid "RG"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:60
+msgctxt "DocumentosUi"
+msgid "CTPS"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:61
+msgctxt "DocumentosUi"
+msgid "Atestado"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:62
+msgctxt "DocumentosUi"
+msgid "Comprovante"
+msgstr ""
+
+#: crates/app/ui/telas/documentos.slint:63
 msgctxt "DocumentosUi"
 msgid "Outro"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:79
+#: crates/app/ui/telas/documentos.slint:87
 msgctxt "CelulaValidade"
 msgid "Vencido"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:80
+#: crates/app/ui/telas/documentos.slint:88
 msgctxt "CelulaValidade"
 msgid "Vence hoje"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:81
+#: crates/app/ui/telas/documentos.slint:89
 msgctxt "CelulaValidade"
 msgid "Vence em {n} dia"
 msgid_plural "Vence em {n} dias"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/documentos.slint:98
+#: crates/app/ui/telas/documentos.slint:106
 msgctxt "PainelDocumentos"
 msgid "Nenhum documento enviado."
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:109
+#: crates/app/ui/telas/documentos.slint:117
 msgctxt "PainelDocumentos"
 msgid "Documento"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:110
+#: crates/app/ui/telas/documentos.slint:118
 msgctxt "PainelDocumentos"
 msgid "Tamanho"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:111
+#: crates/app/ui/telas/documentos.slint:119
 msgctxt "PainelDocumentos"
 msgid "Validade"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:112
+#: crates/app/ui/telas/documentos.slint:120
 msgctxt "PainelDocumentos"
 msgid "Enviado por"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:117
+#: crates/app/ui/telas/documentos.slint:125
 msgctxt "PainelDocumentos"
 msgid "Carregando…"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:121
+#: crates/app/ui/telas/documentos.slint:129
 msgctxt "PainelDocumentos"
 msgid "{}: {}, vencido em {}"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:122
+#: crates/app/ui/telas/documentos.slint:130
 msgctxt "PainelDocumentos"
 msgid "{}: {}"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:152
+#: crates/app/ui/telas/documentos.slint:160
 msgctxt "PainelDocumentos"
 msgid "Baixar {}"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:161
+#: crates/app/ui/telas/documentos.slint:169
 msgctxt "PainelDocumentos"
 msgid "Remover {}"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:173
+#: crates/app/ui/telas/documentos.slint:181
 msgctxt "PainelDocumentos"
 msgid "{n} documento"
 msgid_plural "{n} documentos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/documentos.slint:179
+#: crates/app/ui/telas/documentos.slint:187
 msgctxt "PainelDocumentos"
 msgid "Enviar documento"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:191
+#: crates/app/ui/telas/documentos.slint:199
 msgctxt "DialogoEnvioDocumento"
 msgid "Enviar documento"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:192
+#: crates/app/ui/telas/documentos.slint:200
 msgctxt "DialogoEnvioDocumento"
 msgid "Enviar"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:205
+#: crates/app/ui/telas/documentos.slint:213
 msgctxt "DialogoEnvioDocumento"
 msgid "Tipo"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:213
+#: crates/app/ui/telas/documentos.slint:221
 msgctxt "DialogoEnvioDocumento"
 msgid "Validade (opcional)"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:214
+#: crates/app/ui/telas/documentos.slint:222
 msgctxt "DialogoEnvioDocumento"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:225
+#: crates/app/ui/telas/documentos.slint:233
 msgctxt "DialogoEnvioDocumento"
 msgid "Arquivo"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:231
+#: crates/app/ui/telas/documentos.slint:239
 msgctxt "DialogoEnvioDocumento"
 msgid "Escolher arquivo…"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:231
+#: crates/app/ui/telas/documentos.slint:239
 msgctxt "DialogoEnvioDocumento"
 msgid "Trocar arquivo…"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:241
+#: crates/app/ui/telas/documentos.slint:249
 msgctxt "DialogoEnvioDocumento"
 msgid "Nenhum arquivo escolhido"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:241
+#: crates/app/ui/telas/documentos.slint:249
 msgctxt "DialogoEnvioDocumento"
 msgid "{} ({})"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:249
+#: crates/app/ui/telas/documentos.slint:257
 msgctxt "DialogoEnvioDocumento"
 msgid "Escolha um arquivo."
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:254
+#: crates/app/ui/telas/documentos.slint:262
 msgctxt "DialogoEnvioDocumento"
 msgid ""
 "PDF, XML, PNG ou JPEG, até 10 MB. O formato é conferido pelo conteúdo do "
 "arquivo."
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:263
+#: crates/app/ui/telas/documentos.slint:271
 msgctxt "DialogoRemocaoDocumento"
 msgid "Remover documento"
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:264
+#: crates/app/ui/telas/documentos.slint:272
 msgctxt "DialogoRemocaoDocumento"
 msgid ""
 "Remover “{}”? O documento sai da lista; a remoção fica registrada na "
 "auditoria."
 msgstr ""
 
-#: crates/app/ui/telas/documentos.slint:265
+#: crates/app/ui/telas/documentos.slint:273
 msgctxt "DialogoRemocaoDocumento"
 msgid "Remover"
 msgstr ""
@@ -4015,177 +4239,207 @@ msgid ""
 msgstr ""
 
 #. Rotulos usados pelo Rust ao montar opcoes e resumos.
-#: crates/app/ui/telas/usuarios.slint:34
+#: crates/app/ui/telas/usuarios.slint:35
 msgctxt "UsuariosUi"
 msgid "todas"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:35
+#: crates/app/ui/telas/usuarios.slint:36
 msgctxt "UsuariosUi"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:64
+#. sem `rh.ver`: so "Novo"
+#: crates/app/ui/telas/usuarios.slint:45
+msgctxt "UsuariosUi"
+msgid "Novo (nome e CPF)"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:70
 msgctxt "TelaUsuarios"
 msgid "Usuários"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:65
+#: crates/app/ui/telas/usuarios.slint:71
 msgctxt "TelaUsuarios"
 msgid "Acesso ao sistema e perfis por filial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:73
+#: crates/app/ui/telas/usuarios.slint:79
 msgctxt "TelaUsuarios"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:73
+#: crates/app/ui/telas/usuarios.slint:79
 msgctxt "TelaUsuarios"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:78
+#: crates/app/ui/telas/usuarios.slint:84
 msgctxt "TelaUsuarios"
 msgid "Atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:84
+#: crates/app/ui/telas/usuarios.slint:90
 msgctxt "TelaUsuarios"
 msgid "Novo usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:94
+#: crates/app/ui/telas/usuarios.slint:100
 msgctxt "TelaUsuarios"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:95
+#: crates/app/ui/telas/usuarios.slint:101
 msgctxt "TelaUsuarios"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:96
+#: crates/app/ui/telas/usuarios.slint:102
 msgctxt "TelaUsuarios"
 msgid "Perfis e filiais"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:97
+#: crates/app/ui/telas/usuarios.slint:103
 msgctxt "TelaUsuarios"
 msgid "Ativo"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:135
+#: crates/app/ui/telas/usuarios.slint:141
 msgctxt "TelaUsuarios"
 msgid "você"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:151
+#: crates/app/ui/telas/usuarios.slint:157
 msgctxt "TelaUsuarios"
 msgid "Sem atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:156
+#: crates/app/ui/telas/usuarios.slint:162
 msgctxt "TelaUsuarios"
 msgid "Sim"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:156
+#: crates/app/ui/telas/usuarios.slint:162
 msgctxt "TelaUsuarios"
 msgid "Não"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:174
+#: crates/app/ui/telas/usuarios.slint:180
 msgctxt "EditorAtribuicoes"
 msgid "Atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:182
+#: crates/app/ui/telas/usuarios.slint:188
 msgctxt "EditorAtribuicoes"
 msgid "Adicionar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:206
-#: crates/app/ui/telas/usuarios.slint:206
+#: crates/app/ui/telas/usuarios.slint:212
+#: crates/app/ui/telas/usuarios.slint:212
 msgctxt "EditorAtribuicoes"
 msgid "Filial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:213
-#: crates/app/ui/telas/usuarios.slint:213
+#: crates/app/ui/telas/usuarios.slint:219
+#: crates/app/ui/telas/usuarios.slint:219
 msgctxt "EditorAtribuicoes"
 msgid "Perfil"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:254
+#: crates/app/ui/telas/usuarios.slint:260
 msgctxt "EditorAtribuicoes"
 msgid "Remover atribuição"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:263
+#: crates/app/ui/telas/usuarios.slint:269
 msgctxt "EditorAtribuicoes"
 msgid "Filial inativa: {}"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:270
+#: crates/app/ui/telas/usuarios.slint:276
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:281
+#: crates/app/ui/telas/usuarios.slint:287
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Mantenha uma atribuição em “Todas as filiais” com gestão de usuários "
 "para você."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:282
+#: crates/app/ui/telas/usuarios.slint:288
 msgctxt "EditorAtribuicoes"
 msgid "Revise as atribuições: filial ou perfil inválido."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:294
+#: crates/app/ui/telas/usuarios.slint:300
 msgctxt "DialogoUsuario"
 msgid "Novo usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:294
+#: crates/app/ui/telas/usuarios.slint:300
 msgctxt "DialogoUsuario"
 msgid "Atribuições de {}"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:295
+#: crates/app/ui/telas/usuarios.slint:301
 msgctxt "DialogoUsuario"
 msgid "Criar usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:295
+#: crates/app/ui/telas/usuarios.slint:301
 msgctxt "DialogoUsuario"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:309
+#: crates/app/ui/telas/usuarios.slint:313
+msgctxt "DialogoUsuario"
+msgid "Colaborador"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:321
+msgctxt "DialogoUsuario"
+msgid ""
+"Sem a permissão de ver colaboradores, só é possível criar um novo, com "
+"nome e CPF."
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:323
+msgctxt "DialogoUsuario"
+msgid ""
+"Cria também um colaborador com cadastro incompleto; complete-o na tela "
+"Colaboradores."
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:324
+msgctxt "DialogoUsuario"
+msgid "Lista só colaboradores sem usuário e não desligados."
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:336
 msgctxt "DialogoUsuario"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:318
+#: crates/app/ui/telas/usuarios.slint:344
 msgctxt "DialogoUsuario"
 msgid "CPF"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:332
+#: crates/app/ui/telas/usuarios.slint:358
 msgctxt "DialogoUsuario"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:343
+#: crates/app/ui/telas/usuarios.slint:369
 msgctxt "DialogoUsuario"
 msgid "Senha inicial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:351
+#: crates/app/ui/telas/usuarios.slint:377
 msgctxt "DialogoUsuario"
 msgid "{} de no mínimo 10 caracteres"
 msgstr ""
@@ -4501,6 +4755,22 @@ msgid "No máximo 90 dias depois de hoje."
 msgstr ""
 
 #: crates/app/ui/tema.slint:98
+msgctxt "Mensagens"
+msgid "Sobrepõe outro período de férias não cancelado."
+msgstr ""
+
+#: crates/app/ui/tema.slint:99
+msgctxt "Mensagens"
+msgid "No máximo 30 dias (10 no abono pecuniário)."
+msgstr ""
+
+#: crates/app/ui/tema.slint:100
+msgctxt "Mensagens"
+msgid ""
+"Este colaborador já tem usuário ou foi desligado. A lista foi atualizada."
+msgstr ""
+
+#: crates/app/ui/tema.slint:101
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

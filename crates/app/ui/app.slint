@@ -18,7 +18,7 @@ import { TelaProdutos, DialogoProduto, ProdutosUi, LinhaProduto } from "telas/pr
 import { TelaParceiros, DialogoParceiro, DialogoSituacao, DialogoAvaliacao, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido, ResumoQualidade, BarraMes, LinhaAvaliacao } from "telas/parceiros.slint";
 import { TelaEstoque, DialogoAjuste, DialogoLinhaDoTempo, EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie } from "telas/estoque.slint";
 import { TelaNotas, DialogoNota, DialogoEstorno, NotasUi, LinhaNota, DetalheNota, LinhaItemNota } from "telas/notas.slint";
-import { TelaColaboradores, DialogoSituacaoColaborador, DialogoSensiveis, ColaboradoresUi, LinhaColaborador } from "telas/colaboradores.slint";
+import { TelaColaboradores, DialogoSituacaoColaborador, DialogoSensiveis, DialogoFerias, DialogoCancelarFerias, ColaboradoresUi, LinhaColaborador, LinhaFerias } from "telas/colaboradores.slint";
 import { ItensUi, ItemNotaUi } from "telas/itens.slint";
 import { DocumentosUi, LinhaDocumento, DialogoEnvioDocumento, DialogoRemocaoDocumento } from "telas/documentos.slint";
 import { TelaTransferencias, DialogoTransferencia, DialogoRecebimento, DialogoCancelamento, TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi } from "telas/transferencias.slint";
@@ -31,7 +31,7 @@ export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro, LinhaProdutoForne
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
 export { NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota, ItensUi }
 export { DocumentosUi, LinhaDocumento }
-export { ColaboradoresUi, LinhaColaborador }
+export { ColaboradoresUi, LinhaColaborador, LinhaFerias }
 export { TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi }
 
 export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, colaboradores, usuarios, perfis, auditoria, sobre }
@@ -553,6 +553,20 @@ export component AppWindow inherits Window {
     }
 
     if ColaboradoresUi.edicao-sensiveis && !autenticacao: DialogoSensiveis {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if ColaboradoresUi.registro-ferias-aberto && !autenticacao: DialogoFerias {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if ColaboradoresUi.cancelamento-ferias-aberto && !autenticacao: DialogoCancelarFerias {
         width: 100%;
         height: 100%;
         ocupado: root.ocupado;

@@ -1,28 +1,34 @@
 //! Tela Colaboradores: lista (`GET /colaboradores`) com busca, situacao e lotacao; detalhe em
 //! pagina para cadastrar (`POST`) e editar (`PUT`), mudar a situacao (`POST .../situacao`) e,
 //! com `rh.dados_sensiveis` global, ver (`GET .../sensiveis`, auditado a cada vez) e alterar
-//! (`PUT .../sensiveis`) os dados sensiveis.
+//! (`PUT .../sensiveis`) os dados sensiveis; ferias (`GET`/`POST .../ferias`,
+//! `POST /ferias/{id}/cancelar`) e, com `rh.dados_sensiveis` global, documentos.
 //!
 //! Os valores sensiveis so ficam em memoria enquanto o card esta aberto: trocar de
 //! colaborador, de tela ou de filial e sair da sessao os apagam (`esquecer_sensiveis`).
+//! Os documentos somem ao sair da aba ou do detalhe.
 use super::{
-    busca_com_pausa, itens,
+    busca_com_pausa, documentos,
+    estoque::data_hora,
+    itens,
     notas::data,
     shell::{Shell, erro_campo, modelo},
 };
 use crate::cliente::ErroCliente;
 use crate::estado::sessao::Sessao;
 use crate::formato::{data_de_texto, decimal_para_campo, decimal_positivo_de_texto, moeda};
-use crate::{AppWindow, ColaboradoresUi, ErroCampo, LinhaColaborador};
+use crate::{AppWindow, ColaboradoresUi, ErroCampo, LinhaColaborador, LinhaFerias};
 use chrono::{Local, NaiveDate};
 use dominio::{
     cadastros::FilialSaida,
     documentos::Cpf,
     erros::CodigoErro,
+    fornecedores::TipoEntidadeDocumento,
     permissoes::Permissao,
     rh::{
-        ColaboradorEntrada, ColaboradorSaida, Endereco, FiltroColaboradores, SensiveisEntrada,
-        SensiveisSaida, SituacaoColaborador, SituacaoColaboradorEntrada, TipoContrato,
+        CancelamentoEntrada, ColaboradorEntrada, ColaboradorSaida, Endereco, FeriasEntrada,
+        FeriasSaida, FiltroColaboradores, SensiveisEntrada, SensiveisSaida, SituacaoColaborador,
+        SituacaoColaboradorEntrada, TipoContrato, TipoFerias,
     },
 };
 use slint::{ComponentHandle, SharedString};
@@ -43,6 +49,21 @@ const CONTRATOS: [TipoContrato; 4] = [
     TipoContrato::Estagio,
     TipoContrato::Temporario,
 ];
+
+/// Ordem de `ColaboradoresUi.opcoes-tipo-ferias`.
+const TIPOS_FERIAS: [TipoFerias; 4] = [
+    TipoFerias::Integral,
+    TipoFerias::Fracionada,
+    TipoFerias::Coletiva,
+    TipoFerias::AbonoPecuniario,
+];
+
+/// Abas do detalhe (`ColaboradoresUi.aba`).
+const ABA_SENSIVEIS: i32 = 2;
+const ABA_FERIAS: i32 = 3;
+const ABA_DOCUMENTOS: i32 = 4;
+
+const CAMPOS_FERIAS: &[&str] = &["tipo", "inicio", "fim"];
 
 /// Campos do editor cujo erro da API destaca o campo.
 const CAMPOS: &[&str] = &[
@@ -387,6 +408,80 @@ pub fn erro_situacao(e: &ErroCliente, desligar: bool) -> Option<ErroLocal> {
     }
 }
 
+/// Pedido de ferias do dialogo e os dias (`FeriasEntrada::validar`), ou o erro local.
+pub fn ferias_entrada(
+    tipo: i32,
+    inicio: &str,
+    fim: &str,
+) -> Result<(FeriasEntrada, i32), ErroLocal> {
+    let tipo = usize::try_from(tipo)
+        .ok()
+        .and_then(|i| TIPOS_FERIAS.get(i))
+        .copied()
+        .ok_or(("tipo", "OBRIGATORIO"))?;
+    let inicio = data_opcional(inicio, "inicio")?.ok_or(("inicio", "OBRIGATORIO"))?;
+    let fim = data_opcional(fim, "fim")?.ok_or(("fim", "OBRIGATORIO"))?;
+    let e = FeriasEntrada {
+        tipo,
+        inicio,
+        fim,
+        observacao: None,
+    };
+    let dias = e.validar().map_err(|campo| match campo {
+        "fim" if fim < inicio => ("fim", "PERIODO_INVALIDO"),
+        "fim" => ("fim", "FERIAS_LONGAS"),
+        c => (c, "DADOS_INVALIDOS"),
+    })?;
+    Ok((e, dias))
+}
+
+/// Dias mostrados no dialogo: > 0 valido; 0 datas incompletas ou invalidas; -1 fim antes do
+/// inicio; -2 longo demais para o tipo.
+#[must_use]
+pub fn dias_ferias(tipo: i32, inicio: &str, fim: &str) -> i32 {
+    match ferias_entrada(tipo, inicio, fim) {
+        Ok((_, dias)) => dias,
+        Err((_, "PERIODO_INVALIDO")) => -1,
+        Err((_, "FERIAS_LONGAS")) => -2,
+        Err(_) => 0,
+    }
+}
+
+/// Motivo do cancelamento: 1 a 500 caracteres (mesma regra da API).
+fn motivo(t: &str) -> Result<String, ErroLocal> {
+    match t.trim() {
+        "" => Err(("motivo", "OBRIGATORIO")),
+        t if t.chars().count() > 500 => Err(("motivo", "MOTIVO_LONGO")),
+        t => Ok(t.to_owned()),
+    }
+}
+
+/// Sobreposicao com outro periodo: mensagem propria no inicio.
+#[must_use]
+pub fn erro_ferias(e: &ErroCliente) -> Option<ErroLocal> {
+    match e {
+        ErroCliente::Api {
+            codigo: CodigoErro::Conflito,
+            campo: Some(c),
+        } if c == "inicio" => Some(("inicio", "FERIAS_SOBREPOSTAS")),
+        _ => None,
+    }
+}
+
+#[must_use]
+pub fn linha_ferias(f: &FeriasSaida) -> LinhaFerias {
+    LinhaFerias {
+        id: f.id.to_string().into(),
+        periodo: format!("{} – {}", data(f.inicio), data(f.fim)).into(),
+        dias: f.dias,
+        tipo: indice(&TIPOS_FERIAS, |t| *t == f.tipo),
+        cancelada: f.cancelada_em.is_some(),
+        motivo: f.motivo_cancelamento.as_deref().unwrap_or_default().into(),
+        registrado_por: f.registrado_por_email.as_str().into(),
+        registrado_em: data_hora(f.criado_em).into(),
+    }
+}
+
 fn hoje() -> NaiveDate {
     Local::now().date_naive()
 }
@@ -415,11 +510,26 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     g.on_validar_campo(s.com(|s, j, campo: SharedString| validar_campo(s, j, &campo)));
     g.on_ir_para_aba(s.com(|s, j, aba: i32| {
         // Fechado por padrao: ver de novo exige outra leitura auditada.
-        if aba != 2 {
+        if aba != ABA_SENSIVEIS {
             esquecer_sensiveis(s, j);
         }
+        if aba != ABA_DOCUMENTOS {
+            documentos::esquecer(s, j, TipoEntidadeDocumento::Colaborador);
+        }
         j.global::<ColaboradoresUi>().set_aba(aba);
+        match aba {
+            ABA_FERIAS => carregar_ferias(s),
+            ABA_DOCUMENTOS => abrir_documentos(s, j),
+            _ => {}
+        }
     }));
+    g.on_dias_ferias(|tipo, inicio, fim| dias_ferias(tipo, &inicio, &fim));
+    let registrar = s.com(|_, j, ()| abrir_registro_ferias(j));
+    g.on_registrar_ferias(move || registrar(()));
+    let confirmar_ferias = s.com(|s, j, ()| confirmar_ferias(s, j));
+    g.on_confirmar_ferias(move || confirmar_ferias(()));
+    let cancelar_ferias = s.com(|s, j, ()| cancelar_ferias(s, j));
+    g.on_cancelar_ferias(move || cancelar_ferias(()));
     g.on_pedir_situacao(s.com(pedir_situacao));
     let confirmar = s.com(|s, j, ()| confirmar_situacao(s, j));
     g.on_confirmar_situacao(move || confirmar(()));
@@ -587,6 +697,9 @@ fn mostrar(s: &Shell, j: &AppWindow, c: Option<&ColaboradorSaida>) {
         .permissoes_globais()
         .contains(&Permissao::RhDadosSensiveis);
     g.set_pode_editar(editar);
+    g.set_pode_registrar_ferias(
+        c.is_some_and(|c| editar && c.situacao != SituacaoColaborador::Desligado),
+    );
     g.set_cpf_editavel(c.is_none() || sensiveis);
     g.set_id(c.map(|c| c.id.to_string()).unwrap_or_default().into());
     g.set_incompleto(c.is_some_and(incompleto));
@@ -616,9 +729,29 @@ fn mostrar(s: &Shell, j: &AppWindow, c: Option<&ColaboradorSaida>) {
     est.colaboradores.detalhe = c.cloned();
 }
 
-/// Abre um detalhe novo: esquece os sensiveis e o rascunho do anterior.
+/// Mostra o colaborador atualizado sem perder o rascunho do cadastro.
+fn reapresentar(s: &Shell, j: &AppWindow, c: &ColaboradorSaida) {
+    let rascunho = ler(&j.global::<ColaboradoresUi>());
+    let salvo = s.estado.borrow().colaboradores.salvo.clone();
+    mostrar(s, j, Some(c));
+    if rascunho != salvo {
+        escrever(&j.global::<ColaboradoresUi>(), &rascunho);
+    }
+}
+
+/// Esquece ferias e documentos do detalhe (e fecha os dialogos de ferias).
+fn esquecer_abas(s: &Shell, j: &AppWindow) {
+    let g = j.global::<ColaboradoresUi>();
+    g.set_ferias(modelo(Vec::new()));
+    g.set_registro_ferias_aberto(false);
+    g.set_cancelamento_ferias_aberto(false);
+    documentos::esquecer(s, j, TipoEntidadeDocumento::Colaborador);
+}
+
+/// Abre um detalhe novo: esquece os sensiveis, as abas e o rascunho do anterior.
 fn abrir(s: &Shell, j: &AppWindow, c: Option<&ColaboradorSaida>) {
     esquecer_sensiveis(s, j);
+    esquecer_abas(s, j);
     s.estado.borrow_mut().colaboradores.geracao += 1;
     j.set_aviso(SharedString::new());
     j.global::<ErroCampo>().set_campo(SharedString::new());
@@ -653,6 +786,7 @@ pub(crate) fn fechar(s: &Shell, j: &AppWindow) {
     g.set_detalhe_aberto(false);
     g.set_situacao_aberta(false);
     esquecer_sensiveis(s, j);
+    esquecer_abas(s, j);
     let mut e = s.estado.borrow_mut();
     e.colaboradores.detalhe = None;
     e.colaboradores.geracao += 1;
@@ -788,13 +922,7 @@ fn confirmar_situacao(s: &Shell, j: &AppWindow) {
         move |s, j, r| match r {
             Ok(atualizado) => {
                 if s.estado.borrow().colaboradores.geracao == geracao {
-                    // Preserva o rascunho do cadastro: so a situacao muda.
-                    let rascunho = ler(&j.global::<ColaboradoresUi>());
-                    let salvo = s.estado.borrow().colaboradores.salvo.clone();
-                    mostrar(s, j, Some(&atualizado));
-                    if rascunho != salvo {
-                        escrever(&j.global::<ColaboradoresUi>(), &rascunho);
-                    }
+                    reapresentar(s, j, &atualizado);
                 }
                 j.global::<ColaboradoresUi>().set_situacao_aberta(false);
                 j.set_aviso("SALVO".into());
@@ -806,6 +934,130 @@ fn confirmar_situacao(s: &Shell, j: &AppWindow) {
             },
         },
     );
+}
+
+/// Colaborador do detalhe aberto, o cliente e a geracao (para descartar respostas atrasadas).
+fn alvo(s: &Shell) -> Option<(crate::cliente::Cliente, Uuid, u64)> {
+    let e = s.estado.borrow();
+    Some((
+        e.cliente_sessao()?,
+        e.colaboradores.detalhe.as_ref()?.id,
+        e.colaboradores.geracao,
+    ))
+}
+
+fn carregar_ferias(s: &Shell) {
+    let Some((cliente, id, geracao)) = alvo(s) else {
+        return;
+    };
+    s.carregar(async move { cliente.ferias(id).await }, move |s, j, v| {
+        if s.estado.borrow().colaboradores.geracao == geracao {
+            mostrar_ferias(j, &v);
+        }
+    });
+}
+
+fn mostrar_ferias(j: &AppWindow, v: &[FeriasSaida]) {
+    j.global::<ColaboradoresUi>()
+        .set_ferias(modelo(v.iter().map(linha_ferias).collect()));
+}
+
+/// Depois de registrar ou cancelar: periodos e situacao (o selo Ferias pode mudar) e a lista.
+fn depois_de_ferias(s: &Shell, id: Uuid, geracao: u64) {
+    let Some(cliente) = s.estado.borrow().cliente_sessao() else {
+        return;
+    };
+    s.carregar(
+        async move { tokio::try_join!(cliente.ferias(id), cliente.colaborador(id)) },
+        move |s, j, (ferias, c)| {
+            if s.estado.borrow().colaboradores.geracao == geracao {
+                mostrar_ferias(j, &ferias);
+                reapresentar(s, j, &c);
+            }
+            carregar(s, j);
+        },
+    );
+}
+
+fn abrir_registro_ferias(j: &AppWindow) {
+    let g = j.global::<ColaboradoresUi>();
+    j.global::<ErroCampo>().set_campo(SharedString::new());
+    g.set_f_tipo(0);
+    g.set_f_inicio(SharedString::new());
+    g.set_f_fim(SharedString::new());
+    g.set_registro_ferias_aberto(true);
+}
+
+fn confirmar_ferias(s: &Shell, j: &AppWindow) {
+    let g = j.global::<ColaboradoresUi>();
+    let pedido = match ferias_entrada(g.get_f_tipo(), &g.get_f_inicio(), &g.get_f_fim()) {
+        Ok((e, _)) => e,
+        Err((campo, chave)) => return erro_campo(j, campo, chave),
+    };
+    let Some((cliente, id, geracao)) = alvo(s) else {
+        return;
+    };
+    s.enviar(
+        CAMPOS_FERIAS,
+        // O erro volta como valor: a sobreposicao tem mensagem propria.
+        async move { Ok(cliente.registrar_ferias(id, &pedido).await) },
+        move |s, j, r| match r {
+            Ok(_) => {
+                j.global::<ColaboradoresUi>()
+                    .set_registro_ferias_aberto(false);
+                j.set_aviso("SALVO".into());
+                depois_de_ferias(s, id, geracao);
+            }
+            Err(erro) => match erro_ferias(&erro) {
+                Some((campo, chave)) => erro_campo(j, campo, chave),
+                None => s.erro_de_envio(j, &erro, CAMPOS_FERIAS),
+            },
+        },
+    );
+}
+
+fn cancelar_ferias(s: &Shell, j: &AppWindow) {
+    let g = j.global::<ColaboradoresUi>();
+    let motivo = match motivo(&g.get_motivo_cancelamento()) {
+        Ok(m) => m,
+        Err((campo, chave)) => return erro_campo(j, campo, chave),
+    };
+    let (Some((cliente, id, geracao)), Ok(ferias)) = (alvo(s), g.get_alvo_ferias().parse()) else {
+        return;
+    };
+    s.enviar(
+        &["motivo"],
+        async move {
+            cliente
+                .cancelar_ferias(ferias, &CancelamentoEntrada { motivo })
+                .await
+        },
+        move |s, j, _| {
+            j.global::<ColaboradoresUi>()
+                .set_cancelamento_ferias_aberto(false);
+            j.set_aviso("SALVO".into());
+            depois_de_ferias(s, id, geracao);
+        },
+    );
+}
+
+/// Documentos: ver com `rh.dados_sensiveis` global; enviar e remover tambem com `rh.editar`
+/// na lotacao.
+fn abrir_documentos(s: &Shell, j: &AppWindow) {
+    let (id, ver, editar) = {
+        let e = s.estado.borrow();
+        let (Some(sessao), Some(c)) = (&e.sessao, &e.colaboradores.detalhe) else {
+            return;
+        };
+        (
+            c.id,
+            sessao
+                .permissoes_globais()
+                .contains(&Permissao::RhDadosSensiveis),
+            pode_editar_em(sessao, c.filial_id),
+        )
+    };
+    documentos::abrir(s, j, TipoEntidadeDocumento::Colaborador, id, ver, editar);
 }
 
 /// Valores sensiveis no card (salario como moeda, CPF com mascara de digitos).
@@ -983,6 +1235,9 @@ pub(crate) fn limpar(j: &AppWindow) {
     g.set_com_usuario(false);
     g.set_transicoes(modelo(Vec::new()));
     g.set_opcoes_lotacao(modelo(Vec::new()));
+    g.set_ferias(modelo(Vec::new()));
+    g.set_registro_ferias_aberto(false);
+    g.set_cancelamento_ferias_aberto(false);
     escrever(&g, &Campos::default());
     limpar_sensiveis(j);
 }
@@ -1313,6 +1568,62 @@ mod testes {
         assert_eq!(salario("-1"), Err(()));
         assert_eq!(salario("1,234"), Err(()));
         assert_eq!(salario("abc"), Err(()));
+    }
+
+    #[test]
+    fn ferias_com_dias_e_erros() {
+        let (e, dias) = ferias_entrada(3, "01/07/2026", "10/07/2026").unwrap();
+        assert_eq!((e.tipo, dias), (TipoFerias::AbonoPecuniario, 10));
+        assert_eq!(e.inicio, d("2026-07-01"));
+        assert_eq!(
+            ferias_entrada(3, "01/07/2026", "11/07/2026").unwrap_err(),
+            ("fim", "FERIAS_LONGAS")
+        );
+        assert_eq!(dias_ferias(0, "01/07/2026", "30/07/2026"), 30);
+        assert_eq!(dias_ferias(0, "01/07/2026", "31/07/2026"), -2);
+        assert_eq!(dias_ferias(0, "02/07/2026", "01/07/2026"), -1);
+        assert_eq!(dias_ferias(0, "01/07/2026", ""), 0);
+        assert_eq!(dias_ferias(0, "31/02/2026", "01/03/2026"), 0);
+        assert_eq!(
+            ferias_entrada(-1, "01/07/2026", "02/07/2026").unwrap_err(),
+            ("tipo", "OBRIGATORIO")
+        );
+        assert_eq!(
+            ferias_entrada(0, "", "02/07/2026").unwrap_err(),
+            ("inicio", "OBRIGATORIO")
+        );
+        assert_eq!(motivo("  "), Err(("motivo", "OBRIGATORIO")));
+        assert_eq!(motivo(&"x".repeat(501)), Err(("motivo", "MOTIVO_LONGO")));
+        assert_eq!(motivo(" ok "), Ok("ok".into()));
+        let api = |campo: &str| ErroCliente::Api {
+            codigo: CodigoErro::Conflito,
+            campo: Some(campo.into()),
+        };
+        assert_eq!(
+            erro_ferias(&api("inicio")),
+            Some(("inicio", "FERIAS_SOBREPOSTAS"))
+        );
+        assert_eq!(erro_ferias(&api("colaborador_id")), None);
+    }
+
+    #[test]
+    fn linha_de_ferias_cancelada() {
+        let f = FeriasSaida {
+            id: Uuid::nil(),
+            tipo: TipoFerias::Coletiva,
+            inicio: d("2026-07-01"),
+            fim: d("2026-07-10"),
+            dias: 10,
+            observacao: None,
+            cancelada_em: Some(chrono::Utc::now()),
+            motivo_cancelamento: Some("Remarcadas".into()),
+            registrado_por_email: "rh@x.com".into(),
+            criado_em: chrono::Utc::now(),
+        };
+        let l = linha_ferias(&f);
+        assert_eq!(l.periodo, "01/07/2026 – 10/07/2026");
+        assert_eq!((l.tipo, l.dias, l.cancelada), (2, 10, true));
+        assert_eq!(l.motivo, "Remarcadas");
     }
 
     #[test]

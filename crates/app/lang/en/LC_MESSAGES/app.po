@@ -4051,3 +4051,207 @@ msgstr "Use a positive value with up to 2 decimal places."
 msgctxt "Mensagens"
 msgid "No máximo 90 dias depois de hoje."
 msgstr "At most 90 days from today."
+
+msgctxt "ColaboradoresUi"
+msgid "Integral"
+msgstr "Full"
+
+msgctxt "ColaboradoresUi"
+msgid "Fracionada"
+msgstr "Split"
+
+msgctxt "ColaboradoresUi"
+msgid "Coletiva"
+msgstr "Collective"
+
+msgctxt "ColaboradoresUi"
+msgid "Abono pecuniário"
+msgstr "Cash allowance"
+
+msgctxt "SeloCancelada"
+msgid "Cancelada"
+msgstr "Cancelled"
+
+msgctxt "AbaFerias"
+msgid "Período e tipo"
+msgstr "Period and type"
+
+msgctxt "AbaFerias"
+msgid "Dias"
+msgstr "Days"
+
+msgctxt "AbaFerias"
+msgid "Situação"
+msgstr "Status"
+
+msgctxt "AbaFerias"
+msgid "Registrado por"
+msgstr "Recorded by"
+
+msgctxt "AbaFerias"
+msgid "Carregando…"
+msgstr "Loading…"
+
+msgctxt "AbaFerias"
+msgid "Nenhum período de férias registrado."
+msgstr "No vacation period recorded."
+
+msgctxt "AbaFerias"
+msgid "{}, {} dias, cancelada: {}"
+msgstr "{}, {} days, cancelled: {}"
+
+msgctxt "AbaFerias"
+msgid "{}, {} dias, {}"
+msgstr "{}, {} days, {}"
+
+msgctxt "AbaFerias"
+msgid "{} · motivo: {}"
+msgstr "{} · reason: {}"
+
+msgctxt "AbaFerias"
+msgid "Cancelar férias de {}"
+msgstr "Cancel vacation {}"
+
+msgctxt "AbaFerias"
+msgid "Colaborador desligado: não recebe férias novas."
+msgstr "Terminated employee: no new vacations."
+
+msgctxt "AbaFerias"
+msgid "{n} período"
+msgid_plural "{n} períodos"
+msgstr[0] "{n} period"
+msgstr[1] "{n} periods"
+
+msgctxt "AbaFerias"
+msgid "Registrar férias"
+msgstr "Record vacation"
+
+msgctxt "DetalheColaborador"
+msgid "Férias"
+msgstr "Vacation"
+
+msgctxt "DetalheColaborador"
+msgid "Documentos ({})"
+msgstr "Documents ({})"
+
+msgctxt "DetalheColaborador"
+msgid "Documentos"
+msgstr "Documents"
+
+msgctxt "DetalheColaborador"
+msgid "Nenhum documento deste colaborador."
+msgstr "No documents for this employee."
+
+msgctxt "DialogoFerias"
+msgid "Registrar férias"
+msgstr "Record vacation"
+
+msgctxt "DialogoFerias"
+msgid "Registrar"
+msgstr "Record"
+
+msgctxt "DialogoFerias"
+msgid "Tipo"
+msgstr "Type"
+
+msgctxt "DialogoFerias"
+msgid "Início"
+msgstr "Start"
+
+msgctxt "DialogoFerias"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+msgctxt "DialogoFerias"
+msgid "Fim (inclusive)"
+msgstr "End (inclusive)"
+
+msgctxt "DialogoFerias"
+msgid "{n} dia de férias"
+msgid_plural "{n} dias de férias"
+msgstr[0] "{n} vacation day"
+msgstr[1] "{n} vacation days"
+
+msgctxt "DialogoFerias"
+msgid "Abono pecuniário: no máximo 10 dias."
+msgstr "Cash allowance: at most 10 days."
+
+msgctxt "DialogoFerias"
+msgid "No máximo 30 dias por período."
+msgstr "At most 30 days per period."
+
+msgctxt "DialogoFerias"
+msgid "Informe início e fim para ver os dias."
+msgstr "Enter start and end to see the days."
+
+msgctxt "DialogoFerias"
+msgid "Só registro: não há fluxo de aprovação. Períodos não cancelados do mesmo colaborador não podem se sobrepor."
+msgstr "Record only: there is no approval flow. Non-cancelled periods of the same employee cannot overlap."
+
+msgctxt "DialogoCancelarFerias"
+msgid "Cancelar férias"
+msgstr "Cancel vacation"
+
+msgctxt "DialogoCancelarFerias"
+msgid "Voltar"
+msgstr "Back"
+
+msgctxt "DialogoCancelarFerias"
+msgid "{}: {}. O cancelamento é definitivo, fica registrado na auditoria e libera as datas para um novo registro."
+msgstr "{}: {}. Cancellation is final, is recorded in the audit log and frees the dates for a new record."
+
+msgctxt "DialogoCancelarFerias"
+msgid "Motivo"
+msgstr "Reason"
+
+msgctxt "DialogoCancelarFerias"
+msgid "Ex.: remarcadas a pedido do colaborador"
+msgstr "E.g.: rescheduled at the employee's request"
+
+msgctxt "DocumentosUi"
+msgid "RG"
+msgstr "ID card (RG)"
+
+msgctxt "DocumentosUi"
+msgid "CTPS"
+msgstr "Work card (CTPS)"
+
+msgctxt "DocumentosUi"
+msgid "Atestado"
+msgstr "Medical certificate"
+
+msgctxt "DocumentosUi"
+msgid "Comprovante"
+msgstr "Proof"
+
+msgctxt "UsuariosUi"
+msgid "Novo (nome e CPF)"
+msgstr "New (name and CPF)"
+
+msgctxt "DialogoUsuario"
+msgid "Colaborador"
+msgstr "Employee"
+
+msgctxt "DialogoUsuario"
+msgid "Sem a permissão de ver colaboradores, só é possível criar um novo, com nome e CPF."
+msgstr "Without permission to view employees, you can only create a new one, with name and CPF."
+
+msgctxt "DialogoUsuario"
+msgid "Cria também um colaborador com cadastro incompleto; complete-o na tela Colaboradores."
+msgstr "Also creates an employee with an incomplete record; complete it on the Employees screen."
+
+msgctxt "DialogoUsuario"
+msgid "Lista só colaboradores sem usuário e não desligados."
+msgstr "Lists only employees without a user who are not terminated."
+
+msgctxt "Mensagens"
+msgid "Sobrepõe outro período de férias não cancelado."
+msgstr "Overlaps another non-cancelled vacation period."
+
+msgctxt "Mensagens"
+msgid "No máximo 30 dias (10 no abono pecuniário)."
+msgstr "At most 30 days (10 for cash allowance)."
+
+msgctxt "Mensagens"
+msgid "Este colaborador já tem usuário ou foi desligado. A lista foi atualizada."
+msgstr "This employee already has a user or was terminated. The list was refreshed."

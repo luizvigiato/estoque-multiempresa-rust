@@ -1,5 +1,5 @@
-//! Painel de documentos (global `DocumentosUi`), usado na aba Documentos do fornecedor e nos
-//! anexos da nota: lista (`GET /documentos`), envio (`POST`, multipart), download
+//! Painel de documentos (global `DocumentosUi`), usado na aba Documentos do fornecedor e do
+//! colaborador e nos anexos da nota: lista (`GET /documentos`), envio (`POST`, multipart), download
 //! (`GET .../conteudo`, auditado pela API) e remocao com confirmacao (`DELETE`).
 //!
 //! Os dialogos de arquivo e a leitura/gravacao rodam fora da thread da UI (`spawn_blocking`).
@@ -27,8 +27,20 @@ const LIMITE: u64 = 10 * 1024 * 1024;
 /// Ate quantos dias antes de vencer o selo fica ambar.
 const DIAS_ALERTA: i64 = 30;
 
-/// Valores de `tipo` na ordem de `DocumentosUi.opcoes-tipo`.
+/// Valores de `tipo` na ordem de `DocumentosUi.opcoes-tipo` (fornecedor e nota).
 const TIPOS: [&str; 5] = ["certidao", "contrato", "xml_nfe", "danfe", "outro"];
+
+/// Idem para colaborador (`DocumentosUi.rh`).
+const TIPOS_RH: [&str; 6] = ["contrato", "rg", "ctps", "atestado", "comprovante", "outro"];
+
+/// Opcoes do combo de tipo para a entidade.
+#[must_use]
+pub fn tipos(entidade: TipoEntidadeDocumento) -> &'static [&'static str] {
+    match entidade {
+        TipoEntidadeDocumento::Colaborador => &TIPOS_RH,
+        TipoEntidadeDocumento::Parceiro | TipoEntidadeDocumento::Nota => &TIPOS,
+    }
+}
 
 /// Selecao de arquivo para enviar e destino do download (dialogos nativos no app; falso nos
 /// testes). Chamado fora da thread da UI: pode bloquear.
@@ -212,6 +224,7 @@ pub(crate) fn abrir(
     pode_escrever: bool,
 ) {
     let g = j.global::<DocumentosUi>();
+    g.set_rh(entidade == TipoEntidadeDocumento::Colaborador);
     g.set_pode_ver(pode_ver);
     g.set_pode_enviar(pode_ver && pode_escrever);
     g.set_pode_remover(pode_ver && pode_escrever);
@@ -229,6 +242,24 @@ pub(crate) fn abrir(
     if pode_ver {
         carregar(s);
     }
+}
+
+/// Fecha o painel se ele for de `entidade` (descarta respostas pendentes). Os documentos de
+/// colaborador sao dados sensiveis: nao ficam na UI depois de sair do detalhe.
+pub(crate) fn esquecer(s: &Shell, j: &AppWindow, entidade: TipoEntidadeDocumento) {
+    {
+        let mut e = s.estado.borrow_mut();
+        if !e.documentos.alvo.is_some_and(|(x, _)| x == entidade) {
+            return;
+        }
+        let geracao = e.documentos.geracao + 1;
+        e.documentos = Painel {
+            geracao,
+            ..Painel::default()
+        };
+    }
+    j.global::<DocumentosUi>().set_pode_ver(false);
+    limpar(j);
 }
 
 fn carregar(s: &Shell) {
@@ -313,10 +344,13 @@ fn escolher_arquivo(s: &Shell) {
 
 fn enviar(s: &Shell, j: &AppWindow) {
     let g = j.global::<DocumentosUi>();
-    let Some(tipo) = usize::try_from(g.get_tipo())
-        .ok()
-        .and_then(|i| TIPOS.get(i))
-    else {
+    let entidade = s.estado.borrow().documentos.alvo.map(|(e, _)| e);
+    let Some(tipo) = entidade.and_then(|e| {
+        usize::try_from(g.get_tipo())
+            .ok()
+            .and_then(|i| tipos(e).get(i))
+            .copied()
+    }) else {
         return erro_campo(j, "tipo", "OBRIGATORIO");
     };
     let validade = match g.get_validade().trim() {
@@ -438,6 +472,13 @@ pub(crate) fn limpar(j: &AppWindow) {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn tipos_de_rh_so_no_colaborador() {
+        assert_eq!(tipos(TipoEntidadeDocumento::Colaborador)[2], "ctps");
+        assert_eq!(tipos(TipoEntidadeDocumento::Nota)[2], "xml_nfe");
+        assert_eq!(tipos(TipoEntidadeDocumento::Parceiro).len(), 5);
+    }
 
     #[test]
     fn tamanho_legivel_em_pt_br() {

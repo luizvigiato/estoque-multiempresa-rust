@@ -6,6 +6,7 @@ import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
 import { Modal } from "../componentes/dialogo.slint";
 import { Tabela, LinhaTabela, Celula, CelulaSelo } from "../componentes/tabela.slint";
 import { CabecalhoTela } from "empresa.slint";
+import { CampoCombo } from "produtos.slint";
 
 export struct LinhaUsuario {
     id: string,
@@ -37,6 +38,11 @@ export global UsuariosUi {
     in-out property <bool> dialogo-aberto;
     in-out property <bool> confirmar-situacao;
     in-out property <string> id; // vazio = novo usuario; senao edita atribuicoes
+    // Colaborador do usuario novo: 0 = novo (nome e CPF); depois, os existentes sem usuario.
+    in property <[string]> opcoes-colaborador;
+    in-out property <int> colaborador;
+    in property <bool> sem-rh; // sem `rh.ver`: so "Novo"
+    out property <string> rotulo-novo-colaborador: @tr("Novo (nome e CPF)");
     in-out property <string> nome;
     in-out property <string> cpf;
     in-out property <string> email;
@@ -301,7 +307,28 @@ export component DialogoUsuario inherits Modal {
         root.aviso = "";
     }
 
-    if root.novo: HorizontalLayout {
+    if root.novo: VerticalLayout {
+        spacing: 4px;
+        CampoCombo {
+            rotulo: @tr("Colaborador");
+            campo: "colaborador_id";
+            opcoes: UsuariosUi.opcoes-colaborador;
+            indice <=> UsuariosUi.colaborador;
+            habilitado: !root.ocupado;
+        }
+        if ErroCampo.campo != "colaborador_id": Text {
+            text: UsuariosUi.sem-rh
+                ? @tr("Sem a permissão de ver colaboradores, só é possível criar um novo, com nome e CPF.")
+                : UsuariosUi.colaborador == 0
+                ? @tr("Cria também um colaborador com cadastro incompleto; complete-o na tela Colaboradores.")
+                : @tr("Lista só colaboradores sem usuário e não desligados.");
+            color: Tema.texto-suave;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.novo && UsuariosUi.colaborador == 0: HorizontalLayout {
         spacing: 16px;
         CampoTexto {
             // Metades exatas: as duas linhas de campos ficam alinhadas.
@@ -310,7 +337,6 @@ export component DialogoUsuario inherits Modal {
             campo: "nome";
             texto <=> UsuariosUi.nome;
             habilitado: !root.ocupado;
-            init => { self.focar(); }
         }
         CampoTexto {
             // Metades exatas: as duas linhas de campos ficam alinhadas.

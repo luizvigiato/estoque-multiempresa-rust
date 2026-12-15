@@ -10,7 +10,7 @@ import { CelulaDupla, ErroBloco, Rotulo } from "estoque.slint";
 // Documento da lista; textos ja formatados (`telas::documentos`).
 export struct LinhaDocumento {
     id: string,
-    tipo: string, // valor gravado (certidao, contrato, xml_nfe, danfe, outro ou outro qualquer)
+    tipo: string, // valor gravado (ver `rotulo-tipo`; outro qualquer aparece como veio)
     nome: string,
     tamanho: string,
     validade: string, // dd/mm/aaaa ou vazio
@@ -20,10 +20,11 @@ export struct LinhaDocumento {
     enviado-em: string,
 }
 
-// Painel de documentos aberto (aba Documentos do fornecedor ou anexos da nota). As permissoes
-// vem do dono: `telas::documentos::abrir`.
+// Painel de documentos aberto (aba Documentos do fornecedor ou do colaborador, ou anexos da
+// nota). As permissoes vem do dono: `telas::documentos::abrir`.
 export global DocumentosUi {
     in property <[LinhaDocumento]> linhas;
+    in property <bool> rh; // documentos de colaborador: tipos de RH
     in property <bool> pode-ver;
     in property <bool> pode-enviar;
     in property <bool> pode-remover;
@@ -45,13 +46,20 @@ export global DocumentosUi {
     in-out property <string> alvo-nome;
     callback remover();
 
-    out property <[string]> opcoes-tipo: [rotulo-tipo("certidao"), rotulo-tipo("contrato"), rotulo-tipo("xml_nfe"), rotulo-tipo("danfe"), rotulo-tipo("outro")];
+    // Mesma ordem de `TIPOS`/`TIPOS_RH` em `telas::documentos`.
+    out property <[string]> opcoes-tipo: rh
+        ? [rotulo-tipo("contrato"), rotulo-tipo("rg"), rotulo-tipo("ctps"), rotulo-tipo("atestado"), rotulo-tipo("comprovante"), rotulo-tipo("outro")]
+        : [rotulo-tipo("certidao"), rotulo-tipo("contrato"), rotulo-tipo("xml_nfe"), rotulo-tipo("danfe"), rotulo-tipo("outro")];
 
     pure public function rotulo-tipo(t: string) -> string {
         if t == "certidao" { return @tr("Certidão"); }
         if t == "contrato" { return @tr("Contrato"); }
         if t == "xml_nfe" { return @tr("XML da NF-e"); }
         if t == "danfe" { return @tr("DANFE"); }
+        if t == "rg" { return @tr("RG"); }
+        if t == "ctps" { return @tr("CTPS"); }
+        if t == "atestado" { return @tr("Atestado"); }
+        if t == "comprovante" { return @tr("Comprovante"); }
         if t == "outro" { return @tr("Outro"); }
         t
     }

@@ -45,6 +45,10 @@ pub(crate) struct Estado {
     pub(crate) filiais: Vec<FilialSaida>,
     pub(crate) usuarios: Vec<UsuarioSaida>,
     pub(crate) perfis: Vec<PerfilSaida>,
+    /// Colaboradores do combo do usuario novo (sem usuario, nao desligados), na ordem do combo
+    /// depois de "Novo"; `seq_livres` descarta a resposta de um dialogo anterior.
+    pub(crate) colaboradores_livres: Vec<uuid::Uuid>,
+    pub(crate) seq_livres: u64,
     pub(crate) auditoria: auditoria::Consulta,
     pub(crate) produtos: produtos::Consulta,
     pub(crate) parceiros: parceiros::Consulta,
@@ -129,6 +133,8 @@ pub fn conectar_com_arquivos(
             filiais: Vec::new(),
             usuarios: Vec::new(),
             perfis: Vec::new(),
+            colaboradores_livres: Vec::new(),
+            seq_livres: 0,
             auditoria: auditoria::Consulta::default(),
             produtos: produtos::Consulta::default(),
             parceiros: parceiros::Consulta::default(),
@@ -530,6 +536,7 @@ impl Shell {
         e.filiais.clear();
         e.usuarios.clear();
         e.perfis.clear();
+        e.colaboradores_livres.clear();
         e.auditoria = auditoria::Consulta::default();
         e.produtos = produtos::Consulta::default();
         e.parceiros = parceiros::Consulta::default();

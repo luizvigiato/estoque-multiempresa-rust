@@ -22,8 +22,8 @@ use dominio::{
         ProdutoEntrada, ProdutoSaida,
     },
     rh::{
-        ColaboradorEntrada, ColaboradorSaida, FiltroColaboradores, SensiveisEntrada,
-        SensiveisSaida, SituacaoColaboradorEntrada,
+        CancelamentoEntrada, ColaboradorEntrada, ColaboradorSaida, FeriasEntrada, FeriasSaida,
+        FiltroColaboradores, SensiveisEntrada, SensiveisSaida, SituacaoColaboradorEntrada,
     },
 };
 use reqwest::{
@@ -428,6 +428,28 @@ impl Cliente {
     pub async fn definir_sensiveis(&self, id: Uuid, e: &SensiveisEntrada) -> R<()> {
         self.vazio(
             self.req(Method::PUT, &format!("/colaboradores/{id}/sensiveis"))
+                .json(e),
+        )
+        .await
+    }
+    /// Periodos do colaborador (cancelados inclusive), mais recentes primeiro.
+    pub async fn ferias(&self, colaborador: Uuid) -> R<Vec<FeriasSaida>> {
+        self.json(self.req(Method::GET, &format!("/colaboradores/{colaborador}/ferias")))
+            .await
+    }
+    pub async fn registrar_ferias(&self, colaborador: Uuid, e: &FeriasEntrada) -> R<FeriasSaida> {
+        self.json(
+            self.req(
+                Method::POST,
+                &format!("/colaboradores/{colaborador}/ferias"),
+            )
+            .json(e),
+        )
+        .await
+    }
+    pub async fn cancelar_ferias(&self, id: Uuid, e: &CancelamentoEntrada) -> R<FeriasSaida> {
+        self.json(
+            self.req(Method::POST, &format!("/ferias/{id}/cancelar"))
                 .json(e),
         )
         .await

@@ -1,13 +1,15 @@
 import { ScrollView } from "std-widgets.slint";
 import { Tema, Mensagens } from "../tema.slint";
 import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
-import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Icones } from "../componentes/icones.slint";
+import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
 import { Modal } from "../componentes/dialogo.slint";
 import { Tabela, LinhaTabela, Celula, Selo } from "../componentes/tabela.slint";
 import { CabecalhoTela } from "empresa.slint";
 import { CampoCombo, BarraFiltros } from "produtos.slint";
 import { Aba, CelulaDupla } from "estoque.slint";
 import { Secao } from "itens.slint";
+import { DocumentosUi, PainelDocumentos } from "documentos.slint";
 
 export struct LinhaColaborador {
     id: string,
@@ -17,6 +19,18 @@ export struct LinhaColaborador {
     lotacao: string, // vazio = sem lotacao
     situacao: int, // 0 ativo, 1 afastado, 2 ferias, 3 desligado
     incompleto: bool, // sem cargo, tipo de contrato ou admissao
+}
+
+// Periodo de ferias; textos ja formatados (`telas::colaboradores`).
+export struct LinhaFerias {
+    id: string,
+    periodo: string, // "dd/mm/aaaa a dd/mm/aaaa"
+    dias: int,
+    tipo: int, // indice em `opcoes-tipo-ferias`
+    cancelada: bool,
+    motivo: string, // do cancelamento
+    registrado-por: string,
+    registrado-em: string,
 }
 
 // Dados da tela Colaboradores (lidos e preenchidos por `telas::colaboradores`).
@@ -40,8 +54,8 @@ export global ColaboradoresUi {
 
     // Detalhe (pagina no lugar da lista): cadastro novo (`id` vazio) ou existente.
     in-out property <bool> detalhe-aberto;
-    in-out property <int> aba; // 0 dados, 1 situacao, 2 dados sensiveis
-    callback ir-para-aba(int); // sair da aba de sensiveis os oculta
+    in-out property <int> aba; // 0 dados, 1 situacao, 2 dados sensiveis, 3 ferias, 4 documentos
+    callback ir-para-aba(int); // sair da aba de sensiveis os oculta; ferias e documentos carregam
     in property <string> titulo;
     in property <string> subtitulo;
     in property <bool> pode-editar; // `rh.editar` na lotacao (ou global)
@@ -103,6 +117,32 @@ export global ColaboradoresUi {
     in-out property <string> e-pix;
     callback editar-sensiveis();
     callback salvar-sensiveis();
+
+    // Ferias (so registro): lista, registrar e cancelar com motivo.
+    in property <[LinhaFerias]> ferias;
+    in property <bool> pode-registrar-ferias; // `rh.editar` na lotacao e nao desligado
+    out property <[string]> opcoes-tipo-ferias: [@tr("Integral"), @tr("Fracionada"), @tr("Coletiva"), @tr("Abono pecuniário")];
+    in-out property <bool> registro-ferias-aberto;
+    in-out property <int> f-tipo;
+    in-out property <string> f-inicio;
+    in-out property <string> f-fim;
+    callback registrar-ferias(); // abre o dialogo
+    callback confirmar-ferias();
+    // Dias do periodo: > 0 valido; 0 datas incompletas; -1 fim antes do inicio; -2 longo demais.
+    pure callback dias-ferias(int, string, string) -> int;
+    in-out property <bool> cancelamento-ferias-aberto;
+    in-out property <string> alvo-ferias; // id
+    in-out property <string> alvo-ferias-periodo;
+    in-out property <string> motivo-cancelamento;
+    callback cancelar-ferias();
+
+    public function pedir-cancelamento(id: string, periodo: string) {
+        alvo-ferias = id;
+        alvo-ferias-periodo = periodo;
+        motivo-cancelamento = "";
+        ErroCampo.campo = "";
+        cancelamento-ferias-aberto = true;
+    }
 
     pure public function rotulo-situacao(s: int) -> string {
         if s == 0 { return @tr("Ativo"); }
@@ -361,14 +401,106 @@ component CardSensiveis inherits Secao {
     }
 }
 
+component SeloCancelada inherits Selo {
+    texto: @tr("Cancelada");
+    fundo: Tema.realce;
+    cor: Tema.texto-suave;
+    borda: Tema.borda;
+}
+
+// Periodos registrados (cancelados ficam, com o motivo) e "Registrar ferias".
+component AbaFerias inherits VerticalLayout {
+    in property <bool> carregando;
+    in property <bool> ocupado;
+
+    property <bool> com-acao: ColaboradoresUi.pode-editar;
+
+    spacing: 12px;
+
+    Tabela {
+        vertical-stretch: 1;
+        colunas: [
+            { titulo: @tr("Período e tipo"), peso: 3 },
+            { titulo: @tr("Dias"), largura: 56px, direita: true },
+            { titulo: @tr("Situação"), largura: 100px },
+            { titulo: @tr("Registrado por"), peso: 2 },
+            { titulo: "", largura: root.com-acao ? 36px : 0px },
+        ];
+        vazia: ColaboradoresUi.ferias.length == 0;
+        carregando: root.carregando;
+        texto-vazio: root.carregando ? @tr("Carregando…") : @tr("Nenhum período de férias registrado.");
+
+        for f in ColaboradoresUi.ferias: LinhaTabela {
+            rotulo: f.cancelada
+                ? @tr("{}, {} dias, cancelada: {}", f.periodo, f.dias, f.motivo)
+                : @tr("{}, {} dias, {}", f.periodo, f.dias, ColaboradoresUi.opcoes-tipo-ferias[f.tipo]);
+            CelulaDupla {
+                horizontal-stretch: 3;
+                titulo: f.periodo;
+                detalhe: f.cancelada ? @tr("{} · motivo: {}", ColaboradoresUi.opcoes-tipo-ferias[f.tipo], f.motivo) : ColaboradoresUi.opcoes-tipo-ferias[f.tipo];
+                peso-titulo: f.cancelada ? 400 : 600;
+            }
+            Celula {
+                largura: 56px;
+                text: f.dias;
+                horizontal-alignment: right;
+                color: f.cancelada ? Tema.texto-suave : Tema.texto;
+            }
+            HorizontalLayout {
+                width: 100px;
+                alignment: start;
+                if f.cancelada: SeloCancelada { }
+            }
+            CelulaDupla {
+                horizontal-stretch: 2;
+                titulo: f.registrado-por;
+                detalhe: f.registrado-em;
+                peso-titulo: 400;
+            }
+            if root.com-acao: HorizontalLayout {
+                width: 36px;
+                alignment: end;
+                if !f.cancelada: VerticalLayout {
+                    alignment: center;
+                    BotaoIcone {
+                        comandos: Icones.fechar;
+                        cor: Tema.perigo;
+                        dica: @tr("Cancelar férias de {}", f.periodo);
+                        clicado => { ColaboradoresUi.pedir-cancelamento(f.id, f.periodo); }
+                    }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            horizontal-stretch: 1;
+            text: ColaboradoresUi.situacao == 3 && ColaboradoresUi.pode-editar
+                ? @tr("Colaborador desligado: não recebe férias novas.")
+                : @tr("{n} período" | "{n} períodos" % ColaboradoresUi.ferias.length);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+        if ColaboradoresUi.pode-registrar-ferias: Botao {
+            texto: @tr("Registrar férias");
+            habilitado: !root.ocupado;
+            clicado => { ColaboradoresUi.registrar-ferias(); }
+        }
+    }
+}
+
 component DetalheColaborador inherits VerticalLayout {
     in property <bool> ocupado;
     in property <bool> carregando;
 
     property <bool> livre: !root.ocupado && ColaboradoresUi.pode-editar;
     property <bool> existente: ColaboradoresUi.id != "";
-    // 0 dados, 1 situacao, 2 dados sensiveis (so com `rh.dados_sensiveis` global).
-    property <int> aba: !root.existente || (ColaboradoresUi.aba == 2 && !ColaboradoresUi.pode-sensiveis) ? 0 : ColaboradoresUi.aba;
+    // 0 dados, 1 situacao, 2 dados sensiveis, 3 ferias, 4 documentos (2 e 4 so com
+    // `rh.dados_sensiveis` global).
+    property <int> aba: !root.existente || ((ColaboradoresUi.aba == 2 || ColaboradoresUi.aba == 4) && !ColaboradoresUi.pode-sensiveis) ? 0 : ColaboradoresUi.aba;
 
     spacing: 16px;
 
@@ -386,6 +518,16 @@ component DetalheColaborador inherits VerticalLayout {
                 ativa: root.aba == 1;
                 clicada => { ColaboradoresUi.ir-para-aba(1); }
             }
+            Aba {
+                texto: @tr("Férias");
+                ativa: root.aba == 3;
+                clicada => { ColaboradoresUi.ir-para-aba(3); }
+            }
+            if ColaboradoresUi.pode-sensiveis: Aba {
+                texto: DocumentosUi.linhas.length > 0 ? @tr("Documentos ({})", DocumentosUi.linhas.length) : @tr("Documentos");
+                ativa: root.aba == 4;
+                clicada => { ColaboradoresUi.ir-para-aba(4); }
+            }
             if ColaboradoresUi.pode-sensiveis: Aba {
                 texto: @tr("Dados sensíveis");
                 ativa: root.aba == 2;
@@ -398,7 +540,21 @@ component DetalheColaborador inherits VerticalLayout {
         }
     }
 
-    ScrollView {
+    // Ferias e documentos: a tabela rola sozinha e ocupa a pagina.
+    if root.aba == 3: AbaFerias {
+        vertical-stretch: 1;
+        carregando: root.carregando;
+        ocupado: root.ocupado;
+    }
+
+    if root.aba == 4: PainelDocumentos {
+        vertical-stretch: 1;
+        carregando: root.carregando;
+        ocupado: root.ocupado;
+        texto-vazio: @tr("Nenhum documento deste colaborador.");
+    }
+
+    if root.aba < 3: ScrollView {
         vertical-stretch: 1;
         VerticalLayout {
             alignment: start;
@@ -877,4 +1033,111 @@ export component DialogoSensiveis inherits Modal {
     }
 
     init => { i-rg.focar(); }
+}
+
+// Registro de ferias: dias calculados enquanto digita (mesma regra da API).
+export component DialogoFerias inherits Modal {
+    property <int> dias: ColaboradoresUi.dias-ferias(ColaboradoresUi.f-tipo, ColaboradoresUi.f-inicio, ColaboradoresUi.f-fim);
+    property <bool> abono: ColaboradoresUi.f-tipo == 3;
+
+    titulo: @tr("Registrar férias");
+    texto-confirmar: @tr("Registrar");
+    largura: 520px;
+    confirmar => { ColaboradoresUi.confirmar-ferias(); }
+    cancelar => {
+        ColaboradoresUi.registro-ferias-aberto = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    Text {
+        text: ColaboradoresUi.titulo;
+        color: Tema.texto-suave;
+        font-size: 14px;
+    }
+
+    CampoCombo {
+        rotulo: @tr("Tipo");
+        campo: "tipo";
+        opcoes: ColaboradoresUi.opcoes-tipo-ferias;
+        indice <=> ColaboradoresUi.f-tipo;
+        habilitado: !root.ocupado;
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        i-inicio := CampoTexto {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            rotulo: @tr("Início");
+            dica: @tr("dd/mm/aaaa");
+            campo: "inicio";
+            texto <=> ColaboradoresUi.f-inicio;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.confirmar-ferias(); }
+        }
+        CampoTexto {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            rotulo: @tr("Fim (inclusive)");
+            dica: @tr("dd/mm/aaaa");
+            campo: "fim";
+            texto <=> ColaboradoresUi.f-fim;
+            habilitado: !root.ocupado;
+            confirmado => { ColaboradoresUi.confirmar-ferias(); }
+        }
+    }
+
+    // O erro do campo fim ja diz o mesmo: nao repete.
+    if ErroCampo.campo != "fim": Text {
+        text: root.dias > 0 ? @tr("{n} dia de férias" | "{n} dias de férias" % root.dias)
+            : root.dias == -1 ? Mensagens.campo("PERIODO_INVALIDO")
+            : root.dias == -2 ? (root.abono ? @tr("Abono pecuniário: no máximo 10 dias.") : @tr("No máximo 30 dias por período."))
+            : @tr("Informe início e fim para ver os dias.");
+        color: root.dias > 0 ? Tema.texto : root.dias < 0 ? Tema.perigo : Tema.texto-suave;
+        font-size: 14px;
+        font-weight: root.dias > 0 ? 600 : 400;
+        accessible-role: text;
+        accessible-label: self.text;
+    }
+
+    Text {
+        text: @tr("Só registro: não há fluxo de aprovação. Períodos não cancelados do mesmo colaborador não podem se sobrepor.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+
+    init => { i-inicio.focar(); }
+}
+
+// Cancelamento definitivo com motivo (libera as datas para um registro novo).
+export component DialogoCancelarFerias inherits Modal {
+    titulo: @tr("Cancelar férias");
+    texto-confirmar: @tr("Cancelar férias");
+    texto-cancelar: @tr("Voltar");
+    perigoso: true;
+    largura: 480px;
+    confirmar => { ColaboradoresUi.cancelar-ferias(); }
+    cancelar => {
+        ColaboradoresUi.cancelamento-ferias-aberto = false;
+        ErroCampo.campo = "";
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("{}: {}. O cancelamento é definitivo, fica registrado na auditoria e libera as datas para um novo registro.", ColaboradoresUi.titulo, ColaboradoresUi.alvo-ferias-periodo);
+        color: Tema.texto-suave;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+    CampoTexto {
+        rotulo: @tr("Motivo");
+        dica: @tr("Ex.: remarcadas a pedido do colaborador");
+        campo: "motivo";
+        texto <=> ColaboradoresUi.motivo-cancelamento;
+        habilitado: !root.ocupado;
+        confirmado => { ColaboradoresUi.cancelar-ferias(); }
+        init => { self.focar(); }
+    }
 }

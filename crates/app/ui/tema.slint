@@ -95,6 +95,9 @@ export global Mensagens {
         if codigo == "NASCIMENTO_APOS_ADMISSAO" { return @tr("Deve ser antes da admissão."); }
         if codigo == "SALARIO_INVALIDO" { return @tr("Use um valor positivo, com até 2 casas decimais."); }
         if codigo == "ADMISSAO_DISTANTE" { return @tr("No máximo 90 dias depois de hoje."); }
+        if codigo == "FERIAS_SOBREPOSTAS" { return @tr("Sobrepõe outro período de férias não cancelado."); }
+        if codigo == "FERIAS_LONGAS" { return @tr("No máximo 30 dias (10 no abono pecuniário)."); }
+        if codigo == "COLABORADOR_INDISPONIVEL" { return @tr("Este colaborador já tem usuário ou foi desligado. A lista foi atualizada."); }
         if codigo == "SERIE_OBRIGATORIA" { return @tr("Informe ou marque ao menos um número de série."); }
         erro(codigo)
     }
