@@ -24,7 +24,7 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 - **Colaboradores**: dados pessoais, contrato (CLT, PJ, estágio, temporário), cargo, setor e filial de lotação; afastar, desligar e readmitir com auditoria. Desligar quem tem usuário desativa o acesso e derruba as sessões na mesma transação.
 - **Férias só como registro** (sem cálculo CLT nem aprovação): integral, fracionada, coletiva e abono pecuniário; cancelamento com motivo e definitivo; a situação “em férias” é calculada na leitura.
 - **Documentos do colaborador** (contrato, RG, CTPS, atestados) no mesmo armazenamento S3 dos fornecedores.
-- **LGPD**: CPF completo, RG, salário, dados bancários e documentos só com `rh.dados_sensiveis`; nas listagens o CPF aparece mascarado e a busca por CPF exige a mesma permissão. No app os dados sensíveis ficam ocultos até o clique em “Mostrar” e somem ao sair da aba.
+- **LGPD**: CPF completo, RG, salário, dados bancários e documentos só com `rh.dados_sensiveis`; nas listagens o CPF aparece mascarado e a busca por CPF exige a mesma permissão. Limite conhecido: como o CPF é único por empresa, quem pode cadastrar colaborador descobre, por tentativa, se um CPF já existe (cada tentativa fica na auditoria). No app os dados sensíveis ficam ocultos até o clique em “Mostrar” e somem ao sair da aba.
 - **Usuário vinculado**: o login é criado a partir de um colaborador já cadastrado (ou de nome e CPF); usuário de colaborador desligado não pode ser reativado.
 
 ### Fundação
