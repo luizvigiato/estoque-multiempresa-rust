@@ -532,6 +532,55 @@ async fn auditoria_sem_valores_sensiveis(pool: PgPool) {
     }
 }
 
+/// CPF com digitos verificadores a partir dos 9 primeiros digitos.
+fn com_dv(base: &str) -> String {
+    let mut d: Vec<u32> = base.chars().map(|c| c.to_digit(10).unwrap()).collect();
+    for _ in 0..2 {
+        let soma: u32 = d.iter().rev().zip(2..).map(|(x, peso)| x * peso).sum();
+        let resto = soma * 10 % 11;
+        d.push(if resto == 10 { 0 } else { resto });
+    }
+    d.iter().map(ToString::to_string).collect()
+}
+
+/// Trocar o CPF pelo PUT deixa rastro proprio (as mascaras podem coincidir), sem os valores.
+#[sqlx::test]
+async fn troca_de_cpf_auditada(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let (id, cpf) = a.criar(Some(a.f1)).await;
+    let novo = com_dv(&format!("9{}", &cpf[1..9]));
+    assert_eq!(mascara(&novo), mascara(&cpf), "mascaras precisam coincidir");
+    let (s, v) = a
+        .chamar(
+            Method::PUT,
+            &format!("/colaboradores/{id}"),
+            &a.admin,
+            Some(entrada(&novo, Some(a.f1))),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let (antes, depois) = a.ultima("atualizar", "colaborador_sensivel").await;
+    let campos = Some(json!({"campos": ["cpf"]}));
+    assert_eq!((antes, depois), (campos.clone(), campos));
+    let id_da_linha: String = sqlx::query_scalar(
+        "SELECT entidade_id FROM auditoria WHERE entidade = 'colaborador_sensivel'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(id_da_linha, id.to_string());
+    for valor in [&cpf, &novo] {
+        let n: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM auditoria WHERE auditoria::text LIKE '%' || $1 || '%'",
+        )
+        .bind(valor)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(n, 0, "{valor} vazou na auditoria");
+    }
+}
+
 /// Review Focus 5: fora das filiais do usuario (ou sem lotacao) = inexistente.
 #[sqlx::test]
 async fn lotacao_fora_das_filiais_404(pool: PgPool) {

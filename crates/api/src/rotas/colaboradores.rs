@@ -317,8 +317,8 @@ pub async fn atualizar(
     if cpf.is_some() {
         auth.exigir_global(Permissao::RhDadosSensiveis)?;
     }
-    let desligamento: Option<NaiveDate> =
-        sqlx::query_scalar("SELECT desligamento FROM colaborador WHERE id = $1")
+    let (desligamento, cpf_atual): (Option<NaiveDate>, Option<String>) =
+        sqlx::query_as("SELECT desligamento, cpf FROM colaborador WHERE id = $1")
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
@@ -362,6 +362,27 @@ pub async fn atualizar(
         },
     )
     .await?;
+    // As mascaras podem coincidir: a troca de CPF precisa de rastro proprio, sem os valores.
+    if cpf
+        .as_ref()
+        .is_some_and(|c| cpf_atual.as_deref() != Some(c.digitos()))
+    {
+        let campos = json!({"campos": ["cpf"]});
+        auditoria::registrar(
+            &mut tx,
+            &auth.ctx,
+            Evento {
+                acao: "atualizar",
+                entidade: "colaborador_sensivel",
+                entidade_id: id.to_string(),
+                antes: Some(campos.clone()),
+                depois: Some(campos),
+                filial_id: depois.filial_id,
+                ip: ip_de(&ip),
+            },
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(axum::Json(depois))
 }
