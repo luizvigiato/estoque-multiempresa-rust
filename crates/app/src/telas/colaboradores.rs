@@ -85,6 +85,9 @@ pub(crate) struct Consulta {
     lotacoes: Vec<Option<Uuid>>,
     /// Lidos com "Mostrar"; apagados ao sair do colaborador.
     sensiveis: Option<SensiveisSaida>,
+    /// Muda a cada `esquecer_sensiveis`: leitura que chega depois (troca de filial, aba,
+    /// detalhe) e descartada.
+    seq_sensiveis: u64,
     /// Muda a cada detalhe aberto: respostas de um detalhe anterior sao descartadas.
     geracao: u64,
 }
@@ -410,6 +413,13 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let salvar = s.com(|s, j, ()| salvar(s, j));
     g.on_salvar(move || salvar(()));
     g.on_validar_campo(s.com(|s, j, campo: SharedString| validar_campo(s, j, &campo)));
+    g.on_ir_para_aba(s.com(|s, j, aba: i32| {
+        // Fechado por padrao: ver de novo exige outra leitura auditada.
+        if aba != 2 {
+            esquecer_sensiveis(s, j);
+        }
+        j.global::<ColaboradoresUi>().set_aba(aba);
+    }));
     g.on_pedir_situacao(s.com(pedir_situacao));
     let confirmar = s.com(|s, j, ()| confirmar_situacao(s, j));
     g.on_confirmar_situacao(move || confirmar(()));
@@ -689,6 +699,8 @@ fn salvar(s: &Shell, j: &AppWindow) {
         Ok(e) => e,
         Err((campo, chave)) => return erro_campo(j, campo, chave),
     };
+    // CPF novo: o card aberto mostraria o antigo.
+    let cpf_novo = entrada.cpf.is_some();
     let (id, geracao) = {
         let e = s.estado.borrow();
         (
@@ -710,6 +722,9 @@ fn salvar(s: &Shell, j: &AppWindow) {
                 && s.estado.borrow().colaboradores.geracao == geracao
             {
                 mostrar(s, j, Some(&c));
+                if cpf_novo {
+                    esquecer_sensiveis(s, j);
+                }
             }
             j.set_aviso("SALVO".into());
             carregar(s, j);
@@ -813,7 +828,7 @@ fn mostrar_valores(j: &AppWindow, v: &SensiveisSaida) {
 
 /// "Mostrar": uma leitura auditada (`ver_sensivel`) por clique.
 fn mostrar_sensiveis(s: &Shell) {
-    let (Some(cliente), Some(id), geracao) = (
+    let (Some(cliente), Some(id), seq) = (
         s.estado.borrow().cliente_sessao(),
         s.estado
             .borrow()
@@ -821,7 +836,7 @@ fn mostrar_sensiveis(s: &Shell) {
             .detalhe
             .as_ref()
             .map(|c| c.id),
-        s.estado.borrow().colaboradores.geracao,
+        s.estado.borrow().colaboradores.seq_sensiveis,
     ) else {
         return;
     };
@@ -829,10 +844,10 @@ fn mostrar_sensiveis(s: &Shell) {
         &[],
         async move { cliente.sensiveis(id).await },
         move |s, j, v| {
-            if s.estado.borrow().colaboradores.geracao != geracao
+            if s.estado.borrow().colaboradores.seq_sensiveis != seq
                 || !j.global::<ColaboradoresUi>().get_detalhe_aberto()
             {
-                return; // saiu do colaborador no meio: nao mostra
+                return; // ocultados no meio (colaborador, aba, tela ou filial): nao mostra
             }
             mostrar_valores(j, &v);
             s.estado.borrow_mut().colaboradores.sensiveis = Some(v);
@@ -842,7 +857,10 @@ fn mostrar_sensiveis(s: &Shell) {
 
 /// Apaga os valores sensiveis da UI e da memoria e fecha o card e a edicao.
 pub(crate) fn esquecer_sensiveis(s: &Shell, j: &AppWindow) {
-    s.estado.borrow_mut().colaboradores.sensiveis = None;
+    let mut e = s.estado.borrow_mut();
+    e.colaboradores.sensiveis = None;
+    e.colaboradores.seq_sensiveis += 1;
+    drop(e);
     limpar_sensiveis(j);
 }
 
@@ -928,11 +946,11 @@ fn salvar_sensiveis(s: &Shell, j: &AppWindow) {
             let g = j.global::<ColaboradoresUi>();
             g.set_edicao_sensiveis(false);
             limpar_edicao(&g);
-            j.set_aviso("SALVO".into());
             let mut e = s.estado.borrow_mut();
             if e.colaboradores.geracao != geracao {
                 return;
             }
+            j.set_aviso("SALVO".into());
             // 204 sem corpo: o card mostra o que foi gravado sem outra leitura auditada.
             if let Some(v) = e.colaboradores.sensiveis.as_mut() {
                 v.rg = enviado.rg;
@@ -958,6 +976,13 @@ pub(crate) fn limpar(j: &AppWindow) {
     g.set_opcoes_filial(modelo(Vec::new()));
     g.set_detalhe_aberto(false);
     g.set_situacao_aberta(false);
+    g.set_titulo(SharedString::new());
+    g.set_subtitulo(SharedString::new());
+    g.set_id(SharedString::new());
+    g.set_desligamento(SharedString::new());
+    g.set_com_usuario(false);
+    g.set_transicoes(modelo(Vec::new()));
+    g.set_opcoes_lotacao(modelo(Vec::new()));
     escrever(&g, &Campos::default());
     limpar_sensiveis(j);
 }

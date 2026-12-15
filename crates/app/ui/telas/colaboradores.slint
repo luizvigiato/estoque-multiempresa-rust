@@ -41,6 +41,7 @@ export global ColaboradoresUi {
     // Detalhe (pagina no lugar da lista): cadastro novo (`id` vazio) ou existente.
     in-out property <bool> detalhe-aberto;
     in-out property <int> aba; // 0 dados, 1 situacao, 2 dados sensiveis
+    callback ir-para-aba(int); // sair da aba de sensiveis os oculta
     in property <string> titulo;
     in property <string> subtitulo;
     in property <bool> pode-editar; // `rh.editar` na lotacao (ou global)
@@ -378,17 +379,17 @@ component DetalheColaborador inherits VerticalLayout {
             Aba {
                 texto: @tr("Dados");
                 ativa: root.aba == 0;
-                clicada => { ColaboradoresUi.aba = 0; }
+                clicada => { ColaboradoresUi.ir-para-aba(0); }
             }
             Aba {
                 texto: @tr("Situação");
                 ativa: root.aba == 1;
-                clicada => { ColaboradoresUi.aba = 1; }
+                clicada => { ColaboradoresUi.ir-para-aba(1); }
             }
             if ColaboradoresUi.pode-sensiveis: Aba {
                 texto: @tr("Dados sensíveis");
                 ativa: root.aba == 2;
-                clicada => { ColaboradoresUi.aba = 2; }
+                clicada => { ColaboradoresUi.ir-para-aba(2); }
             }
         }
         Rectangle {

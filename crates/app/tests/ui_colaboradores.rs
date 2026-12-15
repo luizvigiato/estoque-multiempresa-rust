@@ -175,6 +175,18 @@ async fn cadastro_sensiveis_e_desligamento(pool: PgPool) {
         assert_eq!(c.get_e_salario(), "4500,5", "campo editavel, sem milhar");
         c.set_edicao_sensiveis(false);
 
+        // Sair da aba esconde os valores (ver de novo = nova leitura auditada).
+        c.invoke_ir_para_aba(0);
+        assert!(!c.get_sensiveis_abertos() && c.get_s_cpf().is_empty());
+        assert!(c.get_e_salario().is_empty());
+
+        // Resposta do "Mostrar" que chega depois da troca de filial e descartada.
+        c.invoke_ir_para_aba(2);
+        c.invoke_mostrar_sensiveis();
+        j.invoke_selecionar_filial(0);
+        ocioso(&j);
+        assert!(!c.get_sensiveis_abertos() && c.get_s_cpf().is_empty());
+
         // Fechar o detalhe esquece os valores.
         c.invoke_fechar_detalhe();
         assert!(!c.get_detalhe_aberto() && !c.get_sensiveis_abertos());
@@ -243,8 +255,8 @@ async fn cadastro_sensiveis_e_desligamento(pool: PgPool) {
     .await
     .unwrap();
 
-    // Uma leitura de sensiveis (salvar nao rele) e uma alteracao.
-    assert_eq!(contar(&pool, "ver_sensivel", "colaborador").await, 1);
+    // Duas leituras de sensiveis (salvar nao rele) e uma alteracao.
+    assert_eq!(contar(&pool, "ver_sensivel", "colaborador").await, 2);
     assert_eq!(contar(&pool, "atualizar", "colaborador_sensivel").await, 1);
     let salario: String =
         sqlx::query_scalar("SELECT salario::text FROM colaborador WHERE nome = 'Maria Souza'")
