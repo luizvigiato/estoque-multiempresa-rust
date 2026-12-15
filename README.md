@@ -20,6 +20,13 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 - **Condições comerciais e produtos fornecidos** por fornecedor.
 - **Documentos** (certidões, contratos, XML/DANFE de notas) com validade e aviso de vencimento; cada download é auditado e remover é definitivo no banco.
 
+### RH
+- **Colaboradores**: dados pessoais, contrato (CLT, PJ, estágio, temporário), cargo, setor e filial de lotação; afastar, desligar e readmitir com auditoria. Desligar quem tem usuário desativa o acesso e derruba as sessões na mesma transação.
+- **Férias só como registro** (sem cálculo CLT nem aprovação): integral, fracionada, coletiva e abono pecuniário; cancelamento com motivo e definitivo; a situação “em férias” é calculada na leitura.
+- **Documentos do colaborador** (contrato, RG, CTPS, atestados) no mesmo armazenamento S3 dos fornecedores.
+- **LGPD**: CPF completo, RG, salário, dados bancários e documentos só com `rh.dados_sensiveis`; nas listagens o CPF aparece mascarado e a busca por CPF exige a mesma permissão. No app os dados sensíveis ficam ocultos até o clique em “Mostrar” e somem ao sair da aba.
+- **Usuário vinculado**: o login é criado a partir de um colaborador já cadastrado (ou de nome e CPF); usuário de colaborador desligado não pode ser reativado.
+
 ### Fundação
 
 - **Multiempresa com RLS**: cada requisição roda numa transação com o contexto da empresa; o banco recusa linhas de outros tenants mesmo se a aplicação errar.
@@ -34,6 +41,8 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 - **Saldo negativo é impossível**: `CHECK (quantidade >= 0)` com trava de linha no trigger; duas saídas simultâneas não passam do saldo, e a violação vira `ESTOQUE_SALDO_INSUFICIENTE`.
 - **Qualidade calculada na leitura**: nota e classe saem de funções puras do domínio sobre as conferências e avaliações da janela; não há nota materializada que possa ficar desatualizada.
 - **Arquivos fora do banco**: metadados e SHA-256 no Postgres, conteúdo no S3 (MinIO local). A chave do objeto é gerada pela API e o tipo é conferido pelos bytes, nunca pelo nome ou cabeçalho enviados.
+- **Dado sensível fora da resposta comum**: CPF completo, salário e conta bancária só saem por uma rota própria, e cada leitura vira um registro `ver_sensivel` na auditoria. A trilha guarda apenas quais campos mudaram (nunca o salário ou a conta), e documentos de colaborador entram nela sem nome de arquivo, para que `auditoria.ver` não vire acesso a dado pessoal.
+- **Sobreposição de férias barrada pelo banco**: `EXCLUDE USING gist` com `daterange` impede dois períodos ativos que se cruzem, mesmo com requisições simultâneas.
 - **Decimais como string no JSON** (`"10.5000"`): quantidades e valores nunca passam por ponto flutuante, da tabela à tela.
 
 ## Stack
@@ -94,7 +103,7 @@ cargo test --workspace
 2. Plano 2 — App desktop (Slint): configuração do servidor, login, escolha de filial, menu, tema claro/escuro, i18n, telas de cadastro e auditoria (concluído).
 3. Plano 3 — Produtos e estoque: produtos, parceiros, notas de entrada/saída (registro), livro-razão, custo médio, transferências, lote/validade/série (concluído).
 4. Plano 4 — Fornecedores: status, conferência no recebimento, avaliações, classificação A/B/C, documentos (MinIO/S3) (concluído).
-5. Plano 5 — RH: cadastro completo de colaboradores, férias, documentos, LGPD.
+5. Plano 5 — RH: cadastro completo de colaboradores, férias, documentos, LGPD (concluído).
 6. Plano 6 — Relatórios e dashboard, exportação CSV/PDF.
 7. Plano 7 — Entrega: dados de demonstração, instaladores (cargo-packager), release, 2FA opcional, troca e redefinição de senha com revogação de sessões, login por empresa (e-mail único por empresa), âncora externa da trilha de auditoria (HMAC).
 
