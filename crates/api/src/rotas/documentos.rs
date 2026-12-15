@@ -1,4 +1,4 @@
-//! Documentos de parceiro e de nota: conteudo no `ObjectStore`, metadados no banco.
+//! Documentos de parceiro, de nota e de colaborador: conteudo no `ObjectStore`, metadados no banco.
 //! Chave do objeto `"{empresa_id}/{id}"`, gerada aqui; remover so marca `removido_em`.
 use axum::{
     body::Body,
@@ -22,7 +22,11 @@ use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use super::{Ip, do_texto, ip_de, para_texto};
+use super::{
+    Ip,
+    colaboradores::{exigir_alguma, exigir_na, lotacao},
+    do_texto, ip_de, para_texto,
+};
 use crate::{
     arquivos::{disposicao, nome_exibicao, tipo_real},
     auditoria::{self, Evento},
@@ -114,8 +118,18 @@ async fn alvo(
             }
             Ok(Some(filial))
         }
-        // Task 4: documentos de colaborador (`rh.dados_sensiveis`); `validar` ainda nao aceita.
-        TipoEntidadeDocumento::Colaborador => Err(ErroApi::novo(CodigoErro::NaoEncontrado)),
+        // Documento de colaborador e dado sensivel (LGPD): `rh.dados_sensiveis` (sempre
+        // global) e o colaborador visivel como em `/colaboradores`; escrever pede `rh.editar`
+        // na lotacao. Sem filial no documento.
+        TipoEntidadeDocumento::Colaborador => {
+            auth.exigir_global(Permissao::RhDadosSensiveis)?;
+            exigir_alguma(auth, Permissao::RhVer)?;
+            let lotado = lotacao(&mut *tx, auth, id, false).await?;
+            if escrita {
+                exigir_na(auth, Permissao::RhEditar, lotado)?;
+            }
+            Ok(None)
+        }
     }
 }
 
@@ -159,6 +173,7 @@ fn validar(c: Campos) -> Result<Meta, ErroApi> {
     let entidade = match c.entidade.as_deref() {
         Some("parceiro") => TipoEntidadeDocumento::Parceiro,
         Some("nota") => TipoEntidadeDocumento::Nota,
+        Some("colaborador") => TipoEntidadeDocumento::Colaborador,
         _ => return Err(invalido("entidade")),
     };
     let entidade_id = c
@@ -251,12 +266,12 @@ async fn receber(
 /// ultimo, `arquivo`). O tipo vem do conteudo; o nome enviado so e exibido.
 #[utoipa::path(post, path = "/documentos", security(("bearer" = [])),
     request_body(content_type = "multipart/form-data",
-        description = "Campos entidade (parceiro|nota), entidade_id, tipo ([a-z0-9_], ate 50), \
+        description = "Campos entidade (parceiro|nota|colaborador), entidade_id, tipo ([a-z0-9_], ate 50), \
             validade (aaaa-mm-dd, opcional) e, por ultimo, arquivo (PDF, XML, PNG ou JPEG, ate 10 MB)"),
     responses(
     (status = 201, body = DocumentoSaida),
-    (status = 403, description = "PERMISSAO_NEGADA"),
-    (status = 404, description = "NAO_ENCONTRADO (parceiro ou nota da filial ativa)"),
+    (status = 403, description = "PERMISSAO_NEGADA (colaborador: rh.dados_sensiveis global e rh.editar na lotacao)"),
+    (status = 404, description = "NAO_ENCONTRADO (parceiro, nota da filial ativa ou colaborador visivel)"),
     (status = 413, description = "ARQUIVO_GRANDE_DEMAIS"),
     (status = 422, description = "DADOS_INVALIDOS (campo entidade, entidade_id, tipo, validade, \
         arquivo ou o nome do campo desconhecido/repetido); FILIAL_OBRIGATORIA"),
@@ -346,10 +361,11 @@ pub struct FiltroDocumentos {
     entidade_id: Uuid,
 }
 
-/// Documentos nao removidos do parceiro ou da nota, mais novos primeiro.
+/// Documentos nao removidos do parceiro, da nota ou do colaborador (este so com
+/// `rh.dados_sensiveis`), mais novos primeiro.
 #[utoipa::path(get, path = "/documentos", security(("bearer" = [])),
-    params(("entidade" = TipoEntidadeDocumento, Query, description = "parceiro ou nota"),
-           ("entidade_id" = Uuid, Query, description = "Id do parceiro ou da nota")),
+    params(("entidade" = TipoEntidadeDocumento, Query, description = "parceiro, nota ou colaborador"),
+           ("entidade_id" = Uuid, Query, description = "Id do parceiro, da nota ou do colaborador")),
     responses(
     (status = 200, body = Vec<DocumentoSaida>),
     (status = 403, description = "PERMISSAO_NEGADA"),

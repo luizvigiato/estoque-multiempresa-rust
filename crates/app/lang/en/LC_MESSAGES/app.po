@@ -2701,6 +2701,10 @@ msgctxt "AuditoriaUi"
 msgid "Dados sensíveis de colaborador"
 msgstr "Employee sensitive data"
 
+msgctxt "AuditoriaUi"
+msgid "Férias"
+msgstr "Vacation"
+
 #: crates/app/ui/app.slint:587
 msgctxt "AppWindow"
 msgid "Descartar alterações?"

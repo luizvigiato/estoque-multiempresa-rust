@@ -468,3 +468,170 @@ async fn ids_de_outra_empresa_404(pool: PgPool) {
         .unwrap();
     assert!(ativo);
 }
+
+/// Colaborador inserido direto (superusuario), na situacao dada.
+async fn colaborador(pool: &PgPool, empresa: Uuid, cpf: &str, desligado: bool) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO colaborador (empresa_id, nome, cpf, situacao, desligamento) \
+         VALUES ($1, 'Beatriz', $2, CASE WHEN $3 THEN 'desligado' ELSE 'ativo' END, \
+                 CASE WHEN $3 THEN current_date END) RETURNING id",
+    )
+    .bind(empresa)
+    .bind(cpf)
+    .bind(desligado)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+fn vinculado(email: &str, colaborador: Uuid, perfil: Uuid) -> Value {
+    json!({"colaborador_id": colaborador, "email": email, "senha": "outra-senha-9",
+           "atribuicoes": [{"filial_id": null, "perfil_id": perfil}]})
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn usuario_para_colaborador_existente(pool: PgPool) {
+    let (a, empresa, _, t) = cenario(&pool).await;
+    let p = perfil(&a, &t, "Vendedor").await;
+    let c = colaborador(&pool, empresa, "52998224725", false).await;
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(vinculado("b@a.com", c, p)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert_eq!(v["nome"], "Beatriz");
+    let vinculo: Uuid =
+        sqlx::query_scalar("SELECT colaborador_id FROM usuario WHERE email = 'b@a.com'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(vinculo, c);
+    // Nenhum colaborador novo criado.
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM colaborador")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 2);
+    assert_eq!(auditados(&pool, "criar", Some("usuario")).await, 1);
+    let depois: Value = sqlx::query_scalar(
+        "SELECT depois FROM auditoria WHERE acao = 'criar' AND entidade = 'usuario'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(depois["email"], "b@a.com");
+    login(&a, "b@a.com", "outra-senha-9").await;
+
+    // Segundo usuario no mesmo colaborador.
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(vinculado("c@a.com", c, p)),
+    )
+    .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::CONFLICT, Some("colaborador_id"))
+    );
+    // Desligado.
+    let d = colaborador(&pool, empresa, "11144477735", true).await;
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(vinculado("c@a.com", d, p)),
+    )
+    .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::CONFLICT, Some("colaborador_id"))
+    );
+    // Inexistente (ou de outra empresa, escondido pelo RLS).
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(vinculado("c@a.com", Uuid::max(), p)),
+    )
+    .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("colaborador_id"))
+    );
+    // Os dois jeitos juntos.
+    let mut ambos = novo("c@a.com", "39053344705", p);
+    ambos["colaborador_id"] = json!(d);
+    let (s, v) = chamar(&a, Method::POST, "/usuarios", Some(&t), None, Some(ambos)).await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("colaborador_id"))
+    );
+    assert_eq!(auditados(&pool, "criar", Some("usuario")).await, 1);
+    // nome + cpf continua criando colaborador minimo.
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&t),
+        None,
+        Some(novo("c@a.com", "39053344705", p)),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn nao_reativa_usuario_de_colaborador_desligado(pool: PgPool) {
+    let (a, empresa, _, t) = cenario(&pool).await;
+    let b = criar_usuario_teste(&pool, empresa, "b@a.com", SENHA, &["produto.ver"], None).await;
+    let (s, _) = chamar(
+        &a,
+        Method::POST,
+        &format!("/usuarios/{b}/desativar"),
+        Some(&t),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    sqlx::query(
+        "UPDATE colaborador SET situacao = 'desligado', desligamento = current_date \
+         WHERE id = (SELECT colaborador_id FROM usuario WHERE id = $1)",
+    )
+    .bind(b)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        &format!("/usuarios/{b}/reativar"),
+        Some(&t),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::CONFLICT, Some("colaborador_id"))
+    );
+    let ativo: bool = sqlx::query_scalar("SELECT ativo FROM usuario WHERE id = $1")
+        .bind(b)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(!ativo);
+    assert_eq!(auditados(&pool, "reativar", None).await, 0);
+}

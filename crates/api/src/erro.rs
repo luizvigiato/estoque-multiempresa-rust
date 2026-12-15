@@ -65,6 +65,8 @@ pub const CAMPOS_UNICOS: &[(&str, &str)] = &[
     ("produto_empresa_id_ean_key", "ean"),
     ("parceiro_empresa_id_documento_key", "documento"),
     ("colaborador_empresa_id_cpf_key", "cpf"),
+    // Dois usuarios criados ao mesmo tempo para o mesmo colaborador.
+    ("usuario_colaborador_id_key", "colaborador_id"),
     (
         "nota_empresa_id_parceiro_id_tipo_serie_numero_key",
         "numero",

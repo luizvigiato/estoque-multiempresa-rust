@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::fmt::Display;
 
 /// Opcoes do filtro de entidade, na ordem do combo ("" = todas).
-pub const ENTIDADES: [&str; 19] = [
+pub const ENTIDADES: [&str; 20] = [
     "",
     "empresa",
     "filial",
@@ -30,6 +30,7 @@ pub const ENTIDADES: [&str; 19] = [
     "transferencia",
     "colaborador",
     "colaborador_sensivel",
+    "ferias",
     "auditoria",
 ];
 

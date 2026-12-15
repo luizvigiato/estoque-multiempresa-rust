@@ -87,6 +87,9 @@ impl Modify for EsquemaBearer {
         crate::rotas::colaboradores::situacao,
         crate::rotas::colaboradores::ver_sensiveis,
         crate::rotas::colaboradores::atualizar_sensiveis,
+        crate::rotas::ferias::listar,
+        crate::rotas::ferias::registrar,
+        crate::rotas::ferias::cancelar,
     ),
     modifiers(&EsquemaBearer),
 )]

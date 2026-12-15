@@ -109,7 +109,11 @@ fn alcanca(auth: &Autenticado, p: Permissao, filial: Option<Uuid>) -> bool {
 }
 
 /// 403 se `p` nao alcanca a lotacao.
-fn exigir_na(auth: &Autenticado, p: Permissao, filial: Option<Uuid>) -> Result<(), ErroApi> {
+pub(crate) fn exigir_na(
+    auth: &Autenticado,
+    p: Permissao,
+    filial: Option<Uuid>,
+) -> Result<(), ErroApi> {
     if alcanca(auth, p, filial) {
         Ok(())
     } else {
@@ -119,7 +123,7 @@ fn exigir_na(auth: &Autenticado, p: Permissao, filial: Option<Uuid>) -> Result<(
 }
 
 /// 403 se `p` nao vale em filial nenhuma (antes de revelar se o colaborador existe).
-fn exigir_alguma(auth: &Autenticado, p: Permissao) -> Result<(), ErroApi> {
+pub(crate) fn exigir_alguma(auth: &Autenticado, p: Permissao) -> Result<(), ErroApi> {
     if auth.filiais_com(p).is_some_and(|fs| fs.is_empty()) {
         auth.exigir_global(p)
     } else {
@@ -128,7 +132,7 @@ fn exigir_alguma(auth: &Autenticado, p: Permissao) -> Result<(), ErroApi> {
 }
 
 /// Lotacao do colaborador visivel com `rh.ver` (linha travada se `travar`); senao 404.
-async fn lotacao(
+pub(crate) async fn lotacao(
     tx: &mut PgConnection,
     auth: &Autenticado,
     id: Uuid,

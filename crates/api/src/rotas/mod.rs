@@ -3,6 +3,7 @@ pub mod colaboradores;
 pub mod documentos;
 pub mod empresa;
 pub mod estoque;
+pub mod ferias;
 pub mod filiais;
 pub mod notas;
 pub mod parceiros;

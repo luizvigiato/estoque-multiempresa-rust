@@ -7,7 +7,10 @@ use axum::{
     body::Body,
     http::{HeaderMap, Method, Request, StatusCode},
 };
-use comum::{auditados, chamar, criar_empresa_teste, criar_usuario_teste, login};
+use comum::{
+    adicionar_atribuicao, auditados, chamar, cpf_unico, criar_empresa_teste, criar_usuario_teste,
+    login,
+};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -734,4 +737,176 @@ async fn estoquista_nao_envia_documento_de_parceiro(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(n, 0);
+}
+
+/// Colaborador inserido direto (superusuario) na filial dada.
+async fn colaborador(a: &Amb, filial: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO colaborador (empresa_id, nome, cpf, filial_id) VALUES ($1, 'Ana', $2, $3) \
+         RETURNING id",
+    )
+    .bind(a.empresa)
+    .bind(cpf_unico())
+    .bind(filial)
+    .fetch_one(&a.pool)
+    .await
+    .unwrap()
+}
+
+/// Envia um PDF para o colaborador; devolve (status, corpo).
+async fn enviar_pdf_colaborador(a: &Amb, token: &str, c: Uuid) -> (StatusCode, Value) {
+    let c = c.to_string();
+    enviar(
+        a,
+        token,
+        None,
+        &[
+            ("entidade", "colaborador"),
+            ("entidade_id", &c),
+            ("tipo", "contrato"),
+        ],
+        Some(("contrato.pdf", "application/pdf", PDF)),
+    )
+    .await
+}
+
+#[sqlx::test]
+async fn documento_colaborador_exige_sensiveis(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let rh = ["rh.ver", "rh.editar"];
+    let tudo = ["rh.ver", "rh.editar", "rh.dados_sensiveis"];
+    criar_usuario_teste(&pool, a.empresa, "rh@x.com", SENHA, &rh, None).await;
+    criar_usuario_teste(&pool, a.empresa, "rhs@x.com", SENHA, &tudo, None).await;
+    let sem = login(&a.app, "rh@x.com", SENHA).await;
+    let com = login(&a.app, "rhs@x.com", SENHA).await;
+    let c = colaborador(&a, a.matriz).await;
+
+    let (s, v) = enviar_pdf_colaborador(&a, &sem, c).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{v}");
+    let (s, v) = enviar_pdf_colaborador(&a, &com, c).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert_eq!(v["entidade"], "colaborador");
+    let id = v["id"].as_str().unwrap().to_owned();
+    let filial: Option<Uuid> = sqlx::query_scalar("SELECT filial_id FROM documento WHERE id = $1")
+        .bind(id.parse::<Uuid>().unwrap())
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(filial, None);
+    assert_eq!(auditados(&pool, "criar", Some("documento")).await, 1);
+
+    let lista = format!("/documentos?entidade=colaborador&entidade_id={c}");
+    let conteudo = format!("/documentos/{id}/conteudo");
+    let (s, _) = chamar(&a.app, Method::GET, &lista, Some(&sem), None, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _, _) = bruto(&a.app, Method::GET, &conteudo, &sem, None, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, _) = chamar(
+        &a.app,
+        Method::DELETE,
+        &format!("/documentos/{id}"),
+        Some(&sem),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    assert_eq!(auditados(&pool, "baixar", None).await, 0);
+
+    let (s, l) = chamar(&a.app, Method::GET, &lista, Some(&com), None, None).await;
+    assert_eq!(s, StatusCode::OK, "{l}");
+    assert_eq!(l.as_array().unwrap().len(), 1);
+    let (s, _, corpo) = bruto(&a.app, Method::GET, &conteudo, &com, None, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(corpo, PDF);
+    assert_eq!(auditados(&pool, "baixar", Some("documento")).await, 1);
+    let depois: Value = sqlx::query_scalar(
+        "SELECT depois FROM auditoria WHERE acao = 'baixar' AND entidade = 'documento'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(depois["entidade"], "colaborador");
+    assert_eq!(depois["entidade_id"], c.to_string());
+    assert_eq!(depois["sha256"], hex::encode(Sha256::digest(PDF)));
+
+    let (s, _) = chamar(
+        &a.app,
+        Method::DELETE,
+        &format!("/documentos/{id}"),
+        Some(&com),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(auditados(&pool, "excluir", Some("documento")).await, 1);
+}
+
+#[sqlx::test]
+async fn documento_colaborador_outra_filial_404(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let tudo = ["rh.ver", "rh.editar", "rh.dados_sensiveis"];
+    criar_usuario_teste(&pool, a.empresa, "rhs@x.com", SENHA, &tudo, None).await;
+    // RH so da matriz, com sensiveis (sempre global).
+    let rh1 = criar_usuario_teste(
+        &pool,
+        a.empresa,
+        "rh1@x.com",
+        SENHA,
+        &["rh.ver", "rh.editar"],
+        Some(a.matriz),
+    )
+    .await;
+    adicionar_atribuicao(&pool, a.empresa, rh1, &["rh.dados_sensiveis"], None).await;
+    let com = login(&a.app, "rhs@x.com", SENHA).await;
+    let t1 = login(&a.app, "rh1@x.com", SENHA).await;
+    let c2 = colaborador(&a, a.filial2).await;
+    let (s, v) = enviar_pdf_colaborador(&a, &com, c2).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let id = v["id"].as_str().unwrap().to_owned();
+
+    let (s, _) = enviar_pdf_colaborador(&a, &t1, c2).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let lista = format!("/documentos?entidade=colaborador&entidade_id={c2}");
+    let (s, _) = chamar(&a.app, Method::GET, &lista, Some(&t1), None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _, _) = bruto(
+        &a.app,
+        Method::GET,
+        &format!("/documentos/{id}/conteudo"),
+        &t1,
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = chamar(
+        &a.app,
+        Method::DELETE,
+        &format!("/documentos/{id}"),
+        Some(&t1),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert_eq!(auditados(&pool, "baixar", None).await, 0);
+    assert_eq!(auditados(&pool, "excluir", None).await, 0);
+
+    // Na propria filial, rh1 envia e lista.
+    let c1 = colaborador(&a, a.matriz).await;
+    let (s, v) = enviar_pdf_colaborador(&a, &t1, c1).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let (s, l) = chamar(
+        &a.app,
+        Method::GET,
+        &format!("/documentos?entidade=colaborador&entidade_id={c1}"),
+        Some(&t1),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(l.as_array().unwrap().len(), 1);
 }

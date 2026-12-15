@@ -105,12 +105,32 @@ pub async fn listar(
     Ok(axum::Json(v))
 }
 
-/// Cria colaborador minimo, usuario e atribuicoes.
+/// Colaborador ja cadastrado que pode ganhar usuario: existe, nao tem usuario e nao foi
+/// desligado. A linha fica travada como no desligamento, que entao espera (e desativa o
+/// usuario novo) ou ja terminou (e o vinculo e recusado).
+async fn colaborador_livre(c: &mut PgConnection, id: Uuid) -> Result<Uuid, ErroApi> {
+    let (desligado, tem_usuario): (bool, bool) = sqlx::query_as(
+        "SELECT c.situacao = 'desligado', \
+                EXISTS (SELECT 1 FROM usuario u WHERE u.colaborador_id = c.id) \
+         FROM colaborador c WHERE c.id = $1 FOR NO KEY UPDATE OF c",
+    )
+    .bind(id)
+    .fetch_optional(&mut *c)
+    .await?
+    .ok_or_else(|| invalido("colaborador_id"))?;
+    if desligado || tem_usuario {
+        return Err(ErroApi::com_campo(CodigoErro::Conflito, "colaborador_id"));
+    }
+    Ok(id)
+}
+
+/// Cria usuario e atribuicoes, para um colaborador ja cadastrado (`colaborador_id`) ou um
+/// colaborador minimo novo (`nome` + `cpf`).
 #[utoipa::path(post, path = "/usuarios", security(("bearer" = [])), request_body = UsuarioEntrada, responses(
     (status = 201, body = UsuarioSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
-    (status = 409, description = "CONFLITO (e-mail ou CPF ja cadastrado)"),
-    (status = 422, description = "DADOS_INVALIDOS (campo nome, cpf, email, senha ou atribuicoes)"),
+    (status = 409, description = "CONFLITO (e-mail ou CPF ja cadastrado; campo colaborador_id: ja tem usuario ou desligado)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo nome, cpf, colaborador_id: inexistente ou junto de nome/cpf, email, senha ou atribuicoes)"),
 ))]
 pub async fn criar(
     State(estado): State<Estado>,
@@ -119,15 +139,16 @@ pub async fn criar(
     Json(e): Json<UsuarioEntrada>,
 ) -> Result<(StatusCode, axum::Json<UsuarioSaida>), ErroApi> {
     auth.exigir_global(Permissao::UsuarioGerenciar)?;
-    let (nome, cpf) = match e.origem().map_err(invalido)? {
-        OrigemColaborador::Novo { nome, cpf } => (nome, cpf),
-        // Task 4: vincular colaborador existente.
-        OrigemColaborador::Existente(_) => return Err(invalido("colaborador_id")),
+    // `Ok(id)` = colaborador existente; `Err` = colaborador minimo a criar.
+    let origem = match e.origem().map_err(invalido)? {
+        OrigemColaborador::Existente(id) => Ok(id),
+        OrigemColaborador::Novo { nome, cpf } => {
+            if nome.trim().is_empty() {
+                return Err(invalido("nome"));
+            }
+            Err((nome, Cpf::parse(&cpf).map_err(|_| invalido("cpf"))?))
+        }
     };
-    if nome.trim().is_empty() {
-        return Err(invalido("nome"));
-    }
-    let cpf = Cpf::parse(&cpf).map_err(|_| invalido("cpf"))?;
     let email = e.email.trim();
     if !email.contains('@') {
         return Err(invalido("email"));
@@ -141,14 +162,18 @@ pub async fn criar(
         .map_err(|_| ErroApi::novo(CodigoErro::Interno))?;
 
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let colaborador: Uuid = sqlx::query_scalar(
-        "INSERT INTO colaborador (empresa_id, nome, cpf) VALUES ($1, $2, $3) RETURNING id",
-    )
-    .bind(auth.ctx.empresa_id)
-    .bind(nome.trim())
-    .bind(cpf.digitos())
-    .fetch_one(&mut *tx)
-    .await?;
+    let colaborador: Uuid =
+        match origem {
+            Ok(id) => colaborador_livre(&mut tx, id).await?,
+            Err((nome, cpf)) => sqlx::query_scalar(
+                "INSERT INTO colaborador (empresa_id, nome, cpf) VALUES ($1, $2, $3) RETURNING id",
+            )
+            .bind(auth.ctx.empresa_id)
+            .bind(nome.trim())
+            .bind(cpf.digitos())
+            .fetch_one(&mut *tx)
+            .await?,
+        };
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO usuario (empresa_id, colaborador_id, email, senha_hash) VALUES ($1, $2, $3, $4) RETURNING id",
     )
@@ -257,6 +282,20 @@ async fn alterar_ativo(
     if !ativo && ctx.usuario_id == Some(id) {
         return Err(invalido("id"));
     }
+    if ativo {
+        // Colaborador antes do usuario, na ordem do desligamento (sem deadlock); FOR SHARE
+        // segura um desligamento concorrente ate o commit.
+        let desligado: Option<bool> = sqlx::query_scalar(
+            "SELECT c.situacao = 'desligado' FROM usuario u \
+             JOIN colaborador c ON c.id = u.colaborador_id WHERE u.id = $1 FOR SHARE OF c",
+        )
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if desligado == Some(true) {
+            return Err(ErroApi::com_campo(CodigoErro::Conflito, "colaborador_id"));
+        }
+    }
     sqlx::query_scalar::<_, Uuid>("SELECT id FROM usuario WHERE id = $1 FOR UPDATE")
         .bind(id)
         .fetch_optional(&mut *tx)
@@ -334,12 +373,14 @@ pub async fn desativar(
     mudar_situacao(estado, ip, auth, id, false).await
 }
 
-/// Reativa o usuario (as sessoes revogadas continuam revogadas).
+/// Reativa o usuario (as sessoes revogadas continuam revogadas). Usuario de colaborador
+/// desligado continua desativado (readmitir o colaborador antes).
 #[utoipa::path(post, path = "/usuarios/{id}/reativar", security(("bearer" = [])),
     params(("id" = Uuid, Path, description = "Id do usuario")), responses(
     (status = 200, body = UsuarioSaida),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 404, description = "NAO_ENCONTRADO"),
+    (status = 409, description = "CONFLITO (campo colaborador_id: colaborador desligado)"),
 ))]
 pub async fn reativar(
     State(estado): State<Estado>,
