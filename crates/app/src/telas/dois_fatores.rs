@@ -105,8 +105,14 @@ fn enviar_codigo(s: &Shell, j: &AppWindow) {
                 codigo: CodigoErro::CredenciaisInvalidas,
                 ..
             }) => {
-                j.global::<DoisFatoresUi>().set_codigo(SharedString::new());
-                erro_campo(j, "codigo", "CODIGO_INVALIDO");
+                let g = j.global::<DoisFatoresUi>();
+                g.set_codigo(SharedString::new());
+                let chave = if g.get_recuperacao() {
+                    "RECUPERACAO_INVALIDA"
+                } else {
+                    "CODIGO_INVALIDO"
+                };
+                erro_campo(j, "codigo", chave);
             }
             Err(e) => s.aviso_de_erro(j, &e),
         },

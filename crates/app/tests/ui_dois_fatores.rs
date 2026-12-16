@@ -173,6 +173,10 @@ async fn dois_fatores(pool: PgPool) {
         entrar(&j, "ana@x.com");
         clicar(&j, "Usar código de recuperação");
         assert!(df.get_recuperacao());
+        df.set_codigo("AAAA-BBBB-CCCC-DDDD".into());
+        enviar(&j, || df.invoke_enviar_codigo());
+        assert_eq!(erro.get_campo(), "codigo");
+        assert_eq!(erro.get_chave(), "RECUPERACAO_INVALIDA");
         df.set_codigo(recuperacao[0].as_str().into());
         enviar(&j, || df.invoke_enviar_codigo());
         assert_eq!(j.get_tela_atual(), Tela::Inicio);

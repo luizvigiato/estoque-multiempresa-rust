@@ -4947,6 +4947,10 @@ msgid "Código incorreto ou já usado. Confira o relógio do celular e tente o c
 msgstr "Wrong or already used code. Check your phone's clock and try the next code."
 
 msgctxt "Mensagens"
+msgid "Código de recuperação incorreto ou já usado."
+msgstr "Wrong or already used recovery code."
+
+msgctxt "Mensagens"
 msgid "Digite os 6 dígitos do aplicativo."
 msgstr "Enter the 6 digits from the app."
 

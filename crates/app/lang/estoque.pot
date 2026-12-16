@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-16 21:52+0000\n"
+"POT-Creation-Date: 2026-12-16 22:39+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5616,132 +5616,137 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:98
 msgctxt "Mensagens"
-msgid ""
-"Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
+msgid "Código de recuperação incorreto ou já usado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:99
 msgctxt "Mensagens"
-msgid "Campo obrigatório."
+msgid ""
+"Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
 #: crates/app/ui/tema.slint:100
 msgctxt "Mensagens"
-msgid "Data inválida."
+msgid "Campo obrigatório."
 msgstr ""
 
 #: crates/app/ui/tema.slint:101
 msgctxt "Mensagens"
-msgid "Antes da data inicial."
+msgid "Data inválida."
 msgstr ""
 
 #: crates/app/ui/tema.slint:102
 msgctxt "Mensagens"
-msgid "Use um período de até 366 dias."
+msgid "Antes da data inicial."
 msgstr ""
 
 #: crates/app/ui/tema.slint:103
 msgctxt "Mensagens"
-msgid "Use de 1 a 365 dias."
+msgid "Use um período de até 366 dias."
 msgstr ""
 
 #: crates/app/ui/tema.slint:104
 msgctxt "Mensagens"
-msgid "Esta unidade aceita só quantidades inteiras."
+msgid "Use de 1 a 365 dias."
 msgstr ""
 
 #: crates/app/ui/tema.slint:105
 msgctxt "Mensagens"
-msgid "Número de série repetido."
+msgid "Esta unidade aceita só quantidades inteiras."
 msgstr ""
 
 #: crates/app/ui/tema.slint:106
 msgctxt "Mensagens"
-msgid "Mais do que foi enviado."
+msgid "Número de série repetido."
 msgstr ""
 
 #: crates/app/ui/tema.slint:107
 msgctxt "Mensagens"
-msgid "Use no máximo 500 caracteres."
+msgid "Mais do que foi enviado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:108
 msgctxt "Mensagens"
-msgid "Use no máximo 1000 caracteres."
+msgid "Use no máximo 500 caracteres."
 msgstr ""
 
 #: crates/app/ui/tema.slint:109
 msgctxt "Mensagens"
-msgid "Não pode ser antes da emissão."
+msgid "Use no máximo 1000 caracteres."
 msgstr ""
 
 #: crates/app/ui/tema.slint:110
 msgctxt "Mensagens"
-msgid "Não pode ser depois de hoje."
+msgid "Não pode ser antes da emissão."
 msgstr ""
 
 #: crates/app/ui/tema.slint:111
 msgctxt "Mensagens"
-msgid "Escolha uma nota de 1 a 5."
+msgid "Não pode ser depois de hoje."
 msgstr ""
 
 #: crates/app/ui/tema.slint:112
 msgctxt "Mensagens"
-msgid "Use um número inteiro de 0 a 100."
+msgid "Escolha uma nota de 1 a 5."
 msgstr ""
 
 #: crates/app/ui/tema.slint:113
 msgctxt "Mensagens"
-msgid "Use de 1 a 36 meses."
+msgid "Use um número inteiro de 0 a 100."
 msgstr ""
 
 #: crates/app/ui/tema.slint:114
 msgctxt "Mensagens"
-msgid "De 0 a 100, até 2 casas, acima do limite da classe B."
+msgid "Use de 1 a 36 meses."
 msgstr ""
 
 #: crates/app/ui/tema.slint:115
 msgctxt "Mensagens"
-msgid "De 0 a 100, com até 2 casas decimais."
+msgid "De 0 a 100, até 2 casas, acima do limite da classe B."
 msgstr ""
 
 #: crates/app/ui/tema.slint:116
 msgctxt "Mensagens"
-msgid "Não pode ser antes da admissão."
+msgid "De 0 a 100, com até 2 casas decimais."
 msgstr ""
 
 #: crates/app/ui/tema.slint:117
 msgctxt "Mensagens"
-msgid "Deve ser antes da admissão."
+msgid "Não pode ser antes da admissão."
 msgstr ""
 
 #: crates/app/ui/tema.slint:118
 msgctxt "Mensagens"
-msgid "Use um valor positivo, com até 2 casas decimais."
+msgid "Deve ser antes da admissão."
 msgstr ""
 
 #: crates/app/ui/tema.slint:119
 msgctxt "Mensagens"
-msgid "No máximo 90 dias depois de hoje."
+msgid "Use um valor positivo, com até 2 casas decimais."
 msgstr ""
 
 #: crates/app/ui/tema.slint:120
 msgctxt "Mensagens"
-msgid "Sobrepõe outro período de férias não cancelado."
+msgid "No máximo 90 dias depois de hoje."
 msgstr ""
 
 #: crates/app/ui/tema.slint:121
 msgctxt "Mensagens"
-msgid "No máximo 30 dias (10 no abono pecuniário)."
+msgid "Sobrepõe outro período de férias não cancelado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:122
+msgctxt "Mensagens"
+msgid "No máximo 30 dias (10 no abono pecuniário)."
+msgstr ""
+
+#: crates/app/ui/tema.slint:123
 msgctxt "Mensagens"
 msgid ""
 "Este colaborador já tem usuário ou foi desligado. A lista foi atualizada."
 msgstr ""
 
-#: crates/app/ui/tema.slint:123
+#: crates/app/ui/tema.slint:124
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

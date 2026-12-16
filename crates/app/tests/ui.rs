@@ -222,6 +222,7 @@ fn todas_mensagens_de_erro_cobertas() {
         "SENHA_ATUAL_ERRADA",
         "CODIGO_6_DIGITOS",
         "CODIGO_INVALIDO",
+        "RECUPERACAO_INVALIDA",
         "FILIAL_INATIVA",
         "DATA_INVALIDA",
         "PERIODO_INVALIDO",
