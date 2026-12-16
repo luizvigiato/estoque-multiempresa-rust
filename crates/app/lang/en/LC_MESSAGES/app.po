@@ -630,6 +630,51 @@ msgctxt "DialogoFilial"
 msgid "A matriz não pode ser desativada."
 msgstr "The headquarters cannot be deactivated."
 
+#: crates/app/ui/telas/inicio.slint:28
+msgctxt "PainelUi"
+msgid "Produtos abaixo do mínimo"
+msgstr "Products below minimum"
+
+#: crates/app/ui/telas/inicio.slint:29
+msgctxt "PainelUi"
+msgid "Lotes vencendo em 30 dias"
+msgstr "Batches expiring within 30 days"
+
+#: crates/app/ui/telas/inicio.slint:30
+msgctxt "PainelUi"
+msgid "Transferências a receber"
+msgstr "Transfers to receive"
+
+#: crates/app/ui/telas/inicio.slint:31
+msgctxt "PainelUi"
+msgid "Documentos vencendo em 30 dias"
+msgstr "Documents expiring within 30 days"
+
+#: crates/app/ui/telas/inicio.slint:32
+msgctxt "PainelUi"
+msgid "Fornecedores classe C"
+msgstr "Class C suppliers"
+
+#: crates/app/ui/telas/inicio.slint:60
+msgctxt "Indicador"
+msgid "{}: {}"
+msgstr "{}: {}"
+
+#: crates/app/ui/telas/inicio.slint:192
+msgctxt "TelaInicio"
+msgid "Carregando indicadores…"
+msgstr "Loading indicators…"
+
+#: crates/app/ui/telas/inicio.slint:200
+msgctxt "TelaInicio"
+msgid "Indicadores indisponíveis: {}"
+msgstr "Indicators unavailable: {}"
+
+#: crates/app/ui/telas/inicio.slint:207
+msgctxt "TelaInicio"
+msgid "Tentar novamente"
+msgstr "Try again"
+
 #: crates/app/ui/telas/inicio.slint:43
 msgctxt "TelaInicio"
 msgid "Olá, {}"

@@ -21,6 +21,7 @@ use dominio::{
         FiltroParceiros, FiltroProdutos, MinimoEntrada, ParceiroEntrada, ParceiroSaida,
         ProdutoEntrada, ProdutoSaida,
     },
+    relatorios::{FiltroRelatorio, Painel, Tabela, TipoRelatorio},
     rh::{
         CancelamentoEntrada, ColaboradorEntrada, ColaboradorSaida, FeriasEntrada, FeriasSaida,
         FiltroColaboradores, SensiveisEntrada, SensiveisSaida, SituacaoColaboradorEntrada,
@@ -28,15 +29,16 @@ use dominio::{
 };
 use reqwest::{
     Method, RequestBuilder, Response,
+    header::CONTENT_DISPOSITION,
     multipart::{Form, Part},
 };
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{fmt, time::Duration};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ErroCliente {
-    #[error("{}", chave_codigo(*.codigo))]
+    #[error("{}", codigo_fio(*.codigo))]
     Api {
         codigo: CodigoErro,
         campo: Option<String>,
@@ -50,8 +52,8 @@ pub enum ErroCliente {
     Arquivo,
 }
 
-/// Codigo em `SCREAMING_SNAKE_CASE` (mesmo formato do fio).
-fn chave_codigo(c: CodigoErro) -> String {
+/// Enum como vai no fio (ex.: `SCREAMING_SNAKE_CASE` dos erros, `snake_case` dos relatorios).
+fn codigo_fio(c: impl Serialize) -> String {
     serde_json::to_value(c)
         .ok()
         .and_then(|v| v.as_str().map(str::to_owned))
@@ -82,8 +84,17 @@ impl fmt::Debug for Cliente {
 
 type R<T> = Result<T, ErroCliente>;
 
-/// Arquivo de ate 10 MB em link lento: os 10 s do cliente nao bastam (a API da 120 s ao envio).
+/// Arquivo de ate 10 MB (ou relatorio grande) em link lento: os 10 s do cliente nao bastam
+/// (a API da 120 s ao envio).
 const PRAZO_ARQUIVO: Duration = Duration::from_secs(120);
+
+/// Nome do arquivo em `Content-Disposition` (`filename="..."`, que a API ja manda so em ASCII
+/// seguro), sem caminho.
+fn nome_anexo(disposicao: &str) -> Option<&str> {
+    let nome = disposicao.split("filename=\"").nth(1)?.split('"').next()?;
+    let nome = nome.rsplit(['/', '\\']).next()?;
+    (!nome.is_empty() && nome != "." && nome != "..").then_some(nome)
+}
 
 fn entidade_texto(e: TipoEntidadeDocumento) -> &'static str {
     match e {
@@ -384,6 +395,49 @@ impl Cliente {
         self.vazio(self.req(Method::DELETE, &format!("/documentos/{id}")))
             .await
     }
+    /// Cartoes do painel da filial ativa (`None` = sem permissao).
+    pub async fn painel(&self) -> R<Painel> {
+        self.json(self.req(Method::GET, "/painel")).await
+    }
+    /// Previa do relatorio (JSON; o `formato` do filtro e ignorado).
+    pub async fn relatorio(&self, tipo: TipoRelatorio, f: &FiltroRelatorio) -> R<Tabela> {
+        let f = FiltroRelatorio {
+            formato: dominio::relatorios::FormatoRelatorio::Json,
+            ..f.clone()
+        };
+        let caminho = format!("/relatorios/{}", codigo_fio(tipo));
+        self.json(self.req(Method::GET, &caminho).query(&f)).await
+    }
+    /// Arquivo do relatorio no `formato` do filtro (a API audita): `(nome do arquivo, bytes)`.
+    pub async fn exportar_relatorio(
+        &self,
+        tipo: TipoRelatorio,
+        f: &FiltroRelatorio,
+    ) -> R<(String, Vec<u8>)> {
+        let caminho = format!("/relatorios/{}", codigo_fio(tipo));
+        let resp = self
+            .enviar(
+                self.req(Method::GET, &caminho)
+                    .query(f)
+                    .timeout(PRAZO_ARQUIVO),
+            )
+            .await?;
+        let status = resp.status().as_u16();
+        let nome = resp
+            .headers()
+            .get(CONTENT_DISPOSITION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(nome_anexo)
+            .map_or_else(
+                || format!("{}.{}", codigo_fio(tipo), codigo_fio(f.formato)),
+                str::to_owned,
+            );
+        let bytes = resp
+            .bytes()
+            .await
+            .map_err(|_| ErroCliente::Inesperado(status))?;
+        Ok((nome, bytes.to_vec()))
+    }
     pub async fn colaboradores(&self, f: &FiltroColaboradores) -> R<Vec<ColaboradorSaida>> {
         self.json(self.req(Method::GET, "/colaboradores").query(f))
             .await
@@ -539,5 +593,23 @@ impl Cliente {
     pub async fn em_transito(&self) -> R<Vec<TransferenciaSaida>> {
         self.json(self.req(Method::GET, "/estoque/em-transito"))
             .await
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::nome_anexo;
+
+    #[test]
+    fn nome_do_anexo() {
+        let d = "attachment; filename=\"vencendo-2026-12-16.pdf\"; \
+                 filename*=UTF-8''vencendo-2026-12-16.pdf";
+        assert_eq!(nome_anexo(d), Some("vencendo-2026-12-16.pdf"));
+        assert_eq!(
+            nome_anexo("attachment; filename=\"../a/b.csv\""),
+            Some("b.csv")
+        );
+        assert_eq!(nome_anexo("attachment; filename=\"..\""), None);
+        assert_eq!(nome_anexo("attachment"), None);
     }
 }

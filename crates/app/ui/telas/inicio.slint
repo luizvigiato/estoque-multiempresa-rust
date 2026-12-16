@@ -1,9 +1,134 @@
-import { Tema } from "../tema.slint";
+import { Tema, Mensagens } from "../tema.slint";
 import { Cartao } from "../componentes/cartao.slint";
+import { Icones } from "../componentes/icones.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
 
 export struct PerfilUi {
     perfil: string,
     filial: string, // vazio = todas as filiais
+}
+
+// tipo: 0 abaixo do minimo, 1 lotes vencendo, 2 transferencias a receber,
+// 3 documentos vencendo, 4 fornecedores classe C (ordem de `telas::inicio`).
+export struct CartaoPainel {
+    tipo: int,
+    valor: string,
+    destaque: bool, // valor > 0
+    navega: bool, // a tela relacionada esta no menu
+}
+
+export global PainelUi {
+    in property <[CartaoPainel]> cartoes; // so os que o usuario pode ver
+    in property <bool> carregando;
+    in property <string> erro; // chave de `Mensagens.erro`; vazio = sem erro
+    callback abrir(int); // tipo
+    callback recarregar();
+
+    pure public function rotulo(tipo: int) -> string {
+        if tipo == 0 { return @tr("Produtos abaixo do mínimo"); }
+        if tipo == 1 { return @tr("Lotes vencendo em 30 dias"); }
+        if tipo == 2 { return @tr("Transferências a receber"); }
+        if tipo == 3 { return @tr("Documentos vencendo em 30 dias"); }
+        @tr("Fornecedores classe C")
+    }
+
+    pure public function icone(tipo: int) -> string {
+        if tipo == 0 { return Icones.estoque; }
+        if tipo == 1 { return Icones.alerta; }
+        if tipo == 2 { return Icones.transferencias; }
+        if tipo == 3 { return Icones.notas; }
+        Icones.parceiros
+    }
+}
+
+// Cartao do painel: botao (foco, Enter/Espaco) quando a tela relacionada esta no menu.
+component Indicador inherits Rectangle {
+    in property <CartaoPainel> c;
+    // Em cartao estreito o numero precisa do espaco do icone.
+    in property <bool> com-icone: true;
+    callback abrir();
+
+    // Larguras iguais, qualquer que seja o rotulo.
+    horizontal-stretch: 1;
+    preferred-width: 0;
+    min-width: 112px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: c.destaque ? Tema.alerta.transparentize(40%) : Tema.borda;
+    background: c.navega && i-toque.has-hover ? Tema.realce : Tema.superficie;
+    accessible-role: button;
+    accessible-label: @tr("{}: {}", PainelUi.rotulo(c.tipo), c.valor);
+    accessible-enabled: c.navega;
+    accessible-action-default => { if c.navega { abrir(); } }
+
+    i-foco := FocusScope {
+        enabled: c.navega;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                root.abrir();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    i-toque := TouchArea {
+        enabled: c.navega;
+        mouse-cursor: c.navega ? pointer : default;
+        clicked => { root.abrir(); }
+    }
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 6px;
+        alignment: start;
+
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: c.valor;
+                color: c.destaque ? Tema.alerta : Tema.texto;
+                font-size: 30px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Rectangle { }
+            if root.com-icone: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 8px;
+                    background: c.destaque ? Tema.alerta-suave : Tema.realce;
+                    Path {
+                        width: 18px;
+                        height: 18px;
+                        commands: PainelUi.icone(c.tipo);
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        stroke: c.destaque ? Tema.alerta : Tema.texto-suave;
+                        stroke-width: 1.8px;
+                    }
+                }
+            }
+        }
+        Text {
+            text: PainelUi.rotulo(c.tipo);
+            color: Tema.texto-suave;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+    }
+
+    if i-foco.has-focus: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: root.border-radius + 3px;
+        border-width: 2px;
+        border-color: Tema.primaria;
+    }
 }
 
 component Info inherits Cartao {
@@ -33,6 +158,8 @@ export component TelaInicio inherits VerticalLayout {
     in property <string> nome-empresa;
     in property <string> filial-ativa;
     in property <[PerfilUi]> perfis;
+    in property <length> largura-conteudo;
+    property <length> largura-cartao: (largura-conteudo - 10px * (PainelUi.cartoes.length - 1)) / max(1, PainelUi.cartoes.length);
 
     spacing: 16px;
     alignment: start;
@@ -49,6 +176,37 @@ export component TelaInicio inherits VerticalLayout {
             text: @tr("Bem-vindo ao controle de estoque.");
             color: Tema.texto-suave;
             font-size: 14px;
+        }
+    }
+
+    if PainelUi.cartoes.length > 0: HorizontalLayout {
+        spacing: 10px;
+        for c in PainelUi.cartoes: Indicador {
+            c: c;
+            com-icone: root.largura-cartao >= 150px;
+            abrir => { PainelUi.abrir(c.tipo); }
+        }
+    }
+
+    if PainelUi.carregando && PainelUi.cartoes.length == 0: Text {
+        text: @tr("Carregando indicadores…");
+        color: Tema.texto-suave;
+        font-size: 13px;
+    }
+
+    if PainelUi.erro != "" && !PainelUi.carregando: HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("Indicadores indisponíveis: {}", Mensagens.erro(PainelUi.erro));
+            color: Tema.texto-suave;
+            font-size: 13px;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        Botao {
+            texto: @tr("Tentar novamente");
+            estilo: EstiloBotao.secundario;
+            clicado => { PainelUi.recarregar(); }
         }
     }
 

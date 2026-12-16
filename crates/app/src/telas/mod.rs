@@ -5,6 +5,7 @@ pub mod documentos;
 pub mod empresa;
 pub mod estoque;
 pub mod filiais;
+pub mod inicio;
 pub mod itens;
 pub mod notas;
 pub mod parceiros;

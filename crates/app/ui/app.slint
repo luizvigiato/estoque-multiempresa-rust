@@ -7,7 +7,7 @@ import { Marca } from "componentes/cartao.slint";
 import { Dialogo } from "componentes/dialogo.slint";
 import { TelaConfiguracao } from "telas/configuracao.slint";
 import { TelaLogin } from "telas/login.slint";
-import { TelaInicio, PerfilUi } from "telas/inicio.slint";
+import { TelaInicio, PerfilUi, PainelUi, CartaoPainel } from "telas/inicio.slint";
 import { TelaSobre } from "telas/sobre.slint";
 import { TelaEmpresa, EmpresaUi } from "telas/empresa.slint";
 import { TelaFiliais, DialogoFilial, FiliaisUi, LinhaFilial } from "telas/filiais.slint";
@@ -24,7 +24,7 @@ import { DocumentosUi, LinhaDocumento, DialogoEnvioDocumento, DialogoRemocaoDocu
 import { TelaTransferencias, DialogoTransferencia, DialogoRecebimento, DialogoCancelamento, TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi } from "telas/transferencias.slint";
 import { ErroCampo } from "componentes/campo_texto.slint";
 
-export { Tema, Mensagens, PerfilUi, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
+export { Tema, Mensagens, PerfilUi, PainelUi, CartaoPainel, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
 export { UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
 export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
 export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido, ResumoQualidade, BarraMes, LinhaAvaliacao }
@@ -392,6 +392,7 @@ export component AppWindow inherits Window {
                     nome-empresa: root.nome-empresa;
                     filial-ativa: root.filiais[root.filial-indice];
                     perfis: root.perfis;
+                    largura-conteudo: root.width - root.largura-menu - 48px; // menu lateral e margens
                 }
 
                 if tela-atual == Tela.sobre: TelaSobre {

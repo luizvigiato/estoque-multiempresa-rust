@@ -294,3 +294,63 @@ async fn envia_baixa_e_remove_documento_de_fornecedor(pool: PgPool) {
     c.remover_documento(d.id).await.unwrap();
     assert!(c.documentos(Parceiro, f.id).await.unwrap().is_empty());
 }
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn painel_relatorio_e_exportacao(pool: PgPool) {
+    use dominio::relatorios::{FiltroRelatorio, FormatoRelatorio, TipoRelatorio};
+    let (emp, filial) = criar_empresa_teste(&pool, "11222333000181").await;
+    criar_usuario_teste(
+        &pool,
+        emp,
+        "a@x.com",
+        SENHA,
+        &["produto.ver", "relatorio.ver"],
+        Some(filial),
+    )
+    .await;
+    let c = logado(&subir(pool).await, "a@x.com")
+        .await
+        .com_filial(Some(filial));
+    let p = c.painel().await.unwrap();
+    assert_eq!(
+        (p.abaixo_minimo, p.fornecedores_classe_c),
+        (Some(0), None),
+        "fornecedor sem permissao vem null"
+    );
+    let filtro = FiltroRelatorio::default();
+    let t = c
+        .relatorio(TipoRelatorio::AbaixoMinimo, &filtro)
+        .await
+        .unwrap();
+    assert_eq!((t.tipo, t.total_linhas), (TipoRelatorio::AbaixoMinimo, 0));
+    // Data de Sao Paulo no nome (a do container pode ser outra perto da meia-noite).
+    let nome_ok = |n: &str, ext: &str| {
+        n.strip_prefix("abaixo_minimo-")
+            .and_then(|r| r.strip_suffix(ext))
+            .is_some_and(|d| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok())
+    };
+    let (nome, bytes) = c
+        .exportar_relatorio(
+            TipoRelatorio::AbaixoMinimo,
+            &FiltroRelatorio {
+                formato: FormatoRelatorio::Csv,
+                ..filtro.clone()
+            },
+        )
+        .await
+        .unwrap();
+    assert!(nome_ok(&nome, ".csv"), "{nome}");
+    assert!(bytes.starts_with(b"\xEF\xBB\xBF"), "CSV com BOM");
+    let (nome, bytes) = c
+        .exportar_relatorio(
+            TipoRelatorio::AbaixoMinimo,
+            &FiltroRelatorio {
+                formato: FormatoRelatorio::Pdf,
+                ..filtro
+            },
+        )
+        .await
+        .unwrap();
+    assert!(nome_ok(&nome, ".pdf"), "{nome}");
+    assert!(bytes.starts_with(b"%PDF"));
+}

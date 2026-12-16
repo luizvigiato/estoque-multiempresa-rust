@@ -6,7 +6,7 @@
 use super::{
     auditoria, colaboradores,
     documentos::{self, Arquivos, ArquivosNativos},
-    empresa, estoque, filiais,
+    empresa, estoque, filiais, inicio,
     itens::{self, Pendente},
     notas, parceiros, perfis, produtos, transferencias, usuarios,
 };
@@ -49,6 +49,8 @@ pub(crate) struct Estado {
     /// depois de "Novo"; `seq_livres` descarta a resposta de um dialogo anterior.
     pub(crate) colaboradores_livres: Vec<uuid::Uuid>,
     pub(crate) seq_livres: u64,
+    /// Descarta a resposta do painel de uma filial anterior.
+    pub(crate) seq_painel: u64,
     pub(crate) auditoria: auditoria::Consulta,
     pub(crate) produtos: produtos::Consulta,
     pub(crate) parceiros: parceiros::Consulta,
@@ -135,6 +137,7 @@ pub fn conectar_com_arquivos(
             perfis: Vec::new(),
             colaboradores_livres: Vec::new(),
             seq_livres: 0,
+            seq_painel: 0,
             auditoria: auditoria::Consulta::default(),
             produtos: produtos::Consulta::default(),
             parceiros: parceiros::Consulta::default(),
@@ -226,6 +229,7 @@ fn conectar_descarte(s: &Shell, janela: &AppWindow) {
 }
 
 fn conectar_telas(s: &Shell, janela: &AppWindow) {
+    inicio::conectar(s, janela);
     empresa::conectar(s, janela);
     filiais::conectar(s, janela);
     usuarios::conectar(s, janela);
@@ -319,6 +323,7 @@ impl Shell {
                 s.estado.borrow_mut().sessao = Some(sessao);
                 j.set_login_senha(SharedString::new());
                 s.mostrar_sessao(j);
+                s.carregar_tela(j);
             },
         );
     }
@@ -459,6 +464,7 @@ impl Shell {
     /// Recarrega os dados da tela atual (navegacao ou troca de filial).
     pub(crate) fn carregar_tela(&self, j: &AppWindow) {
         match j.get_tela_atual() {
+            crate::Tela::Inicio => inicio::carregar(self, j),
             crate::Tela::Empresa => empresa::carregar(self),
             crate::Tela::Filiais => filiais::carregar(self),
             crate::Tela::Usuarios => usuarios::carregar(self),
@@ -550,6 +556,7 @@ impl Shell {
         j.set_ocupado(false);
         j.set_carregando(false);
         j.global::<ErroCampo>().set_campo(SharedString::new());
+        inicio::limpar(j);
         empresa::limpar(j);
         filiais::limpar(j);
         usuarios::limpar(j);
