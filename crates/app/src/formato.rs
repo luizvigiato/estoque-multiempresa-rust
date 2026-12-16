@@ -1,6 +1,9 @@
 //! Numeros, moeda e datas no formato pt-BR (logica pura).
 use chrono::{Datelike, NaiveDate};
-use rust_decimal::{Decimal, RoundingStrategy};
+use rust_decimal::Decimal;
+
+// Formatacao de saida mora no dominio (a API usa a mesma nos relatorios).
+pub use dominio::formato::{decimal_para_texto, moeda};
 use std::str::FromStr;
 
 /// Grupos de milhar validos: 1 a 3 digitos sem zero a esquerda, depois grupos de exatamente 3
@@ -59,45 +62,11 @@ pub fn decimal_positivo_de_texto(s: &str) -> Option<Decimal> {
     decimal_de_texto(s).filter(|d| *d > Decimal::ZERO)
 }
 
-/// `1234.5`, 2 casas -> `1.234,50` (arredonda se houver mais casas).
-#[must_use]
-pub fn decimal_para_texto(d: Decimal, casas: u32) -> String {
-    let mut d = d.round_dp_with_strategy(casas, RoundingStrategy::MidpointAwayFromZero);
-    d.rescale(casas);
-    let texto = d.abs().to_string();
-    let (inteira, frac) = texto.split_once('.').unwrap_or((&texto, ""));
-    let mut agrupada = String::new();
-    for (i, c) in inteira.chars().enumerate() {
-        if i > 0 && (inteira.len() - i) % 3 == 0 {
-            agrupada.push('.');
-        }
-        agrupada.push(c);
-    }
-    let sinal = if d.is_sign_negative() && !d.is_zero() {
-        "-"
-    } else {
-        ""
-    };
-    if frac.is_empty() {
-        format!("{sinal}{agrupada}")
-    } else {
-        format!("{sinal}{agrupada},{frac}")
-    }
-}
-
 /// Valor para campo editavel: sem milhar, virgula decimal, sem zeros a direita (`1500`,
 /// `2,5`); `decimal_de_texto` le de volta o mesmo valor (um ponto de milhar viraria decimal).
 #[must_use]
 pub fn decimal_para_campo(d: Decimal) -> String {
     d.normalize().to_string().replace('.', ",")
-}
-
-/// `R$ 1.234,50` (negativo: `-R$ 1,00`).
-#[must_use]
-pub fn moeda(d: Decimal) -> String {
-    let t = decimal_para_texto(d, 2);
-    t.strip_prefix('-')
-        .map_or_else(|| format!("R$ {t}"), |r| format!("-R$ {r}"))
 }
 
 /// Data `dd/mm/aaaa` (ou `aaaa-mm-dd`), com ano de 4 digitos.
@@ -175,15 +144,6 @@ mod testes {
     }
 
     #[test]
-    fn decimal_para_texto_agrupa_e_arredonda() {
-        assert_eq!(decimal_para_texto(dec!(1234.5), 2), "1.234,50");
-        assert_eq!(decimal_para_texto(dec!(1234567), 0), "1.234.567");
-        assert_eq!(decimal_para_texto(dec!(0.12345), 4), "0,1235");
-        assert_eq!(decimal_para_texto(dec!(-1234.5), 2), "-1.234,50");
-        assert_eq!(decimal_para_texto(dec!(-0.001), 2), "0,00");
-    }
-
-    #[test]
     fn decimal_para_campo_volta_igual() {
         for q in [
             dec!(1000),
@@ -197,13 +157,6 @@ mod testes {
         }
         assert_eq!(decimal_para_campo(dec!(1500.000)), "1500");
         assert_eq!(decimal_para_campo(dec!(2.50)), "2,5");
-    }
-
-    #[test]
-    fn moeda_formata_ptbr() {
-        assert_eq!(moeda(dec!(1234.5)), "R$ 1.234,50");
-        assert_eq!(moeda(dec!(0)), "R$ 0,00");
-        assert_eq!(moeda(dec!(-1)), "-R$ 1,00");
     }
 
     #[test]

@@ -62,7 +62,7 @@ type LinhaItem = (
 /// Transferencias em que a filial e origem (`enviadas`) e/ou destino (`recebidas`), da
 /// mais recente a mais antiga, com itens na ordem de processamento (produto, lote).
 // shortcut: sem paginacao; adotar cursor como em /notas se o volume crescer.
-async fn buscar(
+pub(crate) async fn buscar(
     tx: &mut PgConnection,
     filial: Uuid,
     direcao: Option<Direcao>,

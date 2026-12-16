@@ -90,6 +90,8 @@ impl Modify for EsquemaBearer {
         crate::rotas::ferias::listar,
         crate::rotas::ferias::registrar,
         crate::rotas::ferias::cancelar,
+        crate::rotas::relatorios::relatorio,
+        crate::rotas::painel::painel,
     ),
     modifiers(&EsquemaBearer),
 )]

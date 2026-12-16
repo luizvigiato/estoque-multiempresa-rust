@@ -78,7 +78,8 @@ type LinhaQualidade = (
     i64,
 );
 
-/// Medias por fornecedor na janela `[$2, $3]`; `$1` filtra um fornecedor (ou todos).
+/// Medias por fornecedor na janela `[$2, $3]`; `$1` filtra um fornecedor (ou todos);
+/// `$4` limita as linhas (NULL = sem limite).
 const AGREGADO: &str = "SELECT p.id, p.nome, p.situacao_fornecedor, c.media, c.n, a.media, a.n \
      FROM parceiro p \
      CROSS JOIN LATERAL ( \
@@ -90,12 +91,13 @@ const AGREGADO: &str = "SELECT p.id, p.nome, p.situacao_fornecedor, c.media, c.n
          SELECT avg(a.nota) AS media, count(*) AS n \
          FROM avaliacao_fornecedor a \
          WHERE a.parceiro_id = p.id AND a.criado_em::date BETWEEN $2 AND $3) a \
-     WHERE p.fornecedor AND ($1::uuid IS NULL OR p.id = $1)";
+     WHERE p.fornecedor AND ($1::uuid IS NULL OR p.id = $1) LIMIT $4";
 
-/// Qualidade atual de um fornecedor (`Some`) ou de todos (`None`).
-async fn qualidades(
+/// Qualidade atual de um fornecedor (`Some`) ou de todos (`None`), ate `limite` fornecedores.
+pub(crate) async fn qualidades(
     tx: &mut PgConnection,
     id: Option<Uuid>,
+    limite: Option<i64>,
 ) -> Result<Vec<QualidadeFornecedor>, ErroApi> {
     let cfg = config_qualidade(&mut *tx).await?;
     let fim = hoje(&mut *tx).await?;
@@ -103,6 +105,7 @@ async fn qualidades(
         .bind(id)
         .bind(inicio_janela(fim, cfg.janela_meses))
         .bind(fim)
+        .bind(limite)
         .fetch_all(&mut *tx)
         .await?;
     Ok(linhas
@@ -140,7 +143,7 @@ pub async fn obter(
 ) -> Result<axum::Json<QualidadeFornecedor>, ErroApi> {
     auth.exigir(Permissao::FornecedorVer)?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let q = qualidades(&mut tx, Some(id))
+    let q = qualidades(&mut tx, Some(id), None)
         .await?
         .pop()
         .ok_or_else(|| ErroApi::novo(CodigoErro::NaoEncontrado))?;
@@ -159,8 +162,17 @@ pub async fn ranking(
 ) -> Result<axum::Json<Vec<QualidadeFornecedor>>, ErroApi> {
     auth.exigir(Permissao::FornecedorVer)?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let mut lista = qualidades(&mut tx, None).await?;
+    let lista = ranking_ordenado(&mut tx, None).await?;
     tx.commit().await?;
+    Ok(axum::Json(lista))
+}
+
+/// Qualidade de todos os fornecedores: nota decrescente; sem nota por ultimo.
+pub(crate) async fn ranking_ordenado(
+    tx: &mut PgConnection,
+    limite: Option<i64>,
+) -> Result<Vec<QualidadeFornecedor>, ErroApi> {
+    let mut lista = qualidades(tx, None, limite).await?;
     // `None < Some`: em ordem decrescente, sem nota fica no fim.
     lista.sort_by(|a, b| {
         b.nota
@@ -168,7 +180,7 @@ pub async fn ranking(
             .then_with(|| a.nome.cmp(&b.nome))
             .then_with(|| a.parceiro_id.cmp(&b.parceiro_id))
     });
-    Ok(axum::Json(lista))
+    Ok(lista)
 }
 
 /// Nota e classe dos 12 meses ate o atual, cada mes com a janela terminando no seu ultimo dia.

@@ -450,15 +450,24 @@ pub async fn vencendo(
         return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "dias"));
     }
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let v = vencendo_em(&mut tx, dias).await?;
+    tx.commit().await?;
+    Ok(axum::Json(v))
+}
+
+/// Documentos de fornecedor nao removidos com validade ate `current_date + dias` (vencidos inclusive).
+pub(crate) async fn vencendo_em(
+    tx: &mut PgConnection,
+    dias: i32,
+) -> Result<Vec<DocumentoSaida>, ErroApi> {
     let linhas: Vec<LinhaDoc> = sqlx::query_as(&format!(
         "{SELECT_DOC} WHERE d.entidade = 'parceiro' AND d.removido_em IS NULL \
          AND d.validade <= current_date + $1 ORDER BY d.validade, d.id"
     ))
     .bind(dias)
-    .fetch_all(&mut *tx)
+    .fetch_all(tx)
     .await?;
-    tx.commit().await?;
-    Ok(axum::Json(linhas.into_iter().map(saida).collect()))
+    Ok(linhas.into_iter().map(saida).collect())
 }
 
 /// Documento nao removido: `(entidade, entidade_id)`, com a linha travada se `travar`.

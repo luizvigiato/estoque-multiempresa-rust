@@ -180,6 +180,8 @@ fn roteador() -> Router<Estado> {
             get(rotas::ferias::listar).post(rotas::ferias::registrar),
         )
         .route("/ferias/{id}/cancelar", post(rotas::ferias::cancelar))
+        .route("/relatorios/{tipo}", get(rotas::relatorios::relatorio))
+        .route("/painel", get(rotas::painel::painel))
         // Cliente lento ou consulta presa nao seguram conexao e transacao para sempre.
         // So vale para as rotas acima: o envio de documento tem prazo proprio.
         .route_layer(prazo(30))

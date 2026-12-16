@@ -19,6 +19,7 @@ use uuid::Uuid;
 use super::{
     Ip, do_texto, escapar_like, ip_de,
     notas::{resolver_lotes, validar_itens},
+    para_texto,
     produtos::opcional,
     texto,
 };
@@ -44,7 +45,14 @@ pub struct FiltroTempo {
     pub serie: Option<String>,
 }
 
-type LinhaSaldo = (
+/// Linha de saldo com a filial (posicao de estoque de varias filiais).
+pub(crate) struct LinhaSaldo {
+    pub filial_nome: String,
+    pub saldo: SaldoSaida,
+}
+
+type TuplaSaldo = (
+    String,
     Uuid,
     String,
     String,
@@ -54,6 +62,54 @@ type LinhaSaldo = (
     Decimal,
     Option<Decimal>,
 );
+
+/// Saldos das filiais ativas em `filiais` (`None` = todas as ativas), por filial e codigo.
+/// Regras de linha e `busca`/`abaixo_minimo` como em `GET /estoque/saldos`.
+pub(crate) async fn consultar_saldos(
+    tx: &mut PgConnection,
+    filiais: Option<&[Uuid]>,
+    busca: Option<String>,
+    abaixo_minimo: bool,
+    limite: Option<i64>,
+) -> Result<Vec<LinhaSaldo>, ErroApi> {
+    let linhas: Vec<TuplaSaldo> = sqlx::query_as(
+        "SELECT f.nome, p.id, p.codigo, p.descricao, p.unidade, coalesce(s.quantidade, 0), \
+                coalesce(s.custo_medio, 0), \
+                round(coalesce(s.quantidade, 0) * coalesce(s.custo_medio, 0), 2), m.quantidade \
+         FROM filial f CROSS JOIN produto p \
+         LEFT JOIN saldo s ON s.produto_id = p.id AND s.filial_id = f.id \
+         LEFT JOIN produto_minimo m ON m.produto_id = p.id AND m.filial_id = f.id \
+         WHERE f.ativa AND ($1::uuid[] IS NULL OR f.id = ANY($1)) \
+           AND (coalesce(s.quantidade, 0) > 0 OR (p.ativo AND (m.quantidade IS NOT NULL OR $2::text IS NOT NULL))) \
+           AND ($2::text IS NULL OR p.codigo ILIKE '%' || $2 || '%' \
+                OR p.ean::text ILIKE '%' || $2 || '%' OR p.descricao ILIKE '%' || $2 || '%') \
+           AND (NOT $3 OR coalesce(s.quantidade, 0) < m.quantidade) \
+         ORDER BY f.nome, f.id, p.codigo LIMIT $4",
+    )
+    .bind(filiais)
+    .bind(busca)
+    .bind(abaixo_minimo)
+    .bind(limite)
+    .fetch_all(tx)
+    .await?;
+    Ok(linhas
+        .into_iter()
+        .map(|l| LinhaSaldo {
+            filial_nome: l.0,
+            saldo: SaldoSaida {
+                produto_id: l.1,
+                codigo: l.2,
+                descricao: l.3,
+                unidade: do_texto::<Unidade>(l.4),
+                quantidade: l.5,
+                custo_medio: l.6,
+                valor: l.7,
+                minimo: l.8,
+                abaixo_minimo: l.8.is_some_and(|m| l.5 < m),
+            },
+        })
+        .collect())
+}
 
 /// Saldos da filial ativa: produtos com saldo ou ativos com minimo definido; com `busca`,
 /// tambem os ativos sem saldo que casam com ela (zerados: permite o ajuste de saldo inicial).
@@ -72,41 +128,60 @@ pub async fn saldos(
     auth.exigir(Permissao::ProdutoVer)?;
     let busca = opcional(f.busca.as_deref()).map(|b| escapar_like(&b));
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let linhas: Vec<LinhaSaldo> = sqlx::query_as(
-        "SELECT p.id, p.codigo, p.descricao, p.unidade, coalesce(s.quantidade, 0), \
-                coalesce(s.custo_medio, 0), \
-                round(coalesce(s.quantidade, 0) * coalesce(s.custo_medio, 0), 2), m.quantidade \
-         FROM produto p \
-         LEFT JOIN saldo s ON s.produto_id = p.id AND s.filial_id = $1 \
-         LEFT JOIN produto_minimo m ON m.produto_id = p.id AND m.filial_id = $1 \
-         WHERE (coalesce(s.quantidade, 0) > 0 OR (p.ativo AND (m.quantidade IS NOT NULL OR $2::text IS NOT NULL))) \
-           AND ($2::text IS NULL OR p.codigo ILIKE '%' || $2 || '%' \
-                OR p.ean::text ILIKE '%' || $2 || '%' OR p.descricao ILIKE '%' || $2 || '%') \
-           AND (NOT $3 OR coalesce(s.quantidade, 0) < m.quantidade) \
-         ORDER BY p.codigo",
+    let linhas = consultar_saldos(
+        &mut tx,
+        Some(&[filial]),
+        busca,
+        f.abaixo_minimo.unwrap_or(false),
+        None,
     )
-    .bind(filial)
-    .bind(busca)
-    .bind(f.abaixo_minimo.unwrap_or(false))
-    .fetch_all(&mut *tx)
     .await?;
     tx.commit().await?;
-    Ok(axum::Json(
-        linhas
-            .into_iter()
-            .map(|l| SaldoSaida {
-                produto_id: l.0,
+    Ok(axum::Json(linhas.into_iter().map(|l| l.saldo).collect()))
+}
+
+/// Lote com saldo e o produto dele.
+pub(crate) struct LinhaLote {
+    pub lote: LoteSaldo,
+    pub produto_codigo: String,
+    pub produto_descricao: String,
+}
+
+/// Lotes com saldo na filial, em ordem FEFO (vence primeiro, sem validade por ultimo);
+/// `produto` restringe a um produto e `dias`, a validade ate `current_date + dias`.
+pub(crate) async fn consultar_lotes(
+    tx: &mut PgConnection,
+    filial: Uuid,
+    produto: Option<Uuid>,
+    dias: Option<i32>,
+    limite: Option<i64>,
+) -> Result<Vec<LinhaLote>, ErroApi> {
+    let linhas: Vec<(Uuid, String, Option<NaiveDate>, Decimal, String, String)> = sqlx::query_as(
+        "SELECT l.id, l.codigo, l.validade, sl.quantidade, p.codigo, p.descricao \
+         FROM saldo_lote sl JOIN lote l ON l.id = sl.lote_id JOIN produto p ON p.id = l.produto_id \
+         WHERE sl.filial_id = $1 AND ($2::uuid IS NULL OR l.produto_id = $2) AND sl.quantidade > 0 \
+           AND ($3::int IS NULL OR l.validade <= current_date + $3) \
+         ORDER BY l.validade NULLS LAST, l.codigo, p.codigo LIMIT $4",
+    )
+    .bind(filial)
+    .bind(produto)
+    .bind(dias)
+    .bind(limite)
+    .fetch_all(tx)
+    .await?;
+    Ok(linhas
+        .into_iter()
+        .map(|l| LinhaLote {
+            lote: LoteSaldo {
+                lote_id: l.0,
                 codigo: l.1,
-                descricao: l.2,
-                unidade: do_texto::<Unidade>(l.3),
-                quantidade: l.4,
-                custo_medio: l.5,
-                valor: l.6,
-                minimo: l.7,
-                abaixo_minimo: l.7.is_some_and(|m| l.4 < m),
-            })
-            .collect(),
-    ))
+                validade: l.2,
+                quantidade: l.3,
+            },
+            produto_codigo: l.4,
+            produto_descricao: l.5,
+        })
+        .collect())
 }
 
 /// Lotes do produto com saldo na filial ativa, em ordem FEFO (vence primeiro, sem validade por ultimo).
@@ -123,28 +198,9 @@ pub async fn lotes(
     let filial = auth.filial()?;
     auth.exigir(Permissao::ProdutoVer)?;
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let linhas: Vec<(Uuid, String, Option<NaiveDate>, Decimal)> = sqlx::query_as(
-        "SELECT l.id, l.codigo, l.validade, sl.quantidade \
-         FROM saldo_lote sl JOIN lote l ON l.id = sl.lote_id \
-         WHERE sl.filial_id = $1 AND l.produto_id = $2 AND sl.quantidade > 0 \
-         ORDER BY l.validade NULLS LAST, l.codigo",
-    )
-    .bind(filial)
-    .bind(f.produto_id)
-    .fetch_all(&mut *tx)
-    .await?;
+    let linhas = consultar_lotes(&mut tx, filial, Some(f.produto_id), None, None).await?;
     tx.commit().await?;
-    Ok(axum::Json(
-        linhas
-            .into_iter()
-            .map(|l| LoteSaldo {
-                lote_id: l.0,
-                codigo: l.1,
-                validade: l.2,
-                quantidade: l.3,
-            })
-            .collect(),
-    ))
+    Ok(axum::Json(linhas.into_iter().map(|l| l.lote).collect()))
 }
 
 /// Numeros de serie do produto em estoque na filial ativa.
@@ -190,14 +246,25 @@ type LinhaMov = (
     DateTime<Utc>,
 );
 
-/// Movimentacoes do produto (todas as filiais da empresa), cronologicas; `id` e `serie`
-/// restringem o resultado.
-async fn movimentacoes(
+/// Recorte de `movimentacoes`; campos `None` nao filtram.
+#[derive(Default)]
+pub(crate) struct FiltroMov<'a> {
+    pub produto: Option<Uuid>,
+    pub id: Option<Uuid>,
+    pub serie: Option<&'a str>,
+    pub filiais: Option<&'a [Uuid]>,
+    /// Inclusivo.
+    pub de: Option<DateTime<Utc>>,
+    /// Inclusivo.
+    pub ate: Option<DateTime<Utc>>,
+    pub tipo: Option<TipoMovimentacao>,
+    pub limite: Option<i64>,
+}
+
+/// Movimentacoes (todas as filiais da empresa), cronologicas, no recorte do filtro.
+pub(crate) async fn movimentacoes(
     tx: &mut PgConnection,
-    produto: Uuid,
-    id: Option<Uuid>,
-    serie: Option<&str>,
-    filiais: Option<&[Uuid]>,
+    f: FiltroMov<'_>,
 ) -> Result<Vec<MovimentacaoSaida>, ErroApi> {
     let linhas: Vec<LinhaMov> = sqlx::query_as(
         "SELECT m.id, m.tipo, m.filial_id, f.nome, m.quantidade, m.custo_unitario, m.valor, \
@@ -209,18 +276,25 @@ async fn movimentacoes(
          LEFT JOIN movimentacao_serie ms ON ms.movimentacao_id = m.id \
          LEFT JOIN serie s ON s.id = ms.serie_id \
          LEFT JOIN usuario u ON u.id = m.usuario_id \
-         WHERE m.produto_id = $1 AND ($2::uuid IS NULL OR m.id = $2) \
+         WHERE ($1::uuid IS NULL OR m.produto_id = $1) AND ($2::uuid IS NULL OR m.id = $2) \
            AND ($4::uuid[] IS NULL OR m.filial_id = ANY($4)) \
            AND ($3::text IS NULL OR EXISTS ( \
                 SELECT 1 FROM movimentacao_serie x JOIN serie sx ON sx.id = x.serie_id \
                 WHERE x.movimentacao_id = m.id AND sx.numero = $3)) \
+           AND ($5::timestamptz IS NULL OR m.criado_em >= $5) \
+           AND ($6::timestamptz IS NULL OR m.criado_em <= $6) \
+           AND ($7::text IS NULL OR m.tipo = $7) \
          GROUP BY m.id, f.nome, l.codigo, u.email \
-         ORDER BY m.criado_em, m.id",
+         ORDER BY m.criado_em, m.id LIMIT $8",
     )
-    .bind(produto)
-    .bind(id)
-    .bind(serie)
-    .bind(filiais)
+    .bind(f.produto)
+    .bind(f.id)
+    .bind(f.serie)
+    .bind(f.filiais)
+    .bind(f.de)
+    .bind(f.ate)
+    .bind(f.tipo.map(|t| para_texto(&t)))
+    .bind(f.limite)
     .fetch_all(tx)
     .await?;
     Ok(linhas
@@ -331,10 +405,17 @@ pub async fn ajustar(
     )
     .await
     .map_err(do_ajuste)?;
-    let depois = movimentacoes(&mut tx, e.produto_id, Some(id), None, None)
-        .await?
-        .pop()
-        .ok_or_else(|| ErroApi::novo(CodigoErro::NaoEncontrado))?;
+    let depois = movimentacoes(
+        &mut tx,
+        FiltroMov {
+            produto: Some(e.produto_id),
+            id: Some(id),
+            ..Default::default()
+        },
+    )
+    .await?
+    .pop()
+    .ok_or_else(|| ErroApi::novo(CodigoErro::NaoEncontrado))?;
     // O trigger decide o custo sob a trava do saldo (estoque_app nao pode trava-lo): sem
     // custo informado e sem custo medio, ele grava 0; a transacao e descartada.
     if positivo && e.custo_unitario.is_none() && depois.custo_unitario.is_zero() {
@@ -373,18 +454,40 @@ pub async fn linha_do_tempo(
     Path(id): Path<Uuid>,
     Query(f): Query<FiltroTempo>,
 ) -> Result<axum::Json<Vec<MovimentacaoSaida>>, ErroApi> {
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let serie = opcional(f.serie.as_deref());
+    let v = linha(&mut tx, &auth, id, serie.as_deref(), None).await?;
+    tx.commit().await?;
+    Ok(axum::Json(v))
+}
+
+/// Regras de `GET /produtos/{id}/linha-do-tempo`: sem `produto.ver` global, so as filiais
+/// onde o usuario tem a permissao (nenhuma = 403); produto inexistente = 404.
+pub(crate) async fn linha(
+    tx: &mut PgConnection,
+    auth: &Autenticado,
+    produto: Uuid,
+    serie: Option<&str>,
+    limite: Option<i64>,
+) -> Result<Vec<MovimentacaoSaida>, ErroApi> {
     // Global: todas as filiais; senao so as filiais onde ha produto.ver.
     let filiais = auth.filiais_com(Permissao::ProdutoVer);
     if filiais.as_ref().is_some_and(Vec::is_empty) {
         return Err(ErroApi::novo(CodigoErro::PermissaoNegada));
     }
-    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let _: Uuid = sqlx::query_scalar("SELECT id FROM produto WHERE id = $1")
-        .bind(id)
+        .bind(produto)
         .fetch_one(&mut *tx)
         .await?;
-    let serie = opcional(f.serie.as_deref());
-    let v = movimentacoes(&mut tx, id, None, serie.as_deref(), filiais.as_deref()).await?;
-    tx.commit().await?;
-    Ok(axum::Json(v))
+    movimentacoes(
+        tx,
+        FiltroMov {
+            produto: Some(produto),
+            serie,
+            filiais: filiais.as_deref(),
+            limite,
+            ..Default::default()
+        },
+    )
+    .await
 }

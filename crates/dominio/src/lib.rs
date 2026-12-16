@@ -5,6 +5,7 @@ pub mod cadastros;
 pub mod documentos;
 pub mod erros;
 pub mod estoque;
+pub mod formato;
 pub mod fornecedores;
 pub mod permissoes;
 pub mod produtos;
