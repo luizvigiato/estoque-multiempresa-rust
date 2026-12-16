@@ -139,6 +139,17 @@ async fn resposta_nao_json_vira_inesperado() {
     assert_eq!(e, ErroCliente::Inesperado(500));
 }
 
+#[tokio::test]
+async fn prazo_da_api_vira_erro_prazo() {
+    let rota = axum::Router::new().fallback(|| async { axum::http::StatusCode::REQUEST_TIMEOUT });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, rota).await.unwrap() });
+    let e = Cliente::novo(&url).empresa().await.unwrap_err();
+    assert_eq!(e, ErroCliente::Prazo);
+    assert_eq!(e.to_string(), "PRAZO_ESGOTADO");
+}
+
 #[sqlx::test(migrations = "../api/migrations")]
 async fn sem_filial_nao_envia_header(pool: PgPool) {
     let (emp, _) = criar_empresa_teste(&pool, "11222333000181").await;

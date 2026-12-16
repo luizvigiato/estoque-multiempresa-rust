@@ -47,6 +47,9 @@ pub enum ErroCliente {
     Rede,
     #[error("INESPERADO")]
     Inesperado(u16),
+    /// A API (408) ou o cliente desistiu de esperar a resposta.
+    #[error("PRAZO_ESGOTADO")]
+    Prazo,
     /// Arquivo local que nao deu para ler ou gravar.
     #[error("ARQUIVO_FALHOU")]
     Arquivo,
@@ -84,8 +87,8 @@ impl fmt::Debug for Cliente {
 
 type R<T> = Result<T, ErroCliente>;
 
-/// Arquivo de ate 10 MB (ou relatorio grande) em link lento: os 10 s do cliente nao bastam
-/// (a API da 120 s ao envio).
+/// Arquivo de ate 10 MB em link lento (a API da 120 s ao envio) ou relatorio grande (a API
+/// corta em 30 s): os 10 s padrao do cliente nao bastam.
 const PRAZO_ARQUIVO: Duration = Duration::from_secs(120);
 
 /// Nome do arquivo em `Content-Disposition` (`filename="..."`, que a API ja manda so em ASCII
@@ -151,11 +154,20 @@ impl Cliente {
     }
 
     async fn enviar(&self, r: RequestBuilder) -> R<Response> {
-        let resp = r.send().await.map_err(|_| ErroCliente::Rede)?;
+        let resp = r.send().await.map_err(|e| {
+            if e.is_timeout() {
+                ErroCliente::Prazo
+            } else {
+                ErroCliente::Rede
+            }
+        })?;
         if resp.status().is_success() {
             return Ok(resp);
         }
         let status = resp.status().as_u16();
+        if status == 408 {
+            return Err(ErroCliente::Prazo);
+        }
         match resp.json::<CorpoErro>().await {
             Ok(e) => Err(ErroCliente::Api {
                 codigo: e.codigo,
@@ -406,7 +418,12 @@ impl Cliente {
             ..f.clone()
         };
         let caminho = format!("/relatorios/{}", codigo_fio(tipo));
-        self.json(self.req(Method::GET, &caminho).query(&f)).await
+        self.json(
+            self.req(Method::GET, &caminho)
+                .query(&f)
+                .timeout(PRAZO_ARQUIVO),
+        )
+        .await
     }
     /// Arquivo do relatorio no `formato` do filtro (a API audita): `(nome do arquivo, bytes)`.
     pub async fn exportar_relatorio(

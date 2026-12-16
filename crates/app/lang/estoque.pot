@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-16 17:59+0000\n"
+"POT-Creation-Date: 2026-12-16 18:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4233,114 +4233,114 @@ msgctxt "RelatoriosUi"
 msgid "IP"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:275
+#: crates/app/ui/telas/relatorios.slint:305
 msgctxt "TabelaRelatorio"
 msgid "Gerando a prévia…"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:276
+#: crates/app/ui/telas/relatorios.slint:306
 msgctxt "TabelaRelatorio"
 msgid "Nenhuma linha com estes filtros."
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:277
+#: crates/app/ui/telas/relatorios.slint:307
 msgctxt "TabelaRelatorio"
 msgid ""
 "Escolha os filtros e clique em Gerar prévia. A prévia mostra até 200 "
 "linhas; o arquivo exportado traz todas."
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:293
+#: crates/app/ui/telas/relatorios.slint:323
 msgctxt "CampoData"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:305
+#: crates/app/ui/telas/relatorios.slint:335
 msgctxt "TelaRelatorios"
 msgid "Relatórios"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:306
+#: crates/app/ui/telas/relatorios.slint:336
 msgctxt "TelaRelatorios"
 msgid "Prévia na tela e exportação em CSV ou PDF"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:367
+#: crates/app/ui/telas/relatorios.slint:397
 msgctxt "TelaRelatorios"
 msgid "Todas as filiais permitidas"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:376
+#: crates/app/ui/telas/relatorios.slint:406
 msgctxt "TelaRelatorios"
 msgid "De"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:382
+#: crates/app/ui/telas/relatorios.slint:412
 msgctxt "TelaRelatorios"
 msgid "Até"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:390
+#: crates/app/ui/telas/relatorios.slint:420
 msgctxt "TelaRelatorios"
 msgid "Tipo de movimentação"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:398
+#: crates/app/ui/telas/relatorios.slint:428
 msgctxt "TelaRelatorios"
 msgid "Entidade"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:410
+#: crates/app/ui/telas/relatorios.slint:440
 msgctxt "TelaRelatorios"
 msgid "Vencendo em até (dias)"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:411
+#: crates/app/ui/telas/relatorios.slint:441
 msgctxt "TelaRelatorios"
 msgid "1 a 365"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:430
+#: crates/app/ui/telas/relatorios.slint:460
 msgctxt "TelaRelatorios"
 msgid "Série"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:431
+#: crates/app/ui/telas/relatorios.slint:461
 msgctxt "TelaRelatorios"
 msgid "Opcional"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:439
+#: crates/app/ui/telas/relatorios.slint:469
 msgctxt "TelaRelatorios"
 msgid "Sem filtros: todos os fornecedores."
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:439
+#: crates/app/ui/telas/relatorios.slint:469
 msgctxt "TelaRelatorios"
 msgid "Sem filtros: usa a filial ativa."
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:448
+#: crates/app/ui/telas/relatorios.slint:478
 msgctxt "TelaRelatorios"
 msgid "Gerar prévia"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:453
+#: crates/app/ui/telas/relatorios.slint:483
 msgctxt "TelaRelatorios"
 msgid "Exportar CSV"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:459
+#: crates/app/ui/telas/relatorios.slint:489
 msgctxt "TelaRelatorios"
 msgid "Exportar PDF"
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:479
+#: crates/app/ui/telas/relatorios.slint:509
 msgctxt "TelaRelatorios"
 msgid "Mostrando {} de {} linhas. Exporte para ver todas."
 msgstr ""
 
-#: crates/app/ui/telas/relatorios.slint:480
+#: crates/app/ui/telas/relatorios.slint:510
 msgctxt "TelaRelatorios"
 msgid "{n} linha"
 msgid_plural "{n} linhas"
@@ -4976,261 +4976,268 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:40
 msgctxt "Mensagens"
-msgid "Ocorreu um erro inesperado."
+msgid ""
+"O servidor demorou demais para responder. Tente de novo ou use um filtro "
+"menor."
 msgstr ""
 
 #: crates/app/ui/tema.slint:41
 msgctxt "Mensagens"
-msgid "Não foi possível ler ou gravar o arquivo."
+msgid "Ocorreu um erro inesperado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:42
 msgctxt "Mensagens"
-msgid "Endereço inválido. Use https:// (http:// só para este computador)."
+msgid "Não foi possível ler ou gravar o arquivo."
 msgstr ""
 
 #: crates/app/ui/tema.slint:43
+msgctxt "Mensagens"
+msgid "Endereço inválido. Use https:// (http:// só para este computador)."
+msgstr ""
+
+#: crates/app/ui/tema.slint:44
 msgctxt "Mensagens"
 msgid ""
 "Este perfil está atribuído a usuários e não pode ser excluído. Remova "
 "as atribuições antes."
 msgstr ""
 
-#: crates/app/ui/tema.slint:44
+#: crates/app/ui/tema.slint:45
 msgctxt "Mensagens"
 msgid "Esta transferência já foi recebida ou cancelada. A lista foi atualizada."
 msgstr ""
 
-#: crates/app/ui/tema.slint:45
+#: crates/app/ui/tema.slint:46
 msgctxt "Mensagens"
 msgid "Não foi possível salvar a configuração."
 msgstr ""
 
-#: crates/app/ui/tema.slint:46
+#: crates/app/ui/tema.slint:47
 msgctxt "Mensagens"
 msgid "Erro inesperado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:51
+#: crates/app/ui/tema.slint:52
 msgctxt "Mensagens"
 msgid "Conexão com o servidor estabelecida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:52
+#: crates/app/ui/tema.slint:53
 msgctxt "Mensagens"
 msgid "Configuração salva."
 msgstr ""
 
-#: crates/app/ui/tema.slint:53
+#: crates/app/ui/tema.slint:54
 msgctxt "Mensagens"
 msgid "Alterações salvas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:54
+#: crates/app/ui/tema.slint:55
 msgctxt "Mensagens"
 msgid "Registro excluído."
 msgstr ""
 
-#: crates/app/ui/tema.slint:55
+#: crates/app/ui/tema.slint:56
 msgctxt "Mensagens"
 msgid "Ajuste de estoque registrado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:56
+#: crates/app/ui/tema.slint:57
 msgctxt "Mensagens"
 msgid "Nota registrada e estoque atualizado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:57
+#: crates/app/ui/tema.slint:58
 msgctxt "Mensagens"
 msgid "Nota estornada. As movimentações foram revertidas."
 msgstr ""
 
-#: crates/app/ui/tema.slint:58
+#: crates/app/ui/tema.slint:59
 msgctxt "Mensagens"
 msgid "Transferência enviada. A mercadoria está em trânsito."
 msgstr ""
 
-#: crates/app/ui/tema.slint:59
+#: crates/app/ui/tema.slint:60
 msgctxt "Mensagens"
 msgid "Transferência recebida e estoque atualizado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:60
+#: crates/app/ui/tema.slint:61
 msgctxt "Mensagens"
 msgid "Transferência cancelada. Os itens voltaram ao estoque."
 msgstr ""
 
-#: crates/app/ui/tema.slint:61
+#: crates/app/ui/tema.slint:62
 msgctxt "Mensagens"
 msgid "Documento enviado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:62
+#: crates/app/ui/tema.slint:63
 msgctxt "Mensagens"
 msgid "Documento salvo."
 msgstr ""
 
-#: crates/app/ui/tema.slint:63
+#: crates/app/ui/tema.slint:64
 msgctxt "Mensagens"
 msgid "Documento removido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:64
+#: crates/app/ui/tema.slint:65
 msgctxt "Mensagens"
 msgid "Relatório exportado e salvo."
 msgstr ""
 
-#: crates/app/ui/tema.slint:65
+#: crates/app/ui/tema.slint:66
 msgctxt "Mensagens"
 msgid ""
 "Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
 "mudou de filial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:77
+#: crates/app/ui/tema.slint:78
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:78
+#: crates/app/ui/tema.slint:79
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr ""
 
-#: crates/app/ui/tema.slint:79
+#: crates/app/ui/tema.slint:80
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:80
+#: crates/app/ui/tema.slint:81
 msgctxt "Mensagens"
 msgid ""
 "Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
-#: crates/app/ui/tema.slint:81
+#: crates/app/ui/tema.slint:82
 msgctxt "Mensagens"
 msgid "Campo obrigatório."
 msgstr ""
 
-#: crates/app/ui/tema.slint:82
+#: crates/app/ui/tema.slint:83
 msgctxt "Mensagens"
 msgid "Data inválida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:83
+#: crates/app/ui/tema.slint:84
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:84
+#: crates/app/ui/tema.slint:85
 msgctxt "Mensagens"
 msgid "Use um período de até 366 dias."
 msgstr ""
 
-#: crates/app/ui/tema.slint:85
+#: crates/app/ui/tema.slint:86
 msgctxt "Mensagens"
 msgid "Use de 1 a 365 dias."
 msgstr ""
 
-#: crates/app/ui/tema.slint:86
+#: crates/app/ui/tema.slint:87
 msgctxt "Mensagens"
 msgid "Esta unidade aceita só quantidades inteiras."
 msgstr ""
 
-#: crates/app/ui/tema.slint:87
+#: crates/app/ui/tema.slint:88
 msgctxt "Mensagens"
 msgid "Número de série repetido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:88
+#: crates/app/ui/tema.slint:89
 msgctxt "Mensagens"
 msgid "Mais do que foi enviado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:89
+#: crates/app/ui/tema.slint:90
 msgctxt "Mensagens"
 msgid "Use no máximo 500 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:90
+#: crates/app/ui/tema.slint:91
 msgctxt "Mensagens"
 msgid "Use no máximo 1000 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:91
+#: crates/app/ui/tema.slint:92
 msgctxt "Mensagens"
 msgid "Não pode ser antes da emissão."
 msgstr ""
 
-#: crates/app/ui/tema.slint:92
+#: crates/app/ui/tema.slint:93
 msgctxt "Mensagens"
 msgid "Não pode ser depois de hoje."
 msgstr ""
 
-#: crates/app/ui/tema.slint:93
+#: crates/app/ui/tema.slint:94
 msgctxt "Mensagens"
 msgid "Escolha uma nota de 1 a 5."
 msgstr ""
 
-#: crates/app/ui/tema.slint:94
+#: crates/app/ui/tema.slint:95
 msgctxt "Mensagens"
 msgid "Use um número inteiro de 0 a 100."
 msgstr ""
 
-#: crates/app/ui/tema.slint:95
+#: crates/app/ui/tema.slint:96
 msgctxt "Mensagens"
 msgid "Use de 1 a 36 meses."
 msgstr ""
 
-#: crates/app/ui/tema.slint:96
+#: crates/app/ui/tema.slint:97
 msgctxt "Mensagens"
 msgid "De 0 a 100, até 2 casas, acima do limite da classe B."
 msgstr ""
 
-#: crates/app/ui/tema.slint:97
+#: crates/app/ui/tema.slint:98
 msgctxt "Mensagens"
 msgid "De 0 a 100, com até 2 casas decimais."
 msgstr ""
 
-#: crates/app/ui/tema.slint:98
+#: crates/app/ui/tema.slint:99
 msgctxt "Mensagens"
 msgid "Não pode ser antes da admissão."
 msgstr ""
 
-#: crates/app/ui/tema.slint:99
+#: crates/app/ui/tema.slint:100
 msgctxt "Mensagens"
 msgid "Deve ser antes da admissão."
 msgstr ""
 
-#: crates/app/ui/tema.slint:100
+#: crates/app/ui/tema.slint:101
 msgctxt "Mensagens"
 msgid "Use um valor positivo, com até 2 casas decimais."
 msgstr ""
 
-#: crates/app/ui/tema.slint:101
+#: crates/app/ui/tema.slint:102
 msgctxt "Mensagens"
 msgid "No máximo 90 dias depois de hoje."
 msgstr ""
 
-#: crates/app/ui/tema.slint:102
+#: crates/app/ui/tema.slint:103
 msgctxt "Mensagens"
 msgid "Sobrepõe outro período de férias não cancelado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:103
+#: crates/app/ui/tema.slint:104
 msgctxt "Mensagens"
 msgid "No máximo 30 dias (10 no abono pecuniário)."
 msgstr ""
 
-#: crates/app/ui/tema.slint:104
+#: crates/app/ui/tema.slint:105
 msgctxt "Mensagens"
 msgid ""
 "Este colaborador já tem usuário ou foi desligado. A lista foi atualizada."
 msgstr ""
 
-#: crates/app/ui/tema.slint:105
+#: crates/app/ui/tema.slint:106
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

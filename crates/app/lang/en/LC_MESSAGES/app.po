@@ -1227,6 +1227,13 @@ msgctxt "Mensagens"
 msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."
 msgstr "Could not connect to the server. Check the address and network."
 
+#: crates/app/ui/tema.slint:40
+msgctxt "Mensagens"
+msgid ""
+"O servidor demorou demais para responder. Tente de novo ou use um filtro "
+"menor."
+msgstr "The server took too long to respond. Try again or use a narrower filter."
+
 #: crates/app/ui/tema.slint:33
 msgctxt "Mensagens"
 msgid "Ocorreu um erro inesperado."
