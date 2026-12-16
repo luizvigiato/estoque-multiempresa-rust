@@ -36,7 +36,9 @@ impl ErroApi {
                 StatusCode::UNAUTHORIZED
             }
             CodigoErro::UsuarioBloqueado => StatusCode::LOCKED,
-            CodigoErro::PermissaoNegada | CodigoErro::FilialSemAcesso => StatusCode::FORBIDDEN,
+            CodigoErro::PermissaoNegada
+            | CodigoErro::FilialSemAcesso
+            | CodigoErro::SenhaExpirada => StatusCode::FORBIDDEN,
             CodigoErro::NaoEncontrado => StatusCode::NOT_FOUND,
             CodigoErro::MetodoNaoPermitido => StatusCode::METHOD_NOT_ALLOWED,
             CodigoErro::Conflito => StatusCode::CONFLICT,

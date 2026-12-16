@@ -1,0 +1,130 @@
+import { Spinner } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CartaoCentral } from "../componentes/cartao.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+
+// Troca da propria senha: dialogo do menu do usuario ou tela obrigatoria apos o login com
+// senha temporaria (lidos e limpos por `telas::senha`).
+export global SenhaUi {
+    in-out property <string> atual;
+    in-out property <string> nova;
+    in-out property <string> confirmacao;
+    in-out property <bool> dialogo-aberto;
+    callback trocar();
+    // Fecha o dialogo e apaga as senhas digitadas.
+    callback fechar();
+}
+
+component CamposSenha inherits VerticalLayout {
+    in property <bool> habilitado;
+    property <int> tamanho: SenhaUi.nova.character-count;
+
+    spacing: 12px;
+
+    i-atual := CampoTexto {
+        rotulo: @tr("Senha atual");
+        campo: "atual";
+        senha: true;
+        texto <=> SenhaUi.atual;
+        habilitado: root.habilitado;
+        confirmado => { i-nova.focar(); }
+        init => { self.focar(); }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+        i-nova := CampoTexto {
+            rotulo: @tr("Nova senha");
+            campo: "nova";
+            senha: true;
+            texto <=> SenhaUi.nova;
+            habilitado: root.habilitado;
+            confirmado => { i-confirmacao.focar(); }
+        }
+        // Mesma regra da API: de 10 a 128 caracteres, diferente da atual.
+        if ErroCampo.campo != "nova": Text {
+            text: @tr("{} de 10 a 128 caracteres, diferente da atual", root.tamanho);
+            color: root.tamanho >= 10 && root.tamanho <= 128 ? Tema.sucesso : Tema.texto-suave;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+
+    i-confirmacao := CampoTexto {
+        rotulo: @tr("Confirme a nova senha");
+        campo: "confirmacao";
+        senha: true;
+        texto <=> SenhaUi.confirmacao;
+        habilitado: root.habilitado;
+        confirmado => { SenhaUi.trocar(); }
+    }
+}
+
+// Pelo menu do usuario no topo.
+export component DialogoTrocarSenha inherits Modal {
+    titulo: @tr("Trocar senha");
+    texto-confirmar: @tr("Trocar senha");
+    confirmar => { SenhaUi.trocar(); }
+    cancelar => {
+        SenhaUi.fechar();
+        root.aviso = "";
+    }
+
+    CamposSenha {
+        habilitado: !root.ocupado;
+    }
+
+    Text {
+        text: @tr("As outras sessões abertas com a sua conta serão encerradas.");
+        color: Tema.texto-suave;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+// Obrigatoria apos entrar com a senha temporaria definida pelo administrador.
+export component TelaTrocarSenha inherits CartaoCentral {
+    in property <bool> ocupado;
+    callback sair();
+
+    titulo: @tr("Troque sua senha");
+    subtitulo: @tr("Para continuar");
+    icone: Icones.usuario;
+
+    Text {
+        text: @tr("Sua senha é temporária, definida pelo administrador. Escolha uma senha que só você conheça.");
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    CamposSenha {
+        habilitado: !root.ocupado;
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        padding-top: 8px;
+
+        if root.ocupado: Spinner {
+            indeterminate: true;
+            width: 30px;
+            height: 30px;
+        }
+        Botao {
+            texto: @tr("Sair");
+            estilo: EstiloBotao.secundario;
+            habilitado: !root.ocupado;
+            clicado => { root.sair(); }
+        }
+        Botao {
+            texto: @tr("Trocar senha");
+            horizontal-stretch: 1;
+            habilitado: !root.ocupado;
+            clicado => { SenhaUi.trocar(); }
+        }
+    }
+}

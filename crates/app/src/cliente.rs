@@ -2,7 +2,7 @@
 use chrono::NaiveDate;
 use dominio::{
     auditoria::{FiltroAuditoria, PaginaAuditoria, ResultadoVerificacao},
-    auth::{PedidoLogin, RespostaEu, RespostaLogin},
+    auth::{NovaSenha, PedidoLogin, RespostaEu, RespostaLogin, TrocaSenha},
     cadastros::{
         AtribuicoesEntrada, EmpresaEntrada, EmpresaSaida, FilialAtualizacao, FilialEntrada,
         FilialSaida, PerfilEntrada, PerfilSaida, UsuarioEntrada, UsuarioSaida,
@@ -199,6 +199,10 @@ impl Cliente {
     pub async fn logout(&self) -> R<()> {
         self.vazio(self.req(Method::POST, "/auth/logout")).await
     }
+    pub async fn trocar_senha(&self, p: &TrocaSenha) -> R<()> {
+        self.vazio(self.req(Method::POST, "/auth/senha").json(p))
+            .await
+    }
     pub async fn eu(&self) -> R<RespostaEu> {
         self.json(self.req(Method::GET, "/auth/eu")).await
     }
@@ -248,6 +252,13 @@ impl Cliente {
     pub async fn desativar_usuario(&self, id: Uuid) -> R<UsuarioSaida> {
         self.json(self.req(Method::POST, &format!("/usuarios/{id}/desativar")))
             .await
+    }
+    pub async fn redefinir_senha(&self, id: Uuid, p: &NovaSenha) -> R<()> {
+        self.vazio(
+            self.req(Method::POST, &format!("/usuarios/{id}/senha"))
+                .json(p),
+        )
+        .await
     }
     pub async fn reativar_usuario(&self, id: Uuid) -> R<UsuarioSaida> {
         self.json(self.req(Method::POST, &format!("/usuarios/{id}/reativar")))

@@ -57,6 +57,7 @@ fn roteador() -> Router<Estado> {
         .route("/auth/login", post(auth::rotas::login))
         .route("/auth/logout", post(auth::rotas::logout))
         .route("/auth/eu", get(auth::rotas::eu))
+        .route("/auth/senha", post(auth::rotas::trocar_senha))
         .route("/auditoria", get(rotas::auditoria::listar))
         .route("/auditoria/verificar", get(rotas::auditoria::verificar))
         .route(
@@ -160,6 +161,10 @@ fn roteador() -> Router<Estado> {
         )
         .route("/usuarios/{id}/desativar", post(rotas::usuarios::desativar))
         .route("/usuarios/{id}/reativar", post(rotas::usuarios::reativar))
+        .route(
+            "/usuarios/{id}/senha",
+            post(rotas::usuarios::redefinir_senha),
+        )
         .route(
             "/colaboradores",
             get(rotas::colaboradores::listar).post(rotas::colaboradores::criar),

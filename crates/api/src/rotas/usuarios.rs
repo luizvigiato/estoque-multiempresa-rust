@@ -1,6 +1,8 @@
-//! Usuarios: `GET`/`POST /usuarios`, `PUT /usuarios/{id}/atribuicoes`, `POST /usuarios/{id}/desativar|reativar`.
+//! Usuarios: `GET`/`POST /usuarios`, `PUT /usuarios/{id}/atribuicoes`,
+//! `POST /usuarios/{id}/desativar|reativar|senha`.
 use axum::{extract::State, http::StatusCode};
 use dominio::{
+    auth::{NovaSenha, senha_valida},
     cadastros::{
         AtribuicaoEntrada, AtribuicaoSaida, AtribuicoesEntrada, UsuarioEntrada, UsuarioSaida,
     },
@@ -17,7 +19,7 @@ use uuid::Uuid;
 use super::{Ip, ip_de};
 use crate::{
     auditoria::{self, Evento},
-    auth::{Autenticado, senha::gerar_hash},
+    auth::{Autenticado, rotas::gerar_hash},
     db::tenant::{Contexto, iniciar},
     erro::{ErroApi, Json, Path},
     estado::Estado,
@@ -153,13 +155,10 @@ pub async fn criar(
     if !email.contains('@') {
         return Err(invalido("email"));
     }
-    if e.senha.chars().count() < 10 {
+    if !senha_valida(&e.senha) {
         return Err(invalido("senha"));
     }
-    let senha = e.senha;
-    let hash = tokio::task::spawn_blocking(move || gerar_hash(&senha))
-        .await
-        .map_err(|_| ErroApi::novo(CodigoErro::Interno))?;
+    let hash = gerar_hash(&estado, e.senha).await?;
 
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let colaborador: Uuid =
@@ -392,4 +391,67 @@ pub async fn reativar(
     Path(id): Path<Uuid>,
 ) -> Result<axum::Json<UsuarioSaida>, ErroApi> {
     mudar_situacao(estado, ip, auth, id, true).await
+}
+
+/// Define senha temporaria (digitada pelo administrador): o usuario tera de troca-la no
+/// proximo login, e todas as sessoes dele sao revogadas. A propria senha so muda por
+/// `POST /auth/senha`, que exige a atual.
+#[utoipa::path(post, path = "/usuarios/{id}/senha", security(("bearer" = [])),
+    params(("id" = Uuid, Path, description = "Id do usuario")),
+    request_body = NovaSenha, responses(
+    (status = 204, description = "Senha redefinida; sessoes revogadas"),
+    (status = 403, description = "PERMISSAO_NEGADA"),
+    (status = 404, description = "NAO_ENCONTRADO"),
+    (status = 422, description = "DADOS_INVALIDOS (campo senha: fora de 10 a 128 caracteres; \
+        campo id: a propria senha)"),
+    (status = 503, description = "SERVIDOR_OCUPADO"),
+))]
+pub async fn redefinir_senha(
+    State(estado): State<Estado>,
+    ip: Ip,
+    auth: Autenticado,
+    Path(id): Path<Uuid>,
+    Json(e): Json<NovaSenha>,
+) -> Result<StatusCode, ErroApi> {
+    auth.exigir_global(Permissao::UsuarioGerenciar)?;
+    if auth.ctx.usuario_id == Some(id) {
+        return Err(invalido("id"));
+    }
+    if !senha_valida(&e.senha) {
+        return Err(invalido("senha"));
+    }
+    let hash = gerar_hash(&estado, e.senha).await?;
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    // Tambem desbloqueia: redefinir e o caminho de quem esqueceu a senha.
+    sqlx::query_scalar::<_, Uuid>(
+        "UPDATE usuario SET senha_hash = $2, trocar_senha = true, senha_alterada_em = now(), \
+           tentativas_falhas = 0, bloqueado_ate = NULL WHERE id = $1 RETURNING id",
+    )
+    .bind(id)
+    .bind(hash)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ErroApi::novo(CodigoErro::NaoEncontrado))?;
+    let revogadas =
+        sqlx::query("UPDATE sessao SET revogada = true WHERE usuario_id = $1 AND NOT revogada")
+            .bind(id)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+    auditoria::registrar(
+        &mut tx,
+        &auth.ctx,
+        Evento {
+            acao: "redefinir_senha",
+            entidade: "usuario",
+            entidade_id: id.to_string(),
+            antes: None,
+            depois: Some(json!({ "trocar_senha": true, "sessoes_revogadas": revogadas })),
+            filial_id: None,
+            ip: ip_de(&ip),
+        },
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
 }

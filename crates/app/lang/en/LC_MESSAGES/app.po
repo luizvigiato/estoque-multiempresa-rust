@@ -4633,3 +4633,107 @@ msgid "{n} linha"
 msgid_plural "{n} linhas"
 msgstr[0] "{n} row"
 msgstr[1] "{n} rows"
+
+msgctxt "AppWindow"
+msgid "Menu do usuário"
+msgstr "User menu"
+
+msgctxt "AppWindow"
+msgid "Trocar senha"
+msgstr "Change password"
+
+msgctxt "CamposSenha"
+msgid "Confirme a nova senha"
+msgstr "Confirm the new password"
+
+msgctxt "CamposSenha"
+msgid "Nova senha"
+msgstr "New password"
+
+msgctxt "CamposSenha"
+msgid "Senha atual"
+msgstr "Current password"
+
+msgctxt "CamposSenha"
+msgid "{} de 10 a 128 caracteres, diferente da atual"
+msgstr "{} of 10 to 128 characters, different from the current one"
+
+msgctxt "DialogoRedefinirSenha"
+msgid "Digite uma senha temporária e informe-a ao usuário. Ele terá de trocá-la ao entrar, e as sessões abertas dele serão encerradas."
+msgstr "Type a temporary password and give it to the user. They will have to change it when signing in, and their open sessions will be ended."
+
+msgctxt "DialogoRedefinirSenha"
+msgid "Redefinir senha"
+msgstr "Reset password"
+
+msgctxt "DialogoRedefinirSenha"
+msgid "Redefinir senha de {}"
+msgstr "Reset password for {}"
+
+msgctxt "DialogoRedefinirSenha"
+msgid "Senha temporária"
+msgstr "Temporary password"
+
+msgctxt "DialogoRedefinirSenha"
+msgid "{} de 10 a 128 caracteres"
+msgstr "{} of 10 to 128 characters"
+
+msgctxt "DialogoTrocarSenha"
+msgid "As outras sessões abertas com a sua conta serão encerradas."
+msgstr "Other open sessions of your account will be ended."
+
+msgctxt "DialogoTrocarSenha"
+msgid "Trocar senha"
+msgstr "Change password"
+
+msgctxt "Mensagens"
+msgid "As senhas não conferem."
+msgstr "The passwords do not match."
+
+msgctxt "Mensagens"
+msgid "Escolha uma senha diferente da atual."
+msgstr "Choose a password different from the current one."
+
+msgctxt "Mensagens"
+msgid "Senha atual incorreta."
+msgstr "Incorrect current password."
+
+msgctxt "Mensagens"
+msgid "Senha redefinida. O usuário terá de trocá-la ao entrar."
+msgstr "Password reset. The user will have to change it when signing in."
+
+msgctxt "Mensagens"
+msgid "Senha trocada. As outras sessões foram encerradas."
+msgstr "Password changed. Other sessions were ended."
+
+msgctxt "Mensagens"
+msgid "Sua senha é temporária. Troque-a para continuar."
+msgstr "Your password is temporary. Change it to continue."
+
+msgctxt "Mensagens"
+msgid "Use de 10 a 128 caracteres."
+msgstr "Use 10 to 128 characters."
+
+msgctxt "TelaTrocarSenha"
+msgid "Para continuar"
+msgstr "To continue"
+
+msgctxt "TelaTrocarSenha"
+msgid "Sair"
+msgstr "Sign out"
+
+msgctxt "TelaTrocarSenha"
+msgid "Sua senha é temporária, definida pelo administrador. Escolha uma senha que só você conheça."
+msgstr "Your password is temporary, set by the administrator. Choose a password only you know."
+
+msgctxt "TelaTrocarSenha"
+msgid "Trocar senha"
+msgstr "Change password"
+
+msgctxt "TelaTrocarSenha"
+msgid "Troque sua senha"
+msgstr "Change your password"
+
+msgctxt "TelaUsuarios"
+msgid "Redefinir senha"
+msgstr "Reset password"

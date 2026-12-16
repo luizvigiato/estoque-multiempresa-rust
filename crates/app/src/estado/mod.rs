@@ -8,6 +8,8 @@ pub mod sessao;
 pub enum Tela {
     Configuracao,
     Login,
+    /// Troca obrigatoria de senha (senha temporaria), antes do menu.
+    Senha,
     Inicio,
     Empresa,
     Filiais,

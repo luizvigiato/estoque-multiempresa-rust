@@ -12,6 +12,7 @@ pub mod parceiros;
 pub mod perfis;
 pub mod produtos;
 pub mod relatorios;
+pub mod senha;
 pub mod shell;
 pub mod transferencias;
 pub mod usuarios;

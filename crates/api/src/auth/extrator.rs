@@ -1,7 +1,10 @@
 //! Extrator `Autenticado`: valida `Authorization: Bearer <token>`.
 use std::collections::HashSet;
 
-use axum::{extract::FromRequestParts, http::request::Parts};
+use axum::{
+    extract::FromRequestParts,
+    http::{Method, request::Parts},
+};
 use dominio::{erros::CodigoErro, permissoes::Permissao};
 use uuid::Uuid;
 
@@ -88,6 +91,15 @@ impl Autenticado {
     }
 }
 
+/// Unicas rotas de uma sessao com senha temporaria (`usuario.trocar_senha`); qualquer
+/// outra, inclusive as que vierem depois, responde `SENHA_EXPIRADA`.
+fn livre_com_senha_temporaria(metodo: &Method, caminho: &str) -> bool {
+    matches!(
+        (metodo.as_str(), caminho),
+        ("POST", "/auth/senha" | "/auth/logout") | ("GET", "/auth/eu")
+    )
+}
+
 impl FromRequestParts<Estado> for Autenticado {
     type Rejection = ErroApi;
 
@@ -127,6 +139,15 @@ impl FromRequestParts<Estado> for Autenticado {
             ),
         };
         let mut tx = iniciar(&estado.pool, &ctx).await?;
+        let trocar_senha: bool =
+            sqlx::query_scalar("SELECT trocar_senha FROM usuario WHERE id = $1")
+                .bind(usuario_id)
+                .fetch_one(&mut *tx)
+                .await?;
+        if trocar_senha && !livre_com_senha_temporaria(&parts.method, parts.uri.path()) {
+            tracing::warn!(%usuario_id, %empresa_id, "sessao com senha temporaria fora da troca");
+            return Err(ErroApi::novo(CodigoErro::SenhaExpirada));
+        }
         let atribuicoes: Vec<AtribuicaoCarregada> = carregar_atribuicoes(&mut tx, usuario_id)
             .await?
             .into_iter()

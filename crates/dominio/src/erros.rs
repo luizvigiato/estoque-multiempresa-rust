@@ -26,6 +26,8 @@ pub enum CodigoErro {
     ArquivoGrandeDemais,
     /// Relatorio acima de `relatorios::LIMITE_LINHAS` linhas.
     RelatorioGrandeDemais,
+    /// Sessao com senha temporaria: so troca a senha ou sai.
+    SenhaExpirada,
 }
 
 #[cfg(test)]

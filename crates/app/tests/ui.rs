@@ -155,7 +155,8 @@ fn todas_mensagens_de_erro_cobertas() {
         | MuitasTentativas
         | FornecedorIndisponivel
         | ArquivoGrandeDemais
-        | RelatorioGrandeDemais => (),
+        | RelatorioGrandeDemais
+        | SenhaExpirada => (),
     };
     let j = janela();
     let m = j.global::<app::Mensagens>();
@@ -177,6 +178,7 @@ fn todas_mensagens_de_erro_cobertas() {
         FornecedorIndisponivel,
         ArquivoGrandeDemais,
         RelatorioGrandeDemais,
+        SenhaExpirada,
     ]
     .map(chave)
     .into();
@@ -200,12 +202,18 @@ fn todas_mensagens_de_erro_cobertas() {
         "SALVO",
         "EXCLUIDO",
         "FILIAL_ATIVA_TROCADA",
+        "SENHA_TROCADA",
+        "SENHA_REDEFINIDA",
     ] {
         let t = m.invoke_texto(k.into());
         assert!(!t.is_empty() && t != FALLBACK, "aviso sem mensagem: {k}");
     }
     for k in [
         "SENHA_CURTA",
+        "SENHA_TAMANHO",
+        "SENHA_IGUAL",
+        "SENHAS_DIFERENTES",
+        "SENHA_ATUAL_ERRADA",
         "FILIAL_INATIVA",
         "DATA_INVALIDA",
         "PERIODO_INVALIDO",

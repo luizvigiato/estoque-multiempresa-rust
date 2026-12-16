@@ -8,7 +8,7 @@ use super::{
     documentos::{self, Arquivos, ArquivosNativos},
     empresa, estoque, filiais, inicio,
     itens::{self, Pendente},
-    notas, parceiros, perfis, produtos, relatorios, transferencias, usuarios,
+    notas, parceiros, perfis, produtos, relatorios, senha, transferencias, usuarios,
 };
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
@@ -239,6 +239,7 @@ fn conectar_telas(s: &Shell, janela: &AppWindow) {
     empresa::conectar(s, janela);
     filiais::conectar(s, janela);
     usuarios::conectar(s, janela);
+    senha::conectar(s, janela);
     perfis::conectar(s, janela);
     auditoria::conectar(s, janela);
     produtos::conectar(s, janela);
@@ -338,6 +339,16 @@ impl Shell {
                 s.estado.borrow_mut().sessao = Some(sessao);
                 j.set_login_senha(SharedString::new());
                 s.lembrar_cnpj(j, cnpj);
+                // Senha temporaria: so a troca (a API recusa o resto com SENHA_EXPIRADA).
+                if s.estado
+                    .borrow()
+                    .sessao
+                    .as_ref()
+                    .is_some_and(|x| x.eu.trocar_senha)
+                {
+                    j.set_tela_atual(para_ui(Tela::Senha));
+                    return;
+                }
                 s.mostrar_sessao(j);
                 s.carregar_tela(j);
             },
@@ -590,6 +601,7 @@ impl Shell {
         empresa::limpar(j);
         filiais::limpar(j);
         usuarios::limpar(j);
+        senha::limpar(j);
         perfis::limpar(j);
         auditoria::limpar(j);
         produtos::limpar(j);
@@ -639,6 +651,7 @@ pub fn para_ui(t: Tela) -> crate::Tela {
     match t {
         Tela::Configuracao => U::Configuracao,
         Tela::Login => U::Login,
+        Tela::Senha => U::Senha,
         Tela::Inicio => U::Inicio,
         Tela::Empresa => U::Empresa,
         Tela::Filiais => U::Filiais,

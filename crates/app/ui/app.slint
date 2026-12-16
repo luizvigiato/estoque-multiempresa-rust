@@ -11,7 +11,8 @@ import { TelaInicio, PerfilUi, PainelUi, CartaoPainel } from "telas/inicio.slint
 import { TelaSobre } from "telas/sobre.slint";
 import { TelaEmpresa, EmpresaUi } from "telas/empresa.slint";
 import { TelaFiliais, DialogoFilial, FiliaisUi, LinhaFilial } from "telas/filiais.slint";
-import { TelaUsuarios, DialogoUsuario, UsuariosUi, LinhaUsuario, LinhaAtribuicao } from "telas/usuarios.slint";
+import { TelaTrocarSenha, DialogoTrocarSenha, SenhaUi } from "telas/senha.slint";
+import { TelaUsuarios, DialogoUsuario, DialogoRedefinirSenha, UsuariosUi, LinhaUsuario, LinhaAtribuicao } from "telas/usuarios.slint";
 import { TelaPerfis, DialogoPerfil, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao } from "telas/perfis.slint";
 import { TelaAuditoria, AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca } from "telas/auditoria.slint";
 import { TelaProdutos, DialogoProduto, ProdutosUi, LinhaProduto } from "telas/produtos.slint";
@@ -26,7 +27,7 @@ import { TelaRelatorios, RelatoriosUi, ColunaRelatorio, LinhaRelatorio, ParRelat
 import { ErroCampo } from "componentes/campo_texto.slint";
 
 export { Tema, Mensagens, PerfilUi, PainelUi, CartaoPainel, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
-export { UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
+export { SenhaUi, UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
 export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
 export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido, ResumoQualidade, BarraMes, LinhaAvaliacao }
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
@@ -36,7 +37,7 @@ export { ColaboradoresUi, LinhaColaborador, LinhaFerias }
 export { RelatoriosUi, ColunaRelatorio, LinhaRelatorio, ParRelatorio }
 export { TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi }
 
-export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, colaboradores, relatorios, usuarios, perfis, auditoria, sobre }
+export enum Tela { configuracao, login, senha, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, colaboradores, relatorios, usuarios, perfis, auditoria, sobre }
 
 global Navegacao {
     pure public function rotulo(t: Tela) -> string {
@@ -168,7 +169,9 @@ export component AppWindow inherits Window {
     in-out property <bool> confirmar-descarte;
     callback descartar-rascunho();
 
-    property <bool> autenticacao: tela-atual == Tela.configuracao || tela-atual == Tela.login;
+    // `senha`: troca obrigatoria apos entrar com senha temporaria (sem menu).
+    property <bool> autenticacao: tela-atual == Tela.configuracao || tela-atual == Tela.login || tela-atual == Tela.senha;
+    property <bool> menu-usuario;
     property <bool> confirmar-saida;
     property <bool> escuro: Tema.escuro;
 
@@ -217,6 +220,13 @@ export component AppWindow inherits Window {
                 root.aviso = "";
                 root.tela-atual = Tela.configuracao;
             }
+        }
+
+        if tela-atual == Tela.senha: TelaTrocarSenha {
+            width: 100%;
+            height: 100%;
+            ocupado: root.ocupado;
+            sair => { root.sair(); }
         }
 
         Aviso {
@@ -329,32 +339,63 @@ export component AppWindow inherits Window {
                         background: Tema.borda;
                     }
 
-                    HorizontalLayout {
-                        spacing: 8px;
-                        VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                width: 32px;
-                                height: 32px;
-                                border-radius: 16px;
-                                background: Tema.primaria-suave;
-                                Path {
-                                    width: 18px;
-                                    height: 18px;
-                                    commands: Icones.usuario;
-                                    viewbox-width: 24;
-                                    viewbox-height: 24;
-                                    stroke: Tema.primaria;
-                                    stroke-width: 1.8px;
+                    // Menu do usuario: abre as acoes da conta (trocar senha).
+                    Rectangle {
+                        border-radius: 8px;
+                        background: i-toque-usuario.has-hover || root.menu-usuario ? Tema.realce : transparent;
+                        accessible-role: button;
+                        accessible-label: @tr("Menu do usuário");
+                        accessible-description: root.nome-usuario;
+                        accessible-action-default => { root.menu-usuario = !root.menu-usuario; }
+
+                        i-foco-usuario := FocusScope {
+                            key-pressed(e) => {
+                                if e.text == Key.Return || e.text == " " {
+                                    root.menu-usuario = !root.menu-usuario;
+                                    return accept;
                                 }
+                                reject
                             }
                         }
-                        Text {
-                            text: root.nome-usuario;
-                            color: Tema.texto;
-                            font-size: 14px;
-                            font-weight: 600;
-                            vertical-alignment: center;
+                        i-toque-usuario := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.menu-usuario = !root.menu-usuario; }
+                        }
+                        if i-foco-usuario.has-focus: Rectangle {
+                            border-radius: parent.border-radius;
+                            border-width: 2px;
+                            border-color: Tema.primaria;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            padding-left: 6px;
+                            padding-right: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 32px;
+                                    height: 32px;
+                                    border-radius: 16px;
+                                    background: Tema.primaria-suave;
+                                    Path {
+                                        width: 18px;
+                                        height: 18px;
+                                        commands: Icones.usuario;
+                                        viewbox-width: 24;
+                                        viewbox-height: 24;
+                                        stroke: Tema.primaria;
+                                        stroke-width: 1.8px;
+                                    }
+                                }
+                            }
+                            Text {
+                                text: root.nome-usuario;
+                                color: Tema.texto;
+                                font-size: 14px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
                         }
                     }
 
@@ -605,6 +646,54 @@ export component AppWindow inherits Window {
         height: 100%;
         ocupado: root.ocupado;
         aviso <=> root.aviso;
+    }
+
+    if menu-usuario && !autenticacao: Rectangle {
+        width: 100%;
+        height: 100%;
+        // Clique fora fecha o menu.
+        TouchArea {
+            clicked => { root.menu-usuario = false; }
+        }
+        Rectangle {
+            x: parent.width - self.width - 16px;
+            y: 56px;
+            width: i-acoes.preferred-width;
+            height: i-acoes.preferred-height;
+            background: Tema.superficie;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Tema.borda;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000030;
+            i-acoes := VerticalLayout {
+                padding: 6px;
+                Botao {
+                    texto: @tr("Trocar senha");
+                    estilo: EstiloBotao.fantasma;
+                    clicado => {
+                        root.menu-usuario = false;
+                        root.aviso = "";
+                        SenhaUi.dialogo-aberto = true;
+                    }
+                }
+            }
+        }
+    }
+
+    if SenhaUi.dialogo-aberto && !autenticacao: DialogoTrocarSenha {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if UsuariosUi.redefinir-aberto && !autenticacao && UsuariosUi.selecionada >= 0: DialogoRedefinirSenha {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+        nome: UsuariosUi.linhas[UsuariosUi.selecionada].nome;
     }
 
     if UsuariosUi.dialogo-aberto && !autenticacao: DialogoUsuario {

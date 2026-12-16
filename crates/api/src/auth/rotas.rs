@@ -1,4 +1,4 @@
-//! Rotas `/auth/login` e `/auth/logout`.
+//! Rotas `/auth/login`, `/auth/logout`, `/auth/eu` e `/auth/senha`.
 use std::{
     net::SocketAddr,
     sync::{Arc, LazyLock},
@@ -11,7 +11,10 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use dominio::{
-    auth::{EuAtribuicao, EuEmpresa, EuUsuario, PedidoLogin, RespostaEu, RespostaLogin},
+    auth::{
+        EuAtribuicao, EuEmpresa, EuUsuario, PedidoLogin, RespostaEu, RespostaLogin, TrocaSenha,
+        senha_valida,
+    },
     erros::CodigoErro,
 };
 use serde_json::json;
@@ -35,17 +38,29 @@ type Ip = Option<Extension<ConnectInfo<SocketAddr>>>;
 
 /// Argon2 e CPU pesado: fora das threads do runtime e limitado por `Estado::argon2`.
 /// Sem vaga recusa na hora (503): uma fila de Argon2 so prolongaria a sobrecarga.
-async fn conferir(estado: &Estado, senha: String, hash: String) -> Result<bool, ErroApi> {
+async fn argon2<T: Send + 'static>(
+    estado: &Estado,
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ErroApi> {
     let vaga = Arc::clone(&estado.argon2)
         .try_acquire_owned()
         .map_err(|_| ErroApi::novo(CodigoErro::ServidorOcupado))?;
     // A vaga vai junto: so volta quando o calculo termina, mesmo se o cliente desistir.
     tokio::task::spawn_blocking(move || {
         let _vaga = vaga;
-        senha::conferir(&senha, &hash)
+        f()
     })
     .await
     .map_err(|_| ErroApi::novo(CodigoErro::Interno))
+}
+
+async fn conferir(estado: &Estado, senha: String, hash: String) -> Result<bool, ErroApi> {
+    argon2(estado, move || senha::conferir(&senha, &hash)).await
+}
+
+/// Hash Argon2 de senha nova, pela mesma vaga do login.
+pub(crate) async fn gerar_hash(estado: &Estado, senha: String) -> Result<String, ErroApi> {
+    argon2(estado, move || senha::gerar_hash(&senha)).await
 }
 
 fn evento<'a>(
@@ -253,8 +268,8 @@ pub async fn eu(
 ) -> Result<axum::Json<RespostaEu>, ErroApi> {
     let usuario_id = auth.ctx.usuario_id.expect("sessao sempre tem usuario");
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let (email, nome): (String, String) = sqlx::query_as(
-        "SELECT u.email, c.nome FROM usuario u \
+    let (email, nome, trocar_senha): (String, String, bool) = sqlx::query_as(
+        "SELECT u.email, c.nome, u.trocar_senha FROM usuario u \
          JOIN colaborador c ON c.id = u.colaborador_id WHERE u.id = $1",
     )
     .bind(usuario_id)
@@ -287,5 +302,101 @@ pub async fn eu(
             nome_fantasia,
         },
         atribuicoes,
+        trocar_senha,
     }))
+}
+
+/// Troca a propria senha: exige a atual (errada conta no bloqueio do usuario, como no
+/// login), tira a obrigacao de troca e revoga todas as outras sessoes do usuario.
+#[utoipa::path(post, path = "/auth/senha", security(("bearer" = [])), request_body = TrocaSenha,
+    responses(
+    (status = 204, description = "Senha trocada; as outras sessoes foram revogadas"),
+    (status = 401, description = "NAO_AUTENTICADO"),
+    (status = 422, description = "DADOS_INVALIDOS (campo atual: senha atual errada; \
+        campo nova: fora de 10 a 128 caracteres ou igual a atual)"),
+    (status = 423, description = "USUARIO_BLOQUEADO"),
+    (status = 503, description = "SERVIDOR_OCUPADO"),
+))]
+pub async fn trocar_senha(
+    State(estado): State<Estado>,
+    ip: Ip,
+    auth: Autenticado,
+    Json(pedido): Json<TrocaSenha>,
+) -> Result<StatusCode, ErroApi> {
+    let usuario_id = auth.ctx.usuario_id.expect("sessao sempre tem usuario");
+    if !senha_valida(&pedido.nova) || pedido.nova == pedido.atual {
+        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "nova"));
+    }
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let (hash, bloqueado): (String, bool) = sqlx::query_as(
+        "SELECT senha_hash, coalesce(bloqueado_ate > now(), false) FROM usuario WHERE id = $1",
+    )
+    .bind(usuario_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    if bloqueado {
+        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
+    }
+    // Argon2 fora da transacao, como no login.
+    let senha_ok = conferir(&estado, pedido.atual, hash.clone()).await?;
+    let novo_hash = if senha_ok {
+        Some(gerar_hash(&estado, pedido.nova).await?)
+    } else {
+        None
+    };
+
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let (hash_atual, bloqueado_atual, obrigatoria): (String, bool, bool) = sqlx::query_as(
+        "SELECT senha_hash, coalesce(bloqueado_ate > now(), false), trocar_senha \
+         FROM usuario WHERE id = $1 FOR UPDATE",
+    )
+    .bind(usuario_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if bloqueado_atual {
+        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
+    }
+    let senha_errada = || ErroApi::com_campo(CodigoErro::DadosInvalidos, "atual");
+    if hash_atual != hash {
+        // Outra troca terminou no meio: a senha conferida ja nao vale. Nao e falha do usuario.
+        return Err(senha_errada());
+    }
+    let Some(novo_hash) = novo_hash else {
+        let bloqueou = contar_falha(&mut tx, usuario_id).await?;
+        let ev = evento(
+            "trocar_senha_falha",
+            usuario_id,
+            &ip,
+            Some(json!({ "motivo": "senha_atual", "bloqueou": bloqueou })),
+        );
+        auditoria::registrar(&mut tx, &auth.ctx, ev).await?;
+        tx.commit().await?;
+        return Err(senha_errada());
+    };
+    sqlx::query(
+        "UPDATE usuario SET senha_hash = $2, trocar_senha = false, senha_alterada_em = now(), \
+           tentativas_falhas = 0, bloqueado_ate = NULL WHERE id = $1",
+    )
+    .bind(usuario_id)
+    .bind(novo_hash)
+    .execute(&mut *tx)
+    .await?;
+    let revogadas = sqlx::query(
+        "UPDATE sessao SET revogada = true WHERE usuario_id = $1 AND id <> $2 AND NOT revogada",
+    )
+    .bind(usuario_id)
+    .bind(auth.sessao_id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    let ev = evento(
+        "trocar_senha",
+        usuario_id,
+        &ip,
+        Some(json!({ "obrigatoria": obrigatoria, "sessoes_revogadas": revogadas })),
+    );
+    auditoria::registrar(&mut tx, &auth.ctx, ev).await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
 }

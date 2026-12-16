@@ -107,6 +107,7 @@ mod testes {
                     nome_fantasia: "E".into(),
                 },
                 atribuicoes: atrib,
+                trocar_senha: false,
             },
             filial_ativa,
         }

@@ -1295,6 +1295,7 @@ mod testes {
                         permissoes,
                     })
                     .collect(),
+                trocar_senha: false,
             },
             filial_ativa: None,
         }

@@ -55,6 +55,10 @@ export global UsuariosUi {
     callback remover-atribuicao(int);
     callback salvar();
     callback alternar-situacao();
+    // Senha temporaria digitada pelo administrador para o usuario selecionado.
+    in-out property <bool> redefinir-aberto;
+    in-out property <string> temporaria;
+    callback redefinir-senha();
     pure callback formatar-cpf(string) -> string;
 }
 
@@ -79,6 +83,16 @@ export component TelaUsuarios inherits VerticalLayout {
                     texto: root.atual.ativo ? @tr("Desativar") : @tr("Reativar");
                     estilo: EstiloBotao.secundario;
                     clicado => { UsuariosUi.confirmar-situacao = true; }
+                }
+                // A propria senha muda pelo menu do usuario (exige a atual).
+                if root.com-selecao && !root.atual.proprio: Botao {
+                    texto: @tr("Redefinir senha");
+                    estilo: EstiloBotao.secundario;
+                    clicado => {
+                        ErroCampo.campo = "";
+                        UsuariosUi.temporaria = "";
+                        UsuariosUi.redefinir-aberto = true;
+                    }
                 }
                 Botao {
                     texto: @tr("Atribuições");
@@ -384,5 +398,45 @@ export component DialogoUsuario inherits Modal {
 
     EditorAtribuicoes {
         habilitado: !root.ocupado;
+    }
+}
+
+// Senha temporaria visivel: o administrador a repassa ao usuario, que a troca ao entrar.
+export component DialogoRedefinirSenha inherits Modal {
+    in property <string> nome;
+    property <int> tamanho: UsuariosUi.temporaria.character-count;
+
+    titulo: @tr("Redefinir senha de {}", root.nome);
+    texto-confirmar: @tr("Redefinir senha");
+    perigoso: true;
+    confirmar => { UsuariosUi.redefinir-senha(); }
+    cancelar => {
+        UsuariosUi.redefinir-aberto = false;
+        UsuariosUi.temporaria = ""; // nao deixa a senha digitada na memoria da UI
+        root.aviso = "";
+    }
+
+    Text {
+        text: @tr("Digite uma senha temporária e informe-a ao usuário. Ele terá de trocá-la ao entrar, e as sessões abertas dele serão encerradas.");
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+        CampoTexto {
+            rotulo: @tr("Senha temporária");
+            campo: "temporaria";
+            texto <=> UsuariosUi.temporaria;
+            habilitado: !root.ocupado;
+            confirmado => { UsuariosUi.redefinir-senha(); }
+            init => { self.focar(); }
+        }
+        if ErroCampo.campo != "temporaria": Text {
+            text: @tr("{} de 10 a 128 caracteres", root.tamanho);
+            color: root.tamanho >= 10 && root.tamanho <= 128 ? Tema.sucesso : Tema.texto-suave;
+            font-size: 12px;
+        }
     }
 }
