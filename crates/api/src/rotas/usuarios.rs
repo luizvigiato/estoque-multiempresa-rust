@@ -126,7 +126,7 @@ async fn colaborador_livre(c: &mut PgConnection, id: Uuid) -> Result<Uuid, ErroA
     Ok(id)
 }
 
-/// Cria usuario e atribuicoes, para um colaborador ja cadastrado (`colaborador_id`) ou um
+/// Cria usuario (com troca de senha no primeiro acesso) e atribuicoes, para um colaborador ja cadastrado (`colaborador_id`) ou um
 /// colaborador minimo novo (`nome` + `cpf`).
 #[utoipa::path(post, path = "/usuarios", security(("bearer" = [])), request_body = UsuarioEntrada, responses(
     (status = 201, body = UsuarioSaida),
@@ -173,8 +173,10 @@ pub async fn criar(
             .fetch_one(&mut *tx)
             .await?,
         };
+    // O administrador digitou a senha: o usuario troca no primeiro acesso, como na redefinicao.
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO usuario (empresa_id, colaborador_id, email, senha_hash) VALUES ($1, $2, $3, $4) RETURNING id",
+        "INSERT INTO usuario (empresa_id, colaborador_id, email, senha_hash, trocar_senha) \
+         VALUES ($1, $2, $3, $4, true) RETURNING id",
     )
     .bind(auth.ctx.empresa_id)
     .bind(colaborador)

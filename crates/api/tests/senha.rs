@@ -288,3 +288,33 @@ async fn sem_vaga_para_argon2_na_troca(pool: PgPool) {
         .unwrap();
     assert_eq!(falhas, 0, "carga nao conta como senha errada");
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn usuario_novo_troca_no_primeiro_acesso(pool: PgPool) {
+    let (a, _) = preparar(&pool).await;
+    let admin = login(&a, ADMIN, SENHA).await;
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/usuarios",
+        Some(&admin),
+        None,
+        Some(
+            json!({"nome": "Rui", "cpf": comum::cpf_unico(), "email": "rui@exemplo.com",
+                    "senha": TEMPORARIA, "atribuicoes": []}),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let t = login(&a, "rui@exemplo.com", TEMPORARIA).await;
+    assert_eq!(eu(&a, &t).await.1["trocar_senha"], true);
+    let (s, v) = chamar(&a, Method::GET, "/painel", Some(&t), None, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "{v}");
+    assert_eq!(v["codigo"], "SENHA_EXPIRADA");
+    assert_eq!(
+        trocar(&a, &t, TEMPORARIA, NOVA).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(eu(&a, &t).await.1["trocar_senha"], false);
+    assert_eq!(auditoria_contem(&pool, TEMPORARIA).await, 0);
+}
