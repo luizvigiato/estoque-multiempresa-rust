@@ -349,9 +349,10 @@ pub async fn criar(
         // Uma foto ativa por produto: a anterior sai na mesma transacao (produto travado contra
         // envios simultaneos).
         if meta.entidade == TipoEntidadeDocumento::Produto {
+            // fetch_one: produto sumido vira 404 em vez de seguir sem trava.
             sqlx::query("SELECT 1 FROM produto WHERE id = $1 FOR NO KEY UPDATE")
                 .bind(meta.entidade_id)
-                .execute(&mut *tx)
+                .fetch_one(&mut *tx)
                 .await?;
             let anteriores: Vec<Uuid> = sqlx::query_scalar(
                 "SELECT id FROM documento WHERE entidade = 'produto' AND entidade_id = $1 \
