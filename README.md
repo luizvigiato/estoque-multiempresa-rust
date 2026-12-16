@@ -182,7 +182,7 @@ O `seed-demo` cria duas empresas fictícias com CNPJs gerados, nomes inventados 
 | | Estoquista | `estoquista@pontoexemplo.example` |
 | | RH | `rh@pontoexemplo.example` |
 | | Consulta | `consulta@pontoexemplo.example` |
-| Ferragens Modelo (87.654.321/0001-98) | Administrador | `admin@ferragensmodelo.example` |
+| Ferragens Modelo (88.888.888/0001-91) | Administrador | `admin@ferragensmodelo.example` |
 | | Gerente | `gerente@ferragensmodelo.example` |
 | | Estoquista | `estoquista@ferragensmodelo.example` |
 | | RH | `rh@ferragensmodelo.example` |
