@@ -70,6 +70,8 @@ pub(crate) struct Consulta {
     minimo_gravado: Decimal,
     /// Documento da foto ativa do produto aberto no dialogo.
     foto: Option<Uuid>,
+    /// Muda a cada foto mostrada: carga atrasada nao sobrescreve foto trocada depois dela.
+    seq_foto: u64,
 }
 
 pub(crate) fn indice<T: PartialEq>(v: &[T], x: &T) -> i32 {
@@ -155,10 +157,13 @@ fn pedido(g: &ProdutosUi<'_>, fornecedor: Option<Uuid>) -> Result<ProdutoEntrada
     })
 }
 
-/// Foto para a UI: so PNG ou JPEG e ate 4096 x 4096 (o `image` confere o cabecalho antes de
-/// alocar os pixels).
+/// Foto para a UI: so PNG ou JPEG, ate 2 MB e 4096 x 4096 (o `image` confere o cabecalho
+/// antes de alocar os pixels).
 #[must_use]
 pub fn decodificar_foto(bytes: &[u8]) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    if u64::try_from(bytes.len()).ok()? > LIMITE_FOTO {
+        return None;
+    }
     let mut leitor = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
@@ -171,6 +176,7 @@ pub fn decodificar_foto(bytes: &[u8]) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     let mut limites = image::Limits::default();
     limites.max_image_width = Some(LADO_MAX_FOTO);
     limites.max_image_height = Some(LADO_MAX_FOTO);
+    limites.max_alloc = Some(128 << 20);
     leitor.limits(limites);
     let rgba = leitor.decode().ok()?.into_rgba8();
     Some(SharedPixelBuffer::clone_from_slice(
@@ -398,6 +404,7 @@ fn abrir(s: &Shell, j: &AppWindow, id: Option<&str>) {
 type Foto = (Uuid, Option<SharedPixelBuffer<Rgba8Pixel>>);
 
 fn mostrar_foto(c: &mut Consulta, g: &ProdutosUi<'_>, foto: Option<Foto>) {
+    c.seq_foto += 1;
     c.foto = foto.as_ref().map(|f| f.0);
     g.set_tem_foto(foto.is_some());
     g.set_foto(
@@ -414,6 +421,7 @@ fn dialogo_de(g: &ProdutosUi<'_>, id: Uuid) -> bool {
 
 /// Busca a foto ativa (lista + conteudo, auditado como `baixar` pela API).
 fn carregar_foto(s: &Shell, cliente: Cliente, produto: Uuid) {
+    let seq = s.estado.borrow().produtos.seq_foto;
     s.carregar(
         async move {
             let docs = cliente
@@ -430,8 +438,10 @@ fn carregar_foto(s: &Shell, cliente: Cliente, produto: Uuid) {
         },
         move |s, j, foto| {
             let g = j.global::<ProdutosUi>();
-            if dialogo_de(&g, produto) {
-                mostrar_foto(&mut s.estado.borrow_mut().produtos, &g, foto);
+            let mut e = s.estado.borrow_mut();
+            // Foto trocada ou removida enquanto carregava: a carga ja e velha.
+            if dialogo_de(&g, produto) && e.produtos.seq_foto == seq {
+                mostrar_foto(&mut e.produtos, &g, foto);
             }
         },
     );
@@ -725,6 +735,10 @@ mod testes {
         assert!(decodificar_foto(b"%PDF-1.4").is_none());
         assert!(decodificar_foto(b"\x89PNG\r\n\x1a\n truncado").is_none());
         assert!(decodificar_foto(b"").is_none());
+        // Acima do teto da API: recusado sem decodificar, mesmo sendo PNG valido.
+        let mut grande = png(3, 2);
+        grande.resize(usize::try_from(LIMITE_FOTO).unwrap() + 1, 0);
+        assert!(decodificar_foto(&grande).is_none());
     }
 
     #[test]
