@@ -1073,18 +1073,22 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "api",
+ "axum",
  "chrono",
  "clap",
  "dominio",
  "dotenvy",
  "hex",
  "hmac",
+ "http-body-util",
  "rpassword",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sha2",
  "sqlx",
  "tokio",
+ "tower",
  "uuid",
 ]
 

@@ -133,7 +133,7 @@ pub(crate) async fn buscar(
 }
 
 /// Transferencia visivel para a filial (origem ou destino); senao `NAO_ENCONTRADO`.
-async fn carregar(
+pub async fn carregar(
     tx: &mut PgConnection,
     id: Uuid,
     filial: Uuid,

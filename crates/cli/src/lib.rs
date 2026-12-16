@@ -1,5 +1,6 @@
 //! Logica do CLI administrativo (testavel sem terminal).
 pub mod ancora;
+pub mod demo;
 
 use anyhow::{Context, bail};
 use api::{
@@ -7,11 +8,12 @@ use api::{
     auth::senha::gerar_hash,
     db::tenant::Contexto,
 };
+use chrono::{DateTime, Utc};
 use dominio::{
     documentos::{Cnpj, Cpf},
     permissoes::perfis_padrao,
 };
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 pub struct NovaEmpresa {
@@ -53,15 +55,31 @@ fn validar(d: &mut NovaEmpresa) -> anyhow::Result<(Cnpj, Cpf)> {
 /// Conecta como dono do banco (RLS nao se aplica); e uma ferramenta de administracao.
 pub async fn criar_empresa(pool: &PgPool, mut d: NovaEmpresa) -> anyhow::Result<Uuid> {
     let (cnpj, cpf) = validar(&mut d)?;
+    let hash = gerar_hash(&d.admin_senha);
     let mut tx = pool.begin().await?;
+    let empresa = inserir_empresa(&mut tx, &d, &cnpj, &cpf, &hash, Utc::now()).await?;
+    tx.commit().await?;
+    Ok(empresa)
+}
+
+/// Corpo de `criar_empresa` numa transacao aberta, com o instante `em` (empresa e auditoria).
+pub(crate) async fn inserir_empresa(
+    tx: &mut PgConnection,
+    d: &NovaEmpresa,
+    cnpj: &Cnpj,
+    cpf: &Cpf,
+    senha_hash: &str,
+    em: DateTime<Utc>,
+) -> anyhow::Result<Uuid> {
     let empresa: Uuid = sqlx::query_scalar(
-        "INSERT INTO empresa (razao_social, nome_fantasia, cnpj, regime_tributario) \
-         VALUES ($1, $2, $3, $4) RETURNING id",
+        "INSERT INTO empresa (razao_social, nome_fantasia, cnpj, regime_tributario, criado_em) \
+         VALUES ($1, $2, $3, $4, $5) RETURNING id",
     )
     .bind(&d.razao_social)
     .bind(&d.nome_fantasia)
     .bind(cnpj.digitos())
     .bind(&d.regime)
+    .bind(em)
     .fetch_one(&mut *tx)
     .await
     .context("falha ao criar a empresa (CNPJ ja cadastrado ou regime invalido?)")?;
@@ -110,7 +128,7 @@ pub async fn criar_empresa(pool: &PgPool, mut d: NovaEmpresa) -> anyhow::Result<
     .bind(empresa)
     .bind(colaborador)
     .bind(&d.admin_email)
-    .bind(gerar_hash(&d.admin_senha))
+    .bind(senha_hash)
     .fetch_one(&mut *tx)
     .await
     .context("falha ao criar o usuario administrador")?;
@@ -120,8 +138,8 @@ pub async fn criar_empresa(pool: &PgPool, mut d: NovaEmpresa) -> anyhow::Result<
         .bind(admin_perfil.context("perfil Administrador ausente")?)
         .execute(&mut *tx)
         .await?;
-    auditoria::registrar(
-        &mut tx,
+    auditoria::registrar_em(
+        &mut *tx,
         &Contexto {
             empresa_id: empresa,
             usuario_id: None,
@@ -139,8 +157,8 @@ pub async fn criar_empresa(pool: &PgPool, mut d: NovaEmpresa) -> anyhow::Result<
             filial_id: None,
             ip: None,
         },
+        em,
     )
     .await?;
-    tx.commit().await?;
     Ok(empresa)
 }

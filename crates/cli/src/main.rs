@@ -55,6 +55,18 @@ enum Comando {
     ///
     /// `estoque-cli verificar-ancora ancoras.jsonl`
     VerificarAncora { arquivo: PathBuf },
+    /// Popula um banco VAZIO com duas empresas ficticias e seis meses de movimento.
+    ///
+    /// Um usuario por perfil padrao em cada empresa, todos com a senha informada (sem troca
+    /// obrigatoria nem 2FA). Recusa se ja existir alguma empresa. So para demonstracao:
+    ///
+    /// `SEED_SENHA='uma-senha-longa' estoque-cli seed-demo`
+    SeedDemo {
+        /// Senha de todos os usuarios (10 a 128 caracteres). ATENCAO: como flag aparece em
+        /// `ps` e no historico do shell; prefira a variavel `SEED_SENHA`.
+        #[arg(long, env = "SEED_SENHA", hide_env_values = true)]
+        senha: String,
+    },
 }
 
 fn chave_ancora() -> anyhow::Result<Vec<u8>> {
@@ -131,6 +143,21 @@ async fn main() -> anyhow::Result<()> {
             }
             if falhou {
                 bail!("a ancora nao confere com a trilha de auditoria");
+            }
+        }
+        Comando::SeedDemo { senha } => {
+            let inicio = std::time::Instant::now();
+            let usuarios = cli::demo::seed_demo(&pool, &senha).await?;
+            println!(
+                "dados de demonstracao criados em {:.1} s; usuarios (senha: a informada):",
+                inicio.elapsed().as_secs_f64()
+            );
+            println!("{:<20} {:<26} {:<14} E-mail", "CNPJ", "Empresa", "Perfil");
+            for u in usuarios {
+                println!(
+                    "{:<20} {:<26} {:<14} {}",
+                    u.cnpj, u.empresa, u.perfil, u.email
+                );
             }
         }
     }

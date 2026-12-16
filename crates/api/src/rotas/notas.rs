@@ -79,7 +79,7 @@ fn resumo(l: LinhaNota) -> NotaResumo {
 
 /// Nota da filial com itens (por produto e lote); o custo do item e o da movimentacao
 /// que o realizou.
-async fn carregar(tx: &mut PgConnection, id: Uuid, filial: Uuid) -> Result<NotaSaida, ErroApi> {
+pub async fn carregar(tx: &mut PgConnection, id: Uuid, filial: Uuid) -> Result<NotaSaida, ErroApi> {
     let n: LinhaNota = sqlx::query_as(&format!(
         "{SELECT_NOTA} WHERE n.id = $1 AND n.filial_id = $2"
     ))

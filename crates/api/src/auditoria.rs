@@ -55,6 +55,17 @@ pub async fn registrar(
     ctx: &Contexto,
     ev: Evento<'_>,
 ) -> Result<(), sqlx::Error> {
+    registrar_em(tx, ctx, ev, Utc::now()).await
+}
+
+/// Como `registrar`, com o instante informado. So para dados retroativos gravados fora da
+/// API (`estoque-cli seed-demo`); a cadeia segue a ordem de `id`, nao a do instante.
+pub async fn registrar_em(
+    tx: &mut PgConnection,
+    ctx: &Contexto,
+    ev: Evento<'_>,
+    criado_em: DateTime<Utc>,
+) -> Result<(), sqlx::Error> {
     // Serializa a cadeia da empresa ate o fim da transacao.
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
         .bind(ctx.empresa_id.to_string())
@@ -84,7 +95,7 @@ pub async fn registrar(
             .bind(&ev.depois)
             .fetch_one(&mut *tx)
             .await?;
-    let criado_em = Utc::now().trunc_subsecs(6);
+    let criado_em = criado_em.trunc_subsecs(6);
     let hash = calcular_hash(
         ctx.empresa_id,
         ctx.usuario_id,
