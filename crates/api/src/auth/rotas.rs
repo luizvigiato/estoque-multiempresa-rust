@@ -416,6 +416,11 @@ pub async fn trocar_senha(
     .bind(novo_hash)
     .execute(&mut *tx)
     .await?;
+    // Desafio de 2FA emitido com a senha antiga tambem cai.
+    sqlx::query("DELETE FROM desafio_2fa WHERE usuario_id = $1")
+        .bind(usuario_id)
+        .execute(&mut *tx)
+        .await?;
     let revogadas = sqlx::query(
         "UPDATE sessao SET revogada = true WHERE usuario_id = $1 AND id <> $2 AND NOT revogada",
     )

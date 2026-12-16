@@ -370,7 +370,8 @@ pub async fn iniciar_ativacao(
     (status = 200, body = CodigosRecuperacao),
     (status = 401, description = "NAO_AUTENTICADO"),
     (status = 409, description = "CONFLITO (2FA ja ativo ou ativacao nao iniciada)"),
-    (status = 422, description = "DADOS_INVALIDOS (campo codigo)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo codigo; conta no bloqueio)"),
+    (status = 423, description = "USUARIO_BLOQUEADO"),
     (status = 503, description = "INDISPONIVEL (sem API_CHAVE_2FA ou segredo que nao decifra)"),
 ))]
 pub async fn confirmar_ativacao(
@@ -382,19 +383,35 @@ pub async fn confirmar_ativacao(
     let chave = chave(&estado)?;
     let usuario_id = usuario(&auth);
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let (cifrado, nonce, ativo): (Option<Vec<u8>>, Option<Vec<u8>>, bool) = sqlx::query_as(
-        "SELECT totp_segredo, totp_nonce, totp_ativado_em IS NOT NULL \
-         FROM usuario WHERE id = $1 FOR UPDATE",
-    )
-    .bind(usuario_id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let (cifrado, nonce, ativo, bloqueado): (Option<Vec<u8>>, Option<Vec<u8>>, bool, bool) =
+        sqlx::query_as(
+            "SELECT totp_segredo, totp_nonce, totp_ativado_em IS NOT NULL, \
+               coalesce(bloqueado_ate > now(), false) \
+             FROM usuario WHERE id = $1 FOR UPDATE",
+        )
+        .bind(usuario_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    if bloqueado {
+        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
+    }
     let (false, Some(cifrado), Some(nonce)) = (ativo, cifrado, nonce) else {
         return Err(ErroApi::novo(CodigoErro::Conflito));
     };
     let segredo = decifrar(chave, usuario_id, &cifrado, &nonce)?;
-    let passo = totp::conferir(&segredo, &pedido.codigo, totp::passo_atual(), None)
-        .ok_or_else(|| ErroApi::com_campo(CodigoErro::DadosInvalidos, "codigo"))?;
+    // Codigo errado conta no bloqueio como no login: limita adivinhacao com sessao roubada.
+    let Some(passo) = totp::conferir(&segredo, &pedido.codigo, totp::passo_atual(), None) else {
+        let bloqueou = contar_falha(&mut tx, usuario_id).await?;
+        let ev = evento(
+            "confirmar_2fa_falha",
+            usuario_id,
+            &ip,
+            Some(json!({ "motivo": "codigo", "bloqueou": bloqueou })),
+        );
+        auditoria::registrar(&mut tx, &auth.ctx, ev).await?;
+        tx.commit().await?;
+        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "codigo"));
+    };
     sqlx::query("UPDATE usuario SET totp_ativado_em = now(), totp_ultimo_passo = $2 WHERE id = $1")
         .bind(usuario_id)
         .bind(i64::try_from(passo).map_err(|_| ErroApi::novo(CodigoErro::Interno))?)

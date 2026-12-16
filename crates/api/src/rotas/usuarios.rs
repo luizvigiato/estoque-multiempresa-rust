@@ -436,6 +436,11 @@ pub async fn redefinir_senha(
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(ErroApi::novo(CodigoErro::NaoEncontrado))?;
+    // Desafio de 2FA emitido com a senha antiga tambem cai.
+    sqlx::query("DELETE FROM desafio_2fa WHERE usuario_id = $1")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
     let revogadas =
         sqlx::query("UPDATE sessao SET revogada = true WHERE usuario_id = $1 AND NOT revogada")
             .bind(id)

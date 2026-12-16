@@ -86,6 +86,16 @@ async fn segundo_fator(a: &Router, desafio: &str, codigo: &str) -> (StatusCode, 
     .await
 }
 
+/// Codigo de 6 digitos que nao e o de nenhum passo perto de agora.
+fn codigo_errado(segredo: &[u8]) -> &'static str {
+    let p = totp::passo_atual();
+    let janela: Vec<String> = (p - 2..=p + 2).map(|x| totp::codigo(segredo, x)).collect();
+    ["000000", "111111", "222222"]
+        .into_iter()
+        .find(|c| !janela.iter().any(|j| j == c))
+        .unwrap()
+}
+
 struct Ativado {
     segredo: Vec<u8>,
     segredo_base32: String,
@@ -102,21 +112,6 @@ async fn ativar(a: &Router, token: &str) -> Ativado {
     assert!(uri.contains(&format!("secret={segredo_base32}")), "{uri}");
     let segredo = de_base32(&segredo_base32);
     assert_eq!(segredo.len(), 20);
-    let p = totp::passo_atual();
-    let janela: Vec<String> = (p - 2..=p + 2).map(|x| totp::codigo(&segredo, x)).collect();
-    let errado = ["000000", "111111", "222222"]
-        .into_iter()
-        .find(|c| !janela.iter().any(|j| j == c))
-        .unwrap();
-    let (s, v) = post(
-        a,
-        "/auth/2fa/confirmar",
-        Some(token),
-        json!({"codigo": errado}),
-    )
-    .await;
-    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
-    assert_eq!(v["campo"], "codigo");
     let codigo = totp::codigo(&segredo, totp::passo_atual());
     let (s, v) = post(
         a,
@@ -585,4 +580,117 @@ async fn troca_obrigatoria_depois_do_2fa(pool: PgPool) {
     assert_eq!(s, StatusCode::FORBIDDEN, "{v}");
     assert_eq!(v["codigo"], "SENHA_EXPIRADA");
     assert_eq!(eu(&a, sessao).await.1["trocar_senha"], true);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn confirmar_errado_conta_no_bloqueio(pool: PgPool) {
+    let (a, _) = preparar(&pool).await;
+    let t = login(&a, ANA, SENHA).await;
+    let (s, v) = post(&a, "/auth/2fa/iniciar", Some(&t), json!({"senha": SENHA})).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let segredo = de_base32(v["segredo"].as_str().unwrap());
+    let errado = codigo_errado(&segredo);
+    for _ in 0..5 {
+        let (s, v) = post(
+            &a,
+            "/auth/2fa/confirmar",
+            Some(&t),
+            json!({"codigo": errado}),
+        )
+        .await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+        assert_eq!(v["campo"], "codigo");
+    }
+    let certo = totp::codigo(&segredo, totp::passo_atual());
+    let (s, v) = post(
+        &a,
+        "/auth/2fa/confirmar",
+        Some(&t),
+        json!({"codigo": certo}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::LOCKED, "{v}");
+    assert_eq!(entrar(&a, ANA, SENHA).await.0, StatusCode::LOCKED);
+    assert_eq!(
+        auditados(&pool, "confirmar_2fa_falha", Some("usuario")).await,
+        5
+    );
+    let ativo: bool =
+        sqlx::query_scalar("SELECT totp_ativado_em IS NOT NULL FROM usuario WHERE email = $1")
+            .bind(ANA)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(!ativo);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn senha_trocada_derruba_desafio(pool: PgPool) {
+    let (a, ana) = preparar(&pool).await;
+    let admin = login(&a, ADMIN, SENHA).await;
+    let t = login(&a, ANA, SENHA).await;
+    let at = ativar(&a, &t).await;
+    esquecer_passo(&pool, ana).await;
+
+    // Troca da propria senha: o desafio emitido antes cai.
+    let d = desafio(&a).await;
+    let (s, v) = post(
+        &a,
+        "/auth/senha",
+        Some(&t),
+        json!({"atual": SENHA, "nova": "outra-senha-456"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    let (s, v) = segundo_fator(&a, &d, &codigo_agora(&at)).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "{v}");
+    assert_eq!(v["codigo"], "NAO_AUTENTICADO");
+
+    // Redefinicao pelo administrador: idem.
+    let (s, v) = entrar(&a, ANA, "outra-senha-456").await;
+    assert_eq!(s, StatusCode::ACCEPTED, "{v}");
+    let d = v["desafio"].as_str().unwrap().to_owned();
+    let (s, v) = post(
+        &a,
+        &format!("/usuarios/{ana}/senha"),
+        Some(&admin),
+        json!({"senha": "temporaria-789"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{v}");
+    let (s, v) = segundo_fator(&a, &d, &codigo_agora(&at)).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "{v}");
+    assert_eq!(v["codigo"], "NAO_AUTENTICADO");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn remover_de_outra_empresa(pool: PgPool) {
+    let (a, _) = preparar(&pool).await;
+    let admin = login(&a, ADMIN, SENHA).await;
+    let (empresa_b, _) = criar_empresa_teste(&pool, "45723174000110").await;
+    let bia = criar_usuario_teste(&pool, empresa_b, "bia@b.com", SENHA, &[], None).await;
+    sqlx::query(
+        "UPDATE usuario SET totp_segredo = '\\x00'::bytea, totp_nonce = decode(repeat('00', 24), 'hex'), \
+           totp_ativado_em = now() WHERE id = $1",
+    )
+    .bind(bia)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let (s, v) = post(
+        &a,
+        &format!("/usuarios/{bia}/2fa/remover"),
+        Some(&admin),
+        json!({}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{v}");
+    let ativo: bool =
+        sqlx::query_scalar("SELECT totp_ativado_em IS NOT NULL FROM usuario WHERE id = $1")
+            .bind(bia)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(ativo);
+    assert_eq!(auditados(&pool, "remover_2fa", None).await, 0);
 }
