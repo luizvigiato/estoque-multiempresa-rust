@@ -138,6 +138,7 @@ pub async fn api(url: &str, filial: Uuid) -> Cliente {
     let anonimo = Cliente::novo(url);
     let token = anonimo
         .login(&PedidoLogin {
+            cnpj: super::CNPJ.into(),
             email: EMAIL.into(),
             senha: SENHA.into(),
         })

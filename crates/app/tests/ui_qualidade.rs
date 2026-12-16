@@ -88,7 +88,7 @@ async fn conferencia_e_avaliacao_mudam_classe(pool: PgPool) {
         let n = j.global::<NotasUi>();
         let pa = j.global::<ParceirosUi>();
         let erro = j.global::<ErroCampo>();
-        j.invoke_entrar("adm@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "adm@x.com".into(), SENHA.into());
         ocioso(&j);
         let matriz = j.get_filiais().iter().position(|f| f == "Matriz").unwrap();
         let matriz = i32::try_from(matriz).unwrap();

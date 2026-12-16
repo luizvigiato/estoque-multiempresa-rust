@@ -111,7 +111,7 @@ pub async fn criar_empresa(pool: &PgPool, mut d: NovaEmpresa) -> anyhow::Result<
     .bind(gerar_hash(&d.admin_senha))
     .fetch_one(&mut *tx)
     .await
-    .context("falha ao criar o usuario (e-mail ja cadastrado?)")?;
+    .context("falha ao criar o usuario administrador")?;
     sqlx::query("INSERT INTO atribuicao (empresa_id, usuario_id, filial_id, perfil_id) VALUES ($1, $2, NULL, $3)")
         .bind(empresa)
         .bind(usuario)

@@ -23,6 +23,7 @@ use crate::{AppWindow, ErroCampo, PerfilUi};
 use dominio::{
     auth::PedidoLogin,
     cadastros::{EmpresaSaida, FilialSaida, PerfilSaida, UsuarioSaida},
+    documentos::Cnpj,
 };
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{cell::RefCell, future::Future, path::PathBuf, rc::Rc, sync::Arc};
@@ -109,6 +110,7 @@ pub fn conectar_com_arquivos(
     let pronta = config.as_ref().is_some_and(Config::url_valida);
     let config = config.unwrap_or_default();
     janela.set_url_api(config.url_api.as_str().into());
+    janela.set_login_cnpj(super::formatar_cnpj(&config.cnpj).into());
     janela.set_config_salva(pronta);
     janela.set_versao(env!("CARGO_PKG_VERSION").into());
     janela
@@ -165,10 +167,12 @@ pub fn conectar_com_arquivos(
 
     janela.on_salvar_config(s.com(|s, j, url: SharedString| s.salvar_config(j, &url)));
 
-    janela.on_entrar({
-        let s = s.clone();
-        move |email, senha| s.entrar(&email, &senha)
-    });
+    let entrar = s.com(
+        |s, j, (c, e, p): (SharedString, SharedString, SharedString)| {
+            s.entrar(j, &c, &e, &p);
+        },
+    );
+    janela.on_entrar(move |c, e, p| entrar((c, e, p)));
 
     janela.on_selecionar_filial(s.com(|s, j, indice: i32| {
         if itens::confirmar_descarte(s, j, Pendente::Filial(indice)) {
@@ -306,9 +310,14 @@ impl Shell {
         j.set_aviso("CONFIG_SALVA".into());
     }
 
-    fn entrar(&self, email: &str, senha: &str) {
+    fn entrar(&self, j: &AppWindow, cnpj: &str, email: &str, senha: &str) {
+        let Ok(cnpj) = Cnpj::parse(cnpj) else {
+            return erro_campo(j, "cnpj", "DADOS_INVALIDOS");
+        };
+        let cnpj = cnpj.digitos().to_owned();
         let cliente = self.estado.borrow().cliente.clone();
         let pedido = PedidoLogin {
+            cnpj: cnpj.clone(),
             email: email.trim().to_owned(),
             senha: senha.to_owned(),
         };
@@ -328,10 +337,23 @@ impl Shell {
                 sessao.filial_ativa = sessao.filiais_disponiveis().first().and_then(|f| f.0);
                 s.estado.borrow_mut().sessao = Some(sessao);
                 j.set_login_senha(SharedString::new());
+                s.lembrar_cnpj(j, cnpj);
                 s.mostrar_sessao(j);
                 s.carregar_tela(j);
             },
         );
+    }
+
+    /// Guarda o CNPJ do login na configuracao, junto da URL (so se ja ha configuracao salva).
+    fn lembrar_cnpj(&self, j: &AppWindow, cnpj: String) {
+        let mut e = self.estado.borrow_mut();
+        if e.config.cnpj == cnpj {
+            return;
+        }
+        e.config.cnpj = cnpj;
+        if e.persistir && e.config.salvar_em(&e.caminho).is_err() {
+            j.set_aviso("FALHA_AO_SALVAR".into());
+        }
     }
 
     /// Adapta `f(shell, janela, arg)` a um callback da UI.

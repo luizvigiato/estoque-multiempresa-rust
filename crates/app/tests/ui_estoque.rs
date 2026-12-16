@@ -89,6 +89,7 @@ async fn ajuste_atualiza_saldo(pool: PgPool) {
     let anonimo = Cliente::novo(&url);
     let token = anonimo
         .login(&PedidoLogin {
+            cnpj: comum::CNPJ.into(),
             email: "est@x.com".into(),
             senha: SENHA.into(),
         })
@@ -131,7 +132,7 @@ async fn ajuste_atualiza_saldo(pool: PgPool) {
             dir.path().join("c.json"),
         );
         let e = j.global::<EstoqueUi>();
-        j.invoke_entrar("est@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "est@x.com".into(), SENHA.into());
         ocioso(&j);
         j.invoke_navegar(Tela::Estoque);
         ocioso(&j);

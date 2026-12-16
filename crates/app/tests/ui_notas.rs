@@ -130,7 +130,7 @@ async fn registra_entrada_e_saida(pool: PgPool) {
         );
         let n = j.global::<NotasUi>();
         let it = j.global::<ItensUi>();
-        j.invoke_entrar("est@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "est@x.com".into(), SENHA.into());
         ocioso(&j);
         j.invoke_navegar(Tela::Notas);
         ocioso(&j);

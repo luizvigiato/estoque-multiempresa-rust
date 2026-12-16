@@ -636,7 +636,7 @@ async fn isolamento_empresas(pool: PgPool) {
         None,
     )
     .await;
-    let t2 = login(&a.app, "b@y.com", SENHA).await;
+    let t2 = comum::login_em(&a.app, "45723174000110", "b@y.com", SENHA).await;
     let p2: Uuid = sqlx::query_scalar(
         "INSERT INTO produto (empresa_id, codigo, descricao, unidade, rastreio) \
          VALUES ($1, 'X9', 'Alheio', 'UN', 'nenhum') RETURNING id",

@@ -6,16 +6,28 @@ import { Botao, EstiloBotao } from "../componentes/botao.slint";
 import { Spinner } from "std-widgets.slint";
 
 export component TelaLogin inherits CartaoCentral {
+    in-out property <string> cnpj;
     in-out property <string> email;
     in-out property <string> senha;
     in property <string> url;
     in property <bool> ocupado;
-    callback entrar(string, string);
+    callback entrar(string, string, string);
     callback configurar();
+    pure callback formatar-cnpj(string) -> string;
 
     titulo: @tr("Estoque");
     subtitulo: @tr("Entre com sua conta");
     icone: Icones.caixa;
+
+    i-cnpj := CampoTexto {
+        rotulo: @tr("CNPJ da empresa");
+        dica: "00.000.000/0000-00";
+        campo: "cnpj";
+        texto <=> root.cnpj;
+        habilitado: !root.ocupado;
+        saiu => { root.cnpj = root.formatar-cnpj(root.cnpj); }
+        confirmado => { i-email.focar(); }
+    }
 
     i-email := CampoTexto {
         rotulo: @tr("E-mail");
@@ -30,7 +42,7 @@ export component TelaLogin inherits CartaoCentral {
         senha: true;
         texto <=> root.senha;
         habilitado: !root.ocupado;
-        confirmado => { root.entrar(root.email, root.senha); }
+        confirmado => { root.entrar(root.cnpj, root.email, root.senha); }
     }
 
     HorizontalLayout {
@@ -45,8 +57,8 @@ export component TelaLogin inherits CartaoCentral {
         Botao {
             texto: @tr("Entrar");
             horizontal-stretch: 1;
-            habilitado: !root.ocupado && root.email != "" && root.senha != "";
-            clicado => { root.entrar(root.email, root.senha); }
+            habilitado: !root.ocupado && root.cnpj != "" && root.email != "" && root.senha != "";
+            clicado => { root.entrar(root.cnpj, root.email, root.senha); }
         }
     }
 
@@ -75,6 +87,10 @@ export component TelaLogin inherits CartaoCentral {
     }
 
     public function focar() {
-        i-email.focar();
+        if root.cnpj == "" {
+            i-cnpj.focar();
+        } else {
+            i-email.focar();
+        }
     }
 }

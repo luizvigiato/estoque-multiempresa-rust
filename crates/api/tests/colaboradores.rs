@@ -1009,7 +1009,7 @@ async fn isolamento_empresas(pool: PgPool) {
     let (id, cpf) = a.criar(None).await;
     let (b, _) = criar_empresa_teste(&pool, "45723174000110").await;
     criar_usuario_teste(&pool, b, "b@y.com", SENHA, RH_TUDO, None).await;
-    let tb = login(&a.app, "b@y.com", SENHA).await;
+    let tb = comum::login_em(&a.app, "45723174000110", "b@y.com", SENHA).await;
     let (s, v) = a.chamar(Method::GET, "/colaboradores", &tb, None).await;
     assert_eq!(s, StatusCode::OK);
     assert!(v.as_array().unwrap().iter().all(|c| c["id"] != json!(id)));

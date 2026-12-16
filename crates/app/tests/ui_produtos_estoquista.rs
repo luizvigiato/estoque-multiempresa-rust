@@ -71,7 +71,7 @@ async fn estoquista_nao_ve_botao_novo(pool: PgPool) {
             dir.path().join("c.json"),
         );
         let pr = j.global::<ProdutosUi>();
-        j.invoke_entrar("est@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "est@x.com".into(), SENHA.into());
         ocioso(&j);
 
         abrir(&j, Tela::Produtos);

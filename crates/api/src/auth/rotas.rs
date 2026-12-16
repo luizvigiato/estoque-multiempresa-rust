@@ -27,7 +27,7 @@ use crate::{
 
 const MAX_TENTATIVAS: i32 = 5;
 
-/// Hash real com os mesmos parametros: e-mail desconhecido custa o mesmo tempo.
+/// Hash real com os mesmos parametros: CNPJ ou e-mail desconhecido custa o mesmo tempo.
 pub(crate) static HASH_FICTICIO: LazyLock<String> =
     LazyLock::new(|| senha::gerar_hash("senha-ficticia"));
 
@@ -85,7 +85,8 @@ async fn contar_falha(
     .await
 }
 
-/// Autentica por e-mail e senha e abre uma sessao.
+/// Autentica por CNPJ da empresa, e-mail e senha e abre uma sessao. CNPJ inexistente,
+/// e-mail inexistente e senha errada dao a mesma resposta (`CREDENCIAIS_INVALIDAS`).
 #[utoipa::path(post, path = "/auth/login", request_body = PedidoLogin, responses(
     (status = 200, body = RespostaLogin),
     (status = 401, description = "CREDENCIAIS_INVALIDAS"),
@@ -109,8 +110,9 @@ pub async fn login(
     let mut tx = iniciar_sem_empresa(&estado.pool).await?;
     let achado: Option<(Uuid, Uuid, String, bool, bool)> = sqlx::query_as(
         "SELECT id, empresa_id, senha_hash, ativo, coalesce(bloqueado_ate > now(), false) \
-         FROM auth_buscar_usuario($1)",
+         FROM auth_buscar_usuario($1, $2)",
     )
+    .bind(&pedido.cnpj)
     .bind(pedido.email.trim())
     .fetch_optional(&mut *tx)
     .await?;
@@ -118,7 +120,8 @@ pub async fn login(
 
     let Some((usuario_id, empresa_id, hash, ativo, bloqueado)) = achado else {
         conferir(&estado, pedido.senha, HASH_FICTICIO.clone()).await?;
-        tracing::warn!("login com e-mail desconhecido");
+        // Sem usuario nao ha trilha de empresa a gravar: CNPJ errado nao toca na de ninguem.
+        tracing::warn!("login com CNPJ ou e-mail desconhecido");
         return Err(credenciais_invalidas());
     };
 

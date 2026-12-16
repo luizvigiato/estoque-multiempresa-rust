@@ -2,11 +2,11 @@
 //! Um unico `#[test]` por binario: o backend com laco de eventos so inicia uma vez por processo.
 mod comum;
 
-use app::{Tela, config::Config, telas::shell};
+use app::{ErroCampo, Tela, config::Config, telas::shell};
 use comum::{
     adicionar_atribuicao, criar_empresa_teste, criar_usuario_teste, esperar, esperar_ms, subir_api,
 };
-use slint::Model;
+use slint::{ComponentHandle, Model};
 use sqlx::PgPool;
 
 const SENHA: &str = "senha-segura-123";
@@ -34,24 +34,45 @@ async fn login_filial_e_sair(pool: PgPool) {
             url_api: url,
             ..Config::default()
         };
-        shell::conectar(&j, rt.handle().clone(), Some(config), caminho);
+        shell::conectar(&j, rt.handle().clone(), Some(config), caminho.clone());
+        assert_eq!(j.get_tela_atual(), Tela::Login);
+        assert_eq!(j.get_login_cnpj(), "", "nenhum CNPJ lembrado ainda");
+
+        // CNPJ invalido: barrado no app, sem chamar a API.
+        j.invoke_entrar("11222333000182".into(), "ana@x.com".into(), SENHA.into());
+        assert!(!j.get_ocupado());
+        assert_eq!(j.global::<ErroCampo>().get_campo(), "cnpj");
         assert_eq!(j.get_tela_atual(), Tela::Login);
 
-        // Senha errada: fica no login com o codigo do erro.
-        j.invoke_entrar("ana@x.com".into(), "errada".into());
+        // Senha errada (CNPJ com mascara): fica no login com o codigo do erro.
+        j.invoke_entrar(
+            "11.222.333/0001-81".into(),
+            "ana@x.com".into(),
+            "errada".into(),
+        );
         assert!(j.get_ocupado());
         esperar(&j, |j| !j.get_ocupado());
         assert_eq!(j.get_tela_atual(), Tela::Login);
         assert_eq!(j.get_aviso(), "CREDENCIAIS_INVALIDAS");
+        assert_eq!(
+            Config::carregar_de(&caminho).cnpj,
+            "",
+            "so login certo lembra o CNPJ"
+        );
 
         // Login ok: atribuicao global => "Todas as filiais" ativa; menu so pelas globais.
         j.set_login_senha(SENHA.into());
-        j.invoke_entrar("ana@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "ana@x.com".into(), SENHA.into());
         esperar(&j, |j| !j.get_ocupado());
         assert_eq!(j.get_aviso(), "");
         assert_eq!(j.get_tela_atual(), Tela::Inicio);
         assert_eq!(j.get_nome_empresa(), "Fantasia");
         assert_eq!(j.get_login_senha(), "", "senha nao fica na memoria da UI");
+        assert_eq!(
+            Config::carregar_de(&caminho).cnpj,
+            comum::CNPJ,
+            "CNPJ lembrado"
+        );
         assert_eq!(
             textos(&j.get_filiais()),
             [j.get_rotulo_todas_filiais().to_string(), "Matriz".into()]
@@ -78,9 +99,16 @@ async fn login_filial_e_sair(pool: PgPool) {
         assert_eq!(j.get_aviso(), "", "resultado antigo nao aparece");
 
         // O formulario continua utilizavel apos descartar a resposta antiga.
-        j.invoke_entrar("ana@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "ana@x.com".into(), SENHA.into());
         esperar(&j, |j| !j.get_ocupado());
         assert_eq!(j.get_tela_atual(), Tela::Inicio);
+
+        // Proxima abertura do app: o CNPJ vem preenchido (com mascara) da configuracao.
+        let j2 = comum::nova_janela();
+        let salva = Config::carregar_de(&caminho);
+        shell::conectar(&j2, rt.handle().clone(), Some(salva), caminho);
+        assert_eq!(j2.get_tela_atual(), Tela::Login);
+        assert_eq!(j2.get_login_cnpj(), "11.222.333/0001-81");
     })
     .await
     .unwrap();

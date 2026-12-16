@@ -26,7 +26,7 @@ fn botoes(j: &AppWindow, rotulo: &str) -> usize {
 }
 
 fn entrar(j: &AppWindow, email: &str) {
-    j.invoke_entrar(email.into(), SENHA.into());
+    j.invoke_entrar(comum::CNPJ.into(), email.into(), SENHA.into());
     ocioso(j);
     assert_eq!(j.get_tela_atual(), Tela::Inicio, "login de {email}");
     j.invoke_navegar(Tela::Estoque);
@@ -70,6 +70,7 @@ async fn saldo_insuficiente_mostra_mensagem(pool: PgPool) {
     let anonimo = Cliente::novo(&url);
     let token = anonimo
         .login(&PedidoLogin {
+            cnpj: comum::CNPJ.into(),
             email: "est@x.com".into(),
             senha: SENHA.into(),
         })

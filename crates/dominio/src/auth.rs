@@ -9,6 +9,8 @@ use crate::permissoes::Permissao;
 #[derive(Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct PedidoLogin {
+    /// CNPJ da empresa, com ou sem mascara.
+    pub cnpj: String,
     pub email: String,
     pub senha: String,
 }

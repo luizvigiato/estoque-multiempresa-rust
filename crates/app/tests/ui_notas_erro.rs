@@ -26,7 +26,7 @@ fn ocioso(j: &AppWindow) {
 }
 
 fn entrar(j: &AppWindow, email: &str) {
-    j.invoke_entrar(email.into(), SENHA.into());
+    j.invoke_entrar(comum::CNPJ.into(), email.into(), SENHA.into());
     ocioso(j);
     assert_eq!(j.get_tela_atual(), Tela::Inicio, "login de {email}");
     j.invoke_navegar(Tela::Notas);
@@ -115,6 +115,7 @@ async fn erro_no_item_destaca_linha(pool: PgPool) {
     let anonimo = Cliente::novo(&url);
     let token = anonimo
         .login(&PedidoLogin {
+            cnpj: comum::CNPJ.into(),
             email: "est@x.com".into(),
             senha: SENHA.into(),
         })

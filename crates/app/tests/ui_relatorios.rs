@@ -80,6 +80,7 @@ async fn colunas_conhecidas(pool: &PgPool, url: &str, matriz: Uuid) {
     let anonimo = app::cliente::Cliente::novo(url);
     let token = anonimo
         .login(&PedidoLogin {
+            cnpj: comum::CNPJ.into(),
             email: "adm@x.com".into(),
             senha: SENHA.into(),
         })
@@ -161,7 +162,7 @@ async fn relatorios_previa_e_exportacao(pool: PgPool) {
             a.clone(),
         );
         let r = j.global::<RelatoriosUi>();
-        j.invoke_entrar(EMAIL.into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), EMAIL.into(), SENHA.into());
         ocioso(&j);
         selecionar_filial(&j, "Matriz");
         assert!(j.get_itens_menu().iter().any(|t| t == Tela::Relatorios));

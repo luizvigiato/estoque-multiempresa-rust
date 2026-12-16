@@ -189,7 +189,7 @@ async fn dados_de_outra_empresa_nao_vazam(pool: PgPool) {
     let a = ambiente(&pool).await;
     let (emp_b, _) = criar_empresa_teste(&pool, "45723174000110").await;
     criar_usuario_teste(&pool, emp_b, "b@x.com", SENHA, TUDO, None).await;
-    let tb = login(&a.app, "b@x.com", SENHA).await;
+    let tb = comum::login_em(&a.app, "45723174000110", "b@x.com", SENHA).await;
     let (s, pb) = chamar(
         &a.app,
         Method::POST,

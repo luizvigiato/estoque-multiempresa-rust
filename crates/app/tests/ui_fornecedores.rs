@@ -84,7 +84,7 @@ async fn homologa_bloqueia_e_vincula_produtos(pool: PgPool) {
         j.window().set_size(slint::PhysicalSize::new(1200, 1400));
         let pa = j.global::<ParceirosUi>();
         let erro = j.global::<ErroCampo>();
-        j.invoke_entrar("adm@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "adm@x.com".into(), SENHA.into());
         ocioso(&j);
         j.invoke_navegar(Tela::Parceiros);
         ocioso(&j);

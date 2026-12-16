@@ -29,6 +29,7 @@ async fn auditoria_pagina_filtra_e_verifica(pool: PgPool) {
     // 55 verificacoes + o login abaixo: mais de uma pagina (50).
     let cliente = Cliente::novo(&url);
     let pedido = PedidoLogin {
+        cnpj: comum::CNPJ.into(),
         email: "adm@x.com".into(),
         senha: SENHA.into(),
     };
@@ -54,7 +55,7 @@ async fn auditoria_pagina_filtra_e_verifica(pool: PgPool) {
             dir.path().join("c.json"),
         );
         let g = j.global::<AuditoriaUi>();
-        j.invoke_entrar("adm@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "adm@x.com".into(), SENHA.into());
         ocioso(&j);
 
         // Primeira pagina: o login da UI no topo; "Carregar mais" traz o resto.

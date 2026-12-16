@@ -101,7 +101,7 @@ async fn usuarios_e_perfis(pool: PgPool) {
             assert_ne!(rotulos.invoke_modulo(m.into()), m);
         }
 
-        j.invoke_entrar("adm@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "adm@x.com".into(), SENHA.into());
         esperar(&j, |j| !j.get_ocupado());
 
         // Perfis: so o do adm; 8 modulos no dialogo.

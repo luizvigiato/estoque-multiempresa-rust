@@ -14,6 +14,7 @@ async fn subir(pool: PgPool) -> Cliente {
 
 fn pedido(email: &str, senha: &str) -> PedidoLogin {
     PedidoLogin {
+        cnpj: comum::CNPJ.into(),
         email: email.into(),
         senha: senha.into(),
     }

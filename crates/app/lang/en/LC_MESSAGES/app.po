@@ -720,6 +720,10 @@ msgctxt "TelaLogin"
 msgid "Entre com sua conta"
 msgstr "Sign in to your account"
 
+msgctxt "TelaLogin"
+msgid "CNPJ da empresa"
+msgstr "Company CNPJ"
+
 #: crates/app/ui/telas/login.slint:21
 msgctxt "TelaLogin"
 msgid "E-mail"
@@ -1145,8 +1149,8 @@ msgstr "Session expired. Please sign in again."
 
 #: crates/app/ui/tema.slint:21
 msgctxt "Mensagens"
-msgid "E-mail ou senha incorretos."
-msgstr "Incorrect e-mail or password."
+msgid "CNPJ, e-mail ou senha incorretos."
+msgstr "Incorrect CNPJ, e-mail or password."
 
 #: crates/app/ui/tema.slint:22
 msgctxt "Mensagens"

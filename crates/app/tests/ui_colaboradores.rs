@@ -92,7 +92,7 @@ async fn cadastro_sensiveis_e_desligamento(pool: PgPool) {
         j.window().set_size(slint::PhysicalSize::new(1200, 2000));
         let c = j.global::<ColaboradoresUi>();
         let erro = j.global::<ErroCampo>();
-        j.invoke_entrar("rh@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "rh@x.com".into(), SENHA.into());
         ocioso(&j);
         assert!(j.get_itens_menu().iter().any(|t| t == Tela::Colaboradores));
         j.invoke_navegar(Tela::Colaboradores);
@@ -237,7 +237,7 @@ async fn cadastro_sensiveis_e_desligamento(pool: PgPool) {
         // Sem `rh.dados_sensiveis`: CPF mascarado e nenhum card.
         j.invoke_sair();
         ocioso(&j);
-        j.invoke_entrar("gestor@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "gestor@x.com".into(), SENHA.into());
         ocioso(&j);
         j.invoke_navegar(Tela::Colaboradores);
         ocioso(&j);

@@ -6,7 +6,9 @@ use axum::{
     body::Body,
     http::{Method, Request, StatusCode},
 };
-use comum::{auditados, chamar, criar_empresa_teste, criar_usuario_teste, login};
+use comum::{
+    CNPJ_TESTE, auditados, chamar, criar_empresa_teste, criar_usuario_teste, login, login_em,
+};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -22,15 +24,141 @@ async fn preparar(pool: PgPool) -> Router {
 }
 
 async fn tentar(a: &Router, email: &str, senha: &str) -> (StatusCode, Value) {
+    tentar_em(a, CNPJ_TESTE, email, senha).await
+}
+
+async fn tentar_em(a: &Router, cnpj: &str, email: &str, senha: &str) -> (StatusCode, Value) {
     chamar(
         a,
         Method::POST,
         "/auth/login",
         None,
         None,
-        Some(json!({ "email": email, "senha": senha })),
+        Some(json!({ "cnpj": cnpj, "email": email, "senha": senha })),
     )
     .await
+}
+
+const CNPJ_B: &str = "45723174000110";
+
+/// Linhas de auditoria gravadas na trilha da empresa.
+async fn trilha(pool: &PgPool, empresa: uuid::Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM auditoria WHERE empresa_id = $1")
+        .bind(empresa)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn empresa_do_token(a: &Router, token: &str) -> String {
+    let (s, v) = chamar(a, Method::GET, "/auth/eu", Some(token), None, None).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    v["empresa"]["id"].as_str().unwrap().to_owned()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn mesmo_email_em_duas_empresas(pool: PgPool) {
+    let (ea, _) = criar_empresa_teste(&pool, CNPJ_TESTE).await;
+    let (eb, _) = criar_empresa_teste(&pool, CNPJ_B).await;
+    criar_usuario_teste(&pool, ea, EMAIL, SENHA, &[], None).await;
+    // Mesmo e-mail (outra caixa) na empresa B, com outra senha.
+    criar_usuario_teste(&pool, eb, "Ana@Exemplo.com", "senha-da-b-456", &[], None).await;
+    let a = app(Estado::novo(pool.clone()));
+
+    let ta = login(&a, EMAIL, SENHA).await;
+    assert_eq!(empresa_do_token(&a, &ta).await, ea.to_string());
+    let tb = login_em(&a, CNPJ_B, EMAIL, "senha-da-b-456").await;
+    assert_eq!(empresa_do_token(&a, &tb).await, eb.to_string());
+    // A senha de uma empresa nao abre a outra.
+    let (s, v) = tentar(&a, EMAIL, "senha-da-b-456").await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED, "{v}");
+    // Na mesma empresa o e-mail continua unico (sem diferenciar caixa).
+    let colaborador: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO colaborador (empresa_id, nome, cpf) VALUES ($1, 'Outra', $2) RETURNING id",
+    )
+    .bind(ea)
+    .bind(comum::cpf_unico())
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let repetido = sqlx::query(
+        "INSERT INTO usuario (empresa_id, colaborador_id, email, senha_hash) \
+         VALUES ($1, $2, 'ANA@exemplo.com', 'x')",
+    )
+    .bind(ea)
+    .bind(colaborador)
+    .execute(&pool)
+    .await
+    .unwrap_err();
+    let restricao = repetido.as_database_error().and_then(|d| d.constraint());
+    assert_eq!(restricao, Some("usuario_empresa_email_unico"));
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn cnpj_errado_igual_senha_errada(pool: PgPool) {
+    let (ea, _) = criar_empresa_teste(&pool, CNPJ_TESTE).await;
+    let (eb, _) = criar_empresa_teste(&pool, CNPJ_B).await;
+    criar_usuario_teste(&pool, ea, EMAIL, SENHA, &[], None).await;
+    criar_usuario_teste(&pool, eb, "bia@b.com", SENHA, &[], None).await;
+    let a = app(Estado::novo(pool.clone()));
+
+    let (s, errada) = tentar(&a, EMAIL, "errada").await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(errada["codigo"], "CREDENCIAIS_INVALIDAS");
+    let antes_b = trilha(&pool, eb).await;
+    let antes_a = trilha(&pool, ea).await;
+    for (cnpj, email) in [
+        // CNPJ que nao existe (valido) e lixo.
+        ("99999999000191", EMAIL),
+        ("nao-e-cnpj", EMAIL),
+        // CNPJ da A com e-mail (e senha certa) de usuario da B.
+        (CNPJ_TESTE, "bia@b.com"),
+        // CNPJ da B com e-mail (e senha certa) de usuario da A.
+        (CNPJ_B, EMAIL),
+        // E-mail que nao existe em lugar nenhum.
+        (CNPJ_TESTE, "ninguem@exemplo.com"),
+    ] {
+        let (s, v) = tentar_em(&a, cnpj, email, SENHA).await;
+        assert_eq!(s, StatusCode::UNAUTHORIZED, "{cnpj} {email}");
+        assert_eq!(v, errada, "{cnpj} {email}");
+    }
+    // Tentativa com o CNPJ de uma empresa nao escreve na trilha da outra.
+    assert_eq!(trilha(&pool, eb).await, antes_b);
+    assert_eq!(trilha(&pool, ea).await, antes_a);
+    let falhas: Vec<i32> =
+        sqlx::query_scalar("SELECT tentativas_falhas FROM usuario ORDER BY email")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(falhas, [1, 0], "so a senha errada conta tentativa");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn cnpj_com_mascara_aceito(pool: PgPool) {
+    let a = preparar(pool).await;
+    for cnpj in [
+        "11.222.333/0001-81",
+        " 11222333000181 ",
+        "11 222 333 0001 81",
+    ] {
+        let (s, v) = tentar_em(&a, cnpj, EMAIL, SENHA).await;
+        assert_eq!(s, StatusCode::OK, "{cnpj}: {v}");
+    }
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn sem_cnpj_422(pool: PgPool) {
+    let a = preparar(pool).await;
+    let (s, v) = chamar(
+        &a,
+        Method::POST,
+        "/auth/login",
+        None,
+        None,
+        Some(json!({ "email": EMAIL, "senha": SENHA })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -249,8 +377,13 @@ async fn sem_vaga_para_argon2_503(pool: PgPool) {
         ..Estado::novo(pool.clone())
     };
     let a = app(estado);
-    for email in [EMAIL, "ninguem@exemplo.com"] {
-        let (s, v) = tentar(&a, email, SENHA).await;
+    // Usuario existente, e-mail desconhecido e CNPJ desconhecido: todos passam pelo Argon2.
+    for (cnpj, email) in [
+        (CNPJ_TESTE, EMAIL),
+        (CNPJ_TESTE, "ninguem@exemplo.com"),
+        ("99999999000191", EMAIL),
+    ] {
+        let (s, v) = tentar_em(&a, cnpj, email, SENHA).await;
         assert_eq!(s, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(v["codigo"], "SERVIDOR_OCUPADO");
     }

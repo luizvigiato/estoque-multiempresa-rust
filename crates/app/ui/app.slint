@@ -141,6 +141,7 @@ export component AppWindow inherits Window {
     property <length> largura-menu: 232px;
     in-out property <string> url-api;
     in property <bool> config-salva;
+    in-out property <string> login-cnpj;
     in-out property <string> login-email;
     in-out property <string> login-senha;
     in property <bool> ocupado;
@@ -158,7 +159,7 @@ export component AppWindow inherits Window {
 
     callback testar-conexao(string);
     callback salvar-config(string);
-    callback entrar(string, string);
+    callback entrar(string, string, string);
     callback sair();
     callback selecionar-filial(int);
     callback navegar(Tela);
@@ -205,11 +206,13 @@ export component AppWindow inherits Window {
         if tela-atual == Tela.login: TelaLogin {
             width: 100%;
             height: 100%;
+            cnpj <=> root.login-cnpj;
             email <=> root.login-email;
             senha <=> root.login-senha;
             url: root.url-api;
             ocupado: root.ocupado;
-            entrar(e, s) => { root.entrar(e, s); }
+            entrar(c, e, s) => { root.entrar(c, e, s); }
+            formatar-cnpj(t) => { return FiliaisUi.formatar-cnpj(t); }
             configurar => {
                 root.aviso = "";
                 root.tela-atual = Tela.configuracao;

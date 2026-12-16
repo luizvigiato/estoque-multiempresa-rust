@@ -49,6 +49,9 @@ pub fn esperar_ms(j: &AppWindow, ms: u64) {
     esperar(j, move |_| Instant::now() >= fim);
 }
 
+/// CNPJ da empresa dos testes (`criar_empresa_teste`).
+pub const CNPJ: &str = "11222333000181";
+
 /// Insere empresa e filial matriz como superusuario (fora do RLS).
 pub async fn criar_empresa_teste(pool: &PgPool, cnpj: &str) -> (Uuid, Uuid) {
     let empresa: Uuid = sqlx::query_scalar(

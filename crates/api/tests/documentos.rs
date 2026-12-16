@@ -555,7 +555,7 @@ async fn outra_empresa_404(pool: PgPool) {
         None,
     )
     .await;
-    let t = login(&a.app, "o@y.com", SENHA).await;
+    let t = comum::login_em(&a.app, "45723174000110", "o@y.com", SENHA).await;
     let (s, _, _) = bruto(
         &a.app,
         Method::GET,

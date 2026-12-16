@@ -14,7 +14,7 @@ use sqlx::PgPool;
 const SENHA: &str = "senha-segura-123";
 
 fn entrar(j: &AppWindow, email: &str) {
-    j.invoke_entrar(email.into(), SENHA.into());
+    j.invoke_entrar(comum::CNPJ.into(), email.into(), SENHA.into());
     esperar(j, |j| !j.get_ocupado());
     assert_eq!(j.get_tela_atual(), Tela::Inicio, "login de {email}");
 }

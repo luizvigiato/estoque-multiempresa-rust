@@ -98,7 +98,7 @@ async fn painel_do_inicio(pool: PgPool) {
             dir.path().join("c.json"),
         );
         let p = j.global::<PainelUi>();
-        j.invoke_entrar(EMAIL.into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), EMAIL.into(), SENHA.into());
         ocioso(&j);
         assert_eq!(j.get_tela_atual(), Tela::Inicio);
         selecionar_filial(&j, "Matriz");

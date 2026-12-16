@@ -20,7 +20,7 @@ export global Tema {
 export global Mensagens {
     pure public function erro(codigo: string) -> string {
         if codigo == "NAO_AUTENTICADO" { return @tr("Sessão expirada. Entre novamente."); }
-        if codigo == "CREDENCIAIS_INVALIDAS" { return @tr("E-mail ou senha incorretos."); }
+        if codigo == "CREDENCIAIS_INVALIDAS" { return @tr("CNPJ, e-mail ou senha incorretos."); }
         if codigo == "USUARIO_BLOQUEADO" { return @tr("Usuário bloqueado. Procure o administrador."); }
         if codigo == "PERMISSAO_NEGADA" { return @tr("Você não tem permissão para esta ação."); }
         if codigo == "FILIAL_SEM_ACESSO" { return @tr("Você não tem acesso a esta filial."); }

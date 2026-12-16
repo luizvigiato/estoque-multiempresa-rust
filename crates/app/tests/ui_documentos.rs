@@ -93,6 +93,7 @@ async fn envia_baixa_e_remove_documento(pool: PgPool) {
     let anonimo = Cliente::novo(&url);
     let token = anonimo
         .login(&PedidoLogin {
+            cnpj: comum::CNPJ.into(),
             email: "adm@x.com".into(),
             senha: SENHA.into(),
         })
@@ -156,7 +157,7 @@ async fn envia_baixa_e_remove_documento(pool: PgPool) {
         let pa = j.global::<ParceirosUi>();
         let erro = j.global::<ErroCampo>();
         let escolher = |p: &PathBuf| *arquivos.escolhido.lock().unwrap() = Some(p.clone());
-        j.invoke_entrar("adm@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "adm@x.com".into(), SENHA.into());
         ocioso(&j);
         let matriz = j.get_filiais().iter().position(|f| f == "Matriz").unwrap();
         let matriz = i32::try_from(matriz).unwrap();
@@ -269,7 +270,7 @@ async fn envia_baixa_e_remove_documento(pool: PgPool) {
 
         // Sem `fornecedor.editar`: ve a lista, sem Enviar nem Remover.
         j.invoke_sair();
-        j.invoke_entrar("leitor@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "leitor@x.com".into(), SENHA.into());
         ocioso(&j);
         j.invoke_navegar(Tela::Parceiros);
         ocioso(&j);

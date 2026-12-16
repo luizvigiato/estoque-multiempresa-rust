@@ -34,6 +34,7 @@ fn config_salva_inicia_no_login() {
     let c = Config {
         url_api: "https://api.exemplo.com".into(),
         tema: app::config::Tema::Escuro,
+        ..Config::default()
     };
     shell::conectar(&j, rt.handle().clone(), Some(c), caminho_tmp().1);
     assert_eq!(j.get_tela_atual(), Tela::Login);

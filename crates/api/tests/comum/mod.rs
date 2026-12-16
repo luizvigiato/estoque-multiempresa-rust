@@ -169,15 +169,23 @@ pub async fn adicionar_atribuicao(
     .unwrap();
 }
 
-/// Faz login e devolve o token (falha o teste se nao for 200).
+/// CNPJ da empresa principal dos testes (`criar_empresa_teste`).
+pub const CNPJ_TESTE: &str = "11222333000181";
+
+/// Faz login na empresa `CNPJ_TESTE` e devolve o token (falha o teste se nao for 200).
 pub async fn login(app: &Router, email: &str, senha: &str) -> String {
+    login_em(app, CNPJ_TESTE, email, senha).await
+}
+
+/// Como `login`, na empresa do CNPJ dado.
+pub async fn login_em(app: &Router, cnpj: &str, email: &str, senha: &str) -> String {
     let (s, v) = chamar(
         app,
         Method::POST,
         "/auth/login",
         None,
         None,
-        Some(serde_json::json!({ "email": email, "senha": senha })),
+        Some(serde_json::json!({ "cnpj": cnpj, "email": email, "senha": senha })),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{v}");

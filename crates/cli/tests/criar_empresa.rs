@@ -49,9 +49,32 @@ async fn cnpj_invalido_erro(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../api/migrations")]
+async fn mesmo_email_em_outra_empresa(pool: PgPool) {
+    criar_empresa(&pool, dados("11222333000181")).await.unwrap();
+    // O e-mail e unico so dentro da empresa.
+    criar_empresa(&pool, dados("45723174000110")).await.unwrap();
+    assert_eq!(
+        contar(
+            &pool,
+            "SELECT count(*) FROM usuario WHERE email = 'admin@acme.com'"
+        )
+        .await,
+        2
+    );
+}
+
+#[sqlx::test(migrations = "../api/migrations")]
 async fn falha_tardia_nao_deixa_residuos(pool: PgPool) {
     criar_empresa(&pool, dados("11222333000181")).await.unwrap();
-    // mesmo e-mail: falha so no insert do usuario, depois de empresa/perfis
+    // Falha so no insert do usuario, depois de empresa/perfis.
+    sqlx::raw_sql(
+        "CREATE FUNCTION falhar() RETURNS trigger LANGUAGE plpgsql AS \
+         $$ BEGIN RAISE EXCEPTION 'falha de teste'; END $$; \
+         CREATE TRIGGER falhar BEFORE INSERT ON usuario FOR EACH ROW EXECUTE FUNCTION falhar()",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     assert!(criar_empresa(&pool, dados("45723174000110")).await.is_err());
     assert_eq!(
         contar(

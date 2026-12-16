@@ -35,7 +35,7 @@ async fn envia_e_recebe_em_outra_filial(pool: PgPool) {
         );
         let t = j.global::<TransferenciasUi>();
         let erro = j.global::<ErroCampo>();
-        j.invoke_entrar(EMAIL.into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), EMAIL.into(), SENHA.into());
         ocioso(&j);
         selecionar_filial(&j, "Matriz");
         j.invoke_navegar(Tela::Transferencias);

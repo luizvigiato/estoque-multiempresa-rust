@@ -70,7 +70,7 @@ docker compose run --rm migrate estoque-cli criar-empresa \
 
 # login e primeira chamada autenticada
 TOKEN=$(curl -s -X POST localhost:8080/auth/login -H 'content-type: application/json' \
-  -d '{"email":"ada@acme.com","senha":"SUA_SENHA"}' | jq -r .token)
+  -d '{"cnpj":"11222333000181","email":"ada@acme.com","senha":"SUA_SENHA"}' | jq -r .token)
 curl -s localhost:8080/auth/eu -H "authorization: Bearer $TOKEN"
 ```
 

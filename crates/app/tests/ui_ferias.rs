@@ -75,6 +75,7 @@ async fn ferias_documentos_e_usuario_vinculado(pool: PgPool) {
     let anonimo = Cliente::novo(&url);
     let token = anonimo
         .login(&PedidoLogin {
+            cnpj: comum::CNPJ.into(),
             email: "rh@x.com".into(),
             senha: SENHA.into(),
         })
@@ -124,7 +125,7 @@ async fn ferias_documentos_e_usuario_vinculado(pool: PgPool) {
         let hoje = Local::now().date_naive();
         let mais = |n| hoje + Days::new(n);
 
-        j.invoke_entrar("rh@x.com".into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), "rh@x.com".into(), SENHA.into());
         ocioso(&j);
         j.invoke_navegar(Tela::Colaboradores);
         ocioso(&j);

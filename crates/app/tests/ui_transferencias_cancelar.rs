@@ -29,7 +29,7 @@ async fn cancelar_volta_saldo(pool: PgPool) {
         );
         let t = j.global::<TransferenciasUi>();
         let it = j.global::<ItensUi>();
-        j.invoke_entrar(EMAIL.into(), SENHA.into());
+        j.invoke_entrar(comum::CNPJ.into(), EMAIL.into(), SENHA.into());
         ocioso(&j);
         selecionar_filial(&j, "Matriz");
         j.invoke_navegar(Tela::Transferencias);

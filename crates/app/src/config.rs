@@ -1,4 +1,5 @@
-//! Configuracao persistida do app (somente `url_api` e `tema`; nunca o token).
+//! Configuracao persistida do app (`url_api`, `cnpj` do ultimo login e `tema`; nunca o
+//! token nem a senha).
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::{io, path::Path, path::PathBuf};
@@ -13,6 +14,8 @@ pub enum Tema {
 #[serde(default)]
 pub struct Config {
     pub url_api: String,
+    /// CNPJ (so digitos) do ultimo login bem-sucedido; vazio = nenhum.
+    pub cnpj: String,
     pub tema: Tema,
 }
 
@@ -20,6 +23,7 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             url_api: "http://localhost:8080".into(),
+            cnpj: String::new(),
             tema: Tema::Claro,
         }
     }
@@ -88,6 +92,7 @@ mod testes {
         let p = d.path().join("sub/config.json");
         let c = Config {
             url_api: "https://api.exemplo.com".into(),
+            cnpj: "11222333000181".into(),
             tema: Tema::Escuro,
         };
         c.salvar_em(&p).unwrap();
@@ -101,6 +106,7 @@ mod testes {
         std::fs::write(&p, r#"{"url_api":"https://api.exemplo.com"}"#).unwrap();
         let c = Config::carregar_de(&p);
         assert_eq!(c.url_api, "https://api.exemplo.com");
+        assert_eq!(c.cnpj, "");
         assert_eq!(c.tema, Tema::Claro);
     }
 
