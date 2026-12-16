@@ -94,7 +94,7 @@ struct Ativado {
 
 /// Ana ativa o 2FA: iniciar -> confirmar com o codigo calculado aqui.
 async fn ativar(a: &Router, token: &str) -> Ativado {
-    let (s, v) = post(a, "/auth/2fa/iniciar", Some(token), json!({})).await;
+    let (s, v) = post(a, "/auth/2fa/iniciar", Some(token), json!({"senha": SENHA})).await;
     assert_eq!(s, StatusCode::OK, "{v}");
     let segredo_base32 = v["segredo"].as_str().unwrap().to_owned();
     let uri = v["uri"].as_str().unwrap();
@@ -174,7 +174,7 @@ async fn ativar_e_entrar(pool: PgPool) {
     let at = ativar(&a, &t).await;
     assert_eq!(eu(&a, &t).await.1["dois_fatores"], true);
     // Ja ativo: iniciar de novo nao troca o segredo.
-    let (s, v) = post(&a, "/auth/2fa/iniciar", Some(&t), json!({})).await;
+    let (s, v) = post(&a, "/auth/2fa/iniciar", Some(&t), json!({"senha": SENHA})).await;
     assert_eq!(s, StatusCode::CONFLICT, "{v}");
 
     esquecer_passo(&pool, ana).await;
@@ -365,7 +365,13 @@ async fn sem_chave_indisponivel(pool: PgPool) {
     let (a, _) = preparar(&pool).await;
     let sem_chave = app(Estado::novo(pool.clone()));
     let t = login(&sem_chave, ANA, SENHA).await;
-    let (s, v) = post(&sem_chave, "/auth/2fa/iniciar", Some(&t), json!({})).await;
+    let (s, v) = post(
+        &sem_chave,
+        "/auth/2fa/iniciar",
+        Some(&t),
+        json!({"senha": SENHA}),
+    )
+    .await;
     assert_eq!(s, StatusCode::SERVICE_UNAVAILABLE, "{v}");
     assert_eq!(v["codigo"], "INDISPONIVEL");
     // 2FA ativado com a chave; o servidor sem chave nao deixa entrar so com a senha.
@@ -383,7 +389,62 @@ async fn sem_chave_indisponivel(pool: PgPool) {
     assert_eq!(s, StatusCode::ACCEPTED, "{v}");
     let d = v["desafio"].as_str().unwrap();
     let (s, v) = segundo_fator(&outra, d, "123456").await;
-    assert_eq!(s, StatusCode::INTERNAL_SERVER_ERROR, "{v}");
+    // Configuracao, nao erro do usuario: 503 visivel ao administrador, sem contar falha.
+    assert_eq!(s, StatusCode::SERVICE_UNAVAILABLE, "{v}");
+    assert_eq!(v["codigo"], "INDISPONIVEL");
+    let falhas: i32 = sqlx::query_scalar("SELECT tentativas_falhas FROM usuario WHERE email = $1")
+        .bind(ANA)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(falhas, 0);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn iniciar_exige_senha(pool: PgPool) {
+    let (a, ana) = preparar(&pool).await;
+    let t = login(&a, ANA, SENHA).await;
+    let (s, v) = post(&a, "/auth/2fa/iniciar", Some(&t), json!({})).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "sem senha: {v}");
+    let (s, v) = post(
+        &a,
+        "/auth/2fa/iniciar",
+        Some(&t),
+        json!({"senha": "errada-errada"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(v["campo"], "senha");
+    let (falhas, pendente): (i32, bool) = sqlx::query_as(
+        "SELECT tentativas_falhas, totp_segredo IS NOT NULL FROM usuario WHERE id = $1",
+    )
+    .bind(ana)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (falhas, pendente),
+        (1, false),
+        "conta no bloqueio e nada gravado"
+    );
+    assert_eq!(
+        auditados(&pool, "iniciar_2fa_falha", Some("usuario")).await,
+        1
+    );
+    assert_eq!(auditados(&pool, "iniciar_2fa", Some("usuario")).await, 0);
+    assert_eq!(auditoria_contem(&pool, "errada-errada").await, 0);
+    // Mais 4 erros bloqueiam: nem a senha certa inicia agora.
+    for _ in 0..4 {
+        post(
+            &a,
+            "/auth/2fa/iniciar",
+            Some(&t),
+            json!({"senha": "errada-errada"}),
+        )
+        .await;
+    }
+    let (s, v) = post(&a, "/auth/2fa/iniciar", Some(&t), json!({"senha": SENHA})).await;
+    assert_eq!(s, StatusCode::LOCKED, "{v}");
 }
 
 #[sqlx::test(migrations = "./migrations")]

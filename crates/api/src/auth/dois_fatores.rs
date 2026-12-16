@@ -6,13 +6,13 @@ use chrono::{DateTime, Utc};
 use dominio::{
     auth::{
         CodigoDoisFatores, CodigosRecuperacao, ConfirmacaoDoisFatores, DesafioLogin,
-        DesativacaoDoisFatores, InicioDoisFatores, RespostaLogin,
+        InicioDoisFatores, RespostaLogin, SenhaDoisFatores,
     },
     erros::CodigoErro,
     permissoes::Permissao,
 };
 use serde_json::json;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, Postgres, Transaction};
 use uuid::Uuid;
 
 use super::{
@@ -40,7 +40,13 @@ fn usuario(auth: &Autenticado) -> Uuid {
     auth.ctx.usuario_id.expect("sessao sempre tem usuario")
 }
 
-/// Segredo decifrado; falha e configuracao (chave trocada), nao erro do usuario.
+// shortcut: sem rotacao de `API_CHAVE_2FA` (trocar a chave invalida todos os segredos ate o
+// administrador remover o 2FA de cada um) e sem `zeroize` do segredo/chave em memoria; adotar
+// os dois (chave com id + recifrar em lote, crate `zeroize`) se a chave precisar girar ou se a
+// API passar a rodar em host compartilhado.
+
+/// Segredo decifrado. Falha e configuracao (chave trocada ou dado corrompido), nao erro do
+/// usuario: 503 INDISPONIVEL e error log, para o administrador ver e remover o 2FA.
 fn decifrar(
     chave: &Chave2fa,
     usuario_id: Uuid,
@@ -48,8 +54,12 @@ fn decifrar(
     nonce: &[u8],
 ) -> Result<Vec<u8>, ErroApi> {
     chave.decifrar(usuario_id, cifrado, nonce).ok_or_else(|| {
-        tracing::error!(%usuario_id, "segredo 2FA nao decifra: API_CHAVE_2FA foi trocada?");
-        ErroApi::novo(CodigoErro::Interno)
+        tracing::error!(
+            %usuario_id,
+            "segredo 2FA nao decifra: API_CHAVE_2FA trocada ou dado corrompido; \
+             remova o 2FA do usuario (POST /usuarios/{{id}}/2fa/remover)"
+        );
+        ErroApi::novo(CodigoErro::Indisponivel)
     })
 }
 
@@ -104,7 +114,8 @@ type LinhaLogin2fa = (Option<Vec<u8>>, Option<Vec<u8>>, Option<i64>, bool, bool)
     (status = 401, description = "NAO_AUTENTICADO (desafio inexistente, vencido ou usado: \
         volte ao login); CREDENCIAIS_INVALIDAS (campo codigo: codigo errado ou ja usado)"),
     (status = 423, description = "USUARIO_BLOQUEADO"),
-    (status = 503, description = "INDISPONIVEL (servidor sem API_CHAVE_2FA)"),
+    (status = 503, description = "INDISPONIVEL (servidor sem API_CHAVE_2FA, ou segredo que nao \
+        decifra com a chave atual: o administrador remove o 2FA do usuario)"),
 ))]
 pub async fn segundo_fator(
     State(estado): State<Estado>,
@@ -241,25 +252,85 @@ async fn usar_recuperacao(
     Ok(Some("recuperacao"))
 }
 
-/// Comeca a ativacao: gera o segredo (cifrado no banco, pendente ate confirmar) e devolve
-/// o base32 e a URI `otpauth://` para o aplicativo autenticador. Repetir troca o pendente.
-#[utoipa::path(post, path = "/auth/2fa/iniciar", security(("bearer" = [])), responses(
+/// Confere a senha da sessao, como `POST /auth/senha`: Argon2 pelo semaforo e fora da
+/// transacao; errada conta no bloqueio, audita `acao_falha` (sem a senha) e responde 422
+/// `senha`. Certa: transacao com a linha do usuario travada.
+async fn com_senha(
+    estado: &Estado,
+    auth: &Autenticado,
+    ip: &Ip,
+    senha: String,
+    acao_falha: &'static str,
+) -> Result<Transaction<'static, Postgres>, ErroApi> {
+    let usuario_id = usuario(auth);
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let (hash, bloqueado): (String, bool) = sqlx::query_as(
+        "SELECT senha_hash, coalesce(bloqueado_ate > now(), false) FROM usuario WHERE id = $1",
+    )
+    .bind(usuario_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    if bloqueado {
+        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
+    }
+    let senha_ok = conferir(estado, senha, hash.clone()).await?;
+
+    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let (hash_atual, bloqueado_atual): (String, bool) = sqlx::query_as(
+        "SELECT senha_hash, coalesce(bloqueado_ate > now(), false) \
+         FROM usuario WHERE id = $1 FOR UPDATE",
+    )
+    .bind(usuario_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if bloqueado_atual {
+        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
+    }
+    if hash_atual != hash {
+        // A senha mudou no meio: a conferida ja nao vale. Nao e falha do usuario.
+        return Err(ErroApi::novo(CodigoErro::Conflito));
+    }
+    if !senha_ok {
+        let bloqueou = contar_falha(&mut tx, usuario_id).await?;
+        let ev = evento(
+            acao_falha,
+            usuario_id,
+            ip,
+            Some(json!({ "motivo": "senha", "bloqueou": bloqueou })),
+        );
+        auditoria::registrar(&mut tx, &auth.ctx, ev).await?;
+        tx.commit().await?;
+        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "senha"));
+    }
+    Ok(tx)
+}
+
+/// Comeca a ativacao: exige a senha (sessao roubada nao liga 2FA para trancar o dono fora),
+/// gera o segredo (cifrado no banco, pendente ate confirmar) e devolve o base32 e a URI
+/// `otpauth://` para o aplicativo autenticador. Repetir troca o pendente.
+#[utoipa::path(post, path = "/auth/2fa/iniciar", security(("bearer" = [])),
+    request_body = SenhaDoisFatores, responses(
     (status = 200, body = InicioDoisFatores),
     (status = 401, description = "NAO_AUTENTICADO"),
-    (status = 409, description = "CONFLITO (2FA ja ativo)"),
-    (status = 503, description = "INDISPONIVEL (servidor sem API_CHAVE_2FA)"),
+    (status = 409, description = "CONFLITO (2FA ja ativo, ou a senha mudou durante o pedido)"),
+    (status = 422, description = "DADOS_INVALIDOS (campo senha: senha errada)"),
+    (status = 423, description = "USUARIO_BLOQUEADO"),
+    (status = 503, description = "INDISPONIVEL (servidor sem API_CHAVE_2FA); SERVIDOR_OCUPADO"),
 ))]
 pub async fn iniciar_ativacao(
     State(estado): State<Estado>,
     ip: Ip,
     auth: Autenticado,
+    Json(pedido): Json<SenhaDoisFatores>,
 ) -> Result<axum::Json<InicioDoisFatores>, ErroApi> {
+    // Antes do Argon2: sem chave nao ha o que conferir.
     let chave = chave(&estado)?;
     let usuario_id = usuario(&auth);
-    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    let mut tx = com_senha(&estado, &auth, &ip, pedido.senha, "iniciar_2fa_falha").await?;
     let (email, ativo, emissor): (String, bool, String) = sqlx::query_as(
         "SELECT u.email, u.totp_ativado_em IS NOT NULL, e.nome_fantasia \
-         FROM usuario u JOIN empresa e ON e.id = u.empresa_id WHERE u.id = $1 FOR UPDATE OF u",
+         FROM usuario u JOIN empresa e ON e.id = u.empresa_id WHERE u.id = $1",
     )
     .bind(usuario_id)
     .fetch_one(&mut *tx)
@@ -300,7 +371,7 @@ pub async fn iniciar_ativacao(
     (status = 401, description = "NAO_AUTENTICADO"),
     (status = 409, description = "CONFLITO (2FA ja ativo ou ativacao nao iniciada)"),
     (status = 422, description = "DADOS_INVALIDOS (campo codigo)"),
-    (status = 503, description = "INDISPONIVEL (servidor sem API_CHAVE_2FA)"),
+    (status = 503, description = "INDISPONIVEL (sem API_CHAVE_2FA ou segredo que nao decifra)"),
 ))]
 pub async fn confirmar_ativacao(
     State(estado): State<Estado>,
@@ -382,7 +453,7 @@ async fn limpar(tx: &mut PgConnection, usuario_id: Uuid) -> Result<bool, sqlx::E
 
 /// Desativa o proprio 2FA; exige a senha (errada conta no bloqueio, como no login).
 #[utoipa::path(post, path = "/auth/2fa/desativar", security(("bearer" = [])),
-    request_body = DesativacaoDoisFatores, responses(
+    request_body = SenhaDoisFatores, responses(
     (status = 204, description = "2FA desativado"),
     (status = 401, description = "NAO_AUTENTICADO"),
     (status = 409, description = "CONFLITO (2FA nao esta ativo, ou a senha mudou durante o \
@@ -395,53 +466,10 @@ pub async fn desativar(
     State(estado): State<Estado>,
     ip: Ip,
     auth: Autenticado,
-    Json(pedido): Json<DesativacaoDoisFatores>,
+    Json(pedido): Json<SenhaDoisFatores>,
 ) -> Result<StatusCode, ErroApi> {
     let usuario_id = usuario(&auth);
-    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let (hash, bloqueado, ativo): (String, bool, bool) = sqlx::query_as(
-        "SELECT senha_hash, coalesce(bloqueado_ate > now(), false), \
-           totp_ativado_em IS NOT NULL FROM usuario WHERE id = $1",
-    )
-    .bind(usuario_id)
-    .fetch_one(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    if bloqueado {
-        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
-    }
-    if !ativo {
-        return Err(ErroApi::novo(CodigoErro::Conflito));
-    }
-    // Argon2 fora da transacao, como no login.
-    let senha_ok = conferir(&estado, pedido.senha, hash.clone()).await?;
-
-    let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let (hash_atual, bloqueado_atual): (String, bool) = sqlx::query_as(
-        "SELECT senha_hash, coalesce(bloqueado_ate > now(), false) \
-         FROM usuario WHERE id = $1 FOR UPDATE",
-    )
-    .bind(usuario_id)
-    .fetch_one(&mut *tx)
-    .await?;
-    if bloqueado_atual {
-        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
-    }
-    if hash_atual != hash {
-        return Err(ErroApi::novo(CodigoErro::Conflito));
-    }
-    if !senha_ok {
-        let bloqueou = contar_falha(&mut tx, usuario_id).await?;
-        let ev = evento(
-            "desativar_2fa_falha",
-            usuario_id,
-            &ip,
-            Some(json!({ "motivo": "senha", "bloqueou": bloqueou })),
-        );
-        auditoria::registrar(&mut tx, &auth.ctx, ev).await?;
-        tx.commit().await?;
-        return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "senha"));
-    }
+    let mut tx = com_senha(&estado, &auth, &ip, pedido.senha, "desativar_2fa_falha").await?;
     if !limpar(&mut tx, usuario_id).await? {
         return Err(ErroApi::novo(CodigoErro::Conflito));
     }

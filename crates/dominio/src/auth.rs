@@ -127,10 +127,10 @@ pub struct CodigosRecuperacao {
     pub codigos: Vec<String>,
 }
 
-/// `POST /auth/2fa/desativar`: exige a senha. Sem `Debug` de proposito.
+/// Senha atual: `POST /auth/2fa/iniciar` e `POST /auth/2fa/desativar`. Sem `Debug` de proposito.
 #[derive(Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct DesativacaoDoisFatores {
+pub struct SenhaDoisFatores {
     pub senha: String,
 }
 
