@@ -27,6 +27,11 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 - **LGPD**: CPF completo, RG, salário, dados bancários e documentos só com `rh.dados_sensiveis`; nas listagens o CPF aparece mascarado e a busca por CPF exige a mesma permissão. Limite conhecido: como o CPF é único por empresa, quem pode cadastrar colaborador descobre, por tentativa, se um CPF já existe (cada tentativa fica na auditoria). No app os dados sensíveis ficam ocultos até o clique em “Mostrar” e somem ao sair da aba.
 - **Usuário vinculado**: o login é criado a partir de um colaborador já cadastrado (ou de nome e CPF); usuário de colaborador desligado não pode ser reativado.
 
+### Relatórios e dashboard
+- **Dashboard no Início**: produtos abaixo do mínimo, lotes vencendo em 30 dias, transferências a receber, documentos de fornecedor vencendo e fornecedores classe C; cada cartão abre a tela correspondente e só aparece para quem pode ver aquele dado.
+- **Sete relatórios** com prévia no app: posição de estoque (por filial ou em todas as permitidas), movimentações por período, abaixo do mínimo, lotes perto do vencimento, histórico de item/série, ranking de fornecedores e trilha de auditoria.
+- **Exportação CSV e PDF**, registrada na auditoria (quem, qual relatório, filtros e quantas linhas). Limite de 10 000 linhas por relatório; datas e horas no fuso de Brasília.
+
 ### Fundação
 
 - **Multiempresa com RLS**: cada requisição roda numa transação com o contexto da empresa; o banco recusa linhas de outros tenants mesmo se a aplicação errar.
@@ -43,6 +48,8 @@ Sistema multiempresa de controle de estoque em Rust (API + app desktop), pensado
 - **Arquivos fora do banco**: metadados e SHA-256 no Postgres, conteúdo no S3 (MinIO local). A chave do objeto é gerada pela API e o tipo é conferido pelos bytes, nunca pelo nome ou cabeçalho enviados.
 - **Dado sensível fora da resposta comum**: CPF completo, salário e conta bancária só saem por uma rota própria, e cada leitura vira um registro `ver_sensivel` na auditoria. A trilha guarda apenas quais campos mudaram (nunca o salário ou a conta), e documentos de colaborador entram nela sem nome de arquivo, para que `auditoria.ver` não vire acesso a dado pessoal.
 - **Sobreposição de férias barrada pelo banco**: `EXCLUDE USING gist` com `daterange` impede dois períodos ativos que se cruzem, mesmo com requisições simultâneas.
+- **Uma tabela, três saídas**: cada relatório é montado uma vez como tabela genérica na API; a prévia do app, o CSV e o PDF saem dela. O PDF é gerado à mão (Helvetica, A4 paisagem, cabeçalho repetido e “Página N de M”), sem biblioteca, para não trazer um motor de layout inteiro de dependência.
+- **CSV seguro para planilha**: UTF-8 com BOM e `;` para abrir direto no Excel em português, e célula que começa com `=`, `+`, `-` ou `@` recebe `'` na frente, para a planilha não executar fórmula vinda de um cadastro.
 - **Decimais como string no JSON** (`"10.5000"`): quantidades e valores nunca passam por ponto flutuante, da tabela à tela.
 
 ## Stack
@@ -104,7 +111,7 @@ cargo test --workspace
 3. Plano 3 — Produtos e estoque: produtos, parceiros, notas de entrada/saída (registro), livro-razão, custo médio, transferências, lote/validade/série (concluído).
 4. Plano 4 — Fornecedores: status, conferência no recebimento, avaliações, classificação A/B/C, documentos (MinIO/S3) (concluído).
 5. Plano 5 — RH: cadastro completo de colaboradores, férias, documentos, LGPD (concluído).
-6. Plano 6 — Relatórios e dashboard, exportação CSV/PDF.
+6. Plano 6 — Relatórios e dashboard, exportação CSV/PDF (concluído).
 7. Plano 7 — Entrega: dados de demonstração, instaladores (cargo-packager), release, 2FA opcional, troca e redefinição de senha com revogação de sessões, login por empresa (e-mail único por empresa), âncora externa da trilha de auditoria (HMAC).
 
 Fora do escopo: emissão de NF-e/SEFAZ, financeiro, pedidos de compra/venda.
