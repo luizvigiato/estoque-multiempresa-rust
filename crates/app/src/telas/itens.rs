@@ -278,7 +278,8 @@ pub(crate) fn nova_busca(s: &Shell, j: &AppWindow) {
     buscar_produtos(s, j);
 }
 
-/// Produtos ativos que casam com a busca (vazia = os primeiros por codigo).
+/// Produtos que casam com a busca (vazia = os primeiros por codigo): so ativos, menos nos
+/// relatorios (o historico de um produto inativo continua consultavel).
 fn buscar_produtos(s: &Shell, j: &AppWindow) {
     let g = j.global::<ItensUi>();
     let (cliente, seq) = {
@@ -292,7 +293,7 @@ fn buscar_produtos(s: &Shell, j: &AppWindow) {
     let busca = g.get_busca_produto().trim().to_owned();
     let filtro = FiltroProdutos {
         busca: (!busca.is_empty()).then_some(busca),
-        ativos: Some(true),
+        ativos: (j.get_tela_atual() != Tela::Relatorios).then_some(true),
         apos_codigo: None,
         limite: Some(LIMITE_BUSCA),
     };

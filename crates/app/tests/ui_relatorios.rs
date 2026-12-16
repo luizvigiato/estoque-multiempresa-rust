@@ -4,7 +4,7 @@
 mod comum;
 
 use app::{
-    AppWindow, ErroCampo, RelatoriosUi, Tela,
+    AppWindow, ErroCampo, ItensUi, RelatoriosUi, Tela,
     config::Config,
     telas::{documentos::Arquivos, relatorios, shell},
 };
@@ -126,6 +126,14 @@ async fn relatorios_previa_e_exportacao(pool: PgPool) {
     // relatorio.ver so na Matriz; produto.ver na Matriz e na Loja Norte; sem auditoria.ver.
     comum::adicionar_atribuicao(&pool, emp, usuario, &["relatorio.ver"], Some(c.matriz)).await;
     colunas_conhecidas(&pool, &c.url, c.matriz).await;
+    sqlx::query(
+        "INSERT INTO produto (empresa_id, codigo, descricao, unidade, rastreio, ativo) \
+         VALUES ($1, 'X-9', 'Inativo', 'UN', 'nenhum', false)",
+    )
+    .bind(emp)
+    .execute(&pool)
+    .await
+    .unwrap();
     let url = c.url.clone();
     let dir = tempfile::tempdir().unwrap();
     let csv = dir.path().join("posicao.csv");
@@ -215,6 +223,12 @@ async fn relatorios_previa_e_exportacao(pool: PgPool) {
         selecionar_filial(&j, "Matriz");
         j.invoke_navegar(Tela::Relatorios);
         ocioso(&j);
+
+        // Historico: a busca de produto inclui os inativos.
+        r.invoke_selecionar(indice(TipoRelatorio::HistoricoProduto));
+        ocioso(&j);
+        let opcoes: Vec<_> = j.global::<ItensUi>().get_opcoes_produto().iter().collect();
+        assert!(opcoes.iter().any(|o| o.starts_with("X-9")), "{opcoes:?}");
 
         // Periodo: erros no campo certo, antes de chamar a API.
         r.invoke_selecionar(indice(TipoRelatorio::Movimentacoes));
