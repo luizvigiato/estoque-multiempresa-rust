@@ -111,6 +111,7 @@ mod testes {
                 dois_fatores: false,
             },
             filial_ativa,
+            filiais_empresa: Vec::new(),
         }
     }
 
@@ -329,6 +330,56 @@ mod testes {
                 (Some(a), "Zeta".to_owned())
             ]
         );
+    }
+
+    #[test]
+    fn global_ve_todas_as_filiais_da_empresa() {
+        let (a, b, c) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        let empresa = vec![(a, "Matriz".to_owned()), (b, "Centro".to_owned())];
+        // Global: "Todas", depois as filiais da empresa e as atribuidas, por nome, sem repetir.
+        let mut fc = atrib(Some(c), vec![]);
+        fc.filial_nome = Some("Beta".into());
+        let mut s = sessao(vec![atrib(None, vec![]), fc.clone()], None);
+        s.filiais_empresa = empresa.clone();
+        s.filiais_empresa.push((c, "Beta".into()));
+        assert_eq!(
+            s.filiais_disponiveis(),
+            [
+                (None, "TODAS_AS_FILIAIS".to_owned()),
+                (Some(c), "Beta".to_owned()),
+                (Some(b), "Centro".to_owned()),
+                (Some(a), "Matriz".to_owned())
+            ]
+        );
+        // Sem atribuicao global, as filiais da empresa nao contam (a API recusaria).
+        let mut s = sessao(vec![fc], Some(c));
+        s.filiais_empresa = empresa;
+        assert_eq!(s.filiais_disponiveis(), [(Some(c), "Beta".to_owned())]);
+    }
+
+    #[test]
+    fn filial_salva_atualiza_seletor_do_global() {
+        use dominio::cadastros::FilialSaida;
+        let a = Uuid::new_v4();
+        let filial = |nome: &str, ativa| FilialSaida {
+            id: a,
+            nome: nome.into(),
+            cnpj: String::new(),
+            endereco: serde_json::json!({}),
+            matriz: false,
+            ativa,
+        };
+        let mut s = sessao(vec![atrib(None, vec![])], None);
+        // Filial nova (ou reativada) entra; renomear troca o nome; desativar a ativa volta a "Todas".
+        assert!(!s.aplicar_filial(&filial("Nova", true)));
+        assert_eq!(s.filiais_disponiveis()[1], (Some(a), "Nova".to_owned()));
+        s.filial_ativa = Some(a);
+        assert!(!s.aplicar_filial(&filial("Outra", true)));
+        assert_eq!(s.filiais_disponiveis().len(), 2);
+        assert_eq!(s.filiais_disponiveis()[1].1, "Outra");
+        assert!(s.aplicar_filial(&filial("Outra", false)));
+        assert_eq!(s.filial_ativa, None);
+        assert_eq!(s.filiais_disponiveis().len(), 1);
     }
 
     #[test]

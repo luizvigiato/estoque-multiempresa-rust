@@ -1298,6 +1298,7 @@ mod testes {
                 trocar_senha: false,
                 dois_fatores: false,
             },
+            filiais_empresa: Vec::new(),
             filial_ativa: None,
         }
     }

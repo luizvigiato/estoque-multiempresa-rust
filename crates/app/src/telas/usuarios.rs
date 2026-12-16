@@ -407,6 +407,8 @@ fn recarregar_sessao(s: &Shell) {
             j.set_aviso("FILIAL_ATIVA_TROCADA".into());
             s.carregar_tela(j);
         }
+        // Pode ter ganhado (ou perdido) a atribuicao global.
+        s.carregar_filiais_da_empresa();
     });
 }
 

@@ -63,6 +63,7 @@ fn concluir(s: &Shell, j: &AppWindow) {
         j.set_tela_atual(Tela::Inicio);
         s.mostrar_sessao(j);
         s.carregar_tela(j);
+        s.carregar_filiais_da_empresa();
     } else {
         j.set_aviso("SENHA_TROCADA".into());
     }

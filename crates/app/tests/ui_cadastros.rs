@@ -15,7 +15,7 @@ const SENHA: &str = "senha-segura-123";
 
 fn entrar(j: &AppWindow, email: &str) {
     j.invoke_entrar(comum::CNPJ.into(), email.into(), SENHA.into());
-    esperar(j, |j| !j.get_ocupado());
+    esperar(j, |j| !j.get_ocupado() && !j.get_carregando());
     assert_eq!(j.get_tela_atual(), Tela::Inicio, "login de {email}");
 }
 
@@ -159,7 +159,7 @@ async fn empresa_e_filiais(pool: PgPool) {
         salvar(&j, |_| filiais.invoke_salvar());
         assert!(linhas(&j)[0].matriz && linhas(&j)[0].ativa);
 
-        // Seletor do cabecalho: Centro atribuido ao adm e ativo no cabecalho.
+        // Seletor do cabecalho: o adm e global, entao ve todas as filiais ativas.
         let id_centro = centro.id.parse().unwrap();
         externo.block_on(adicionar_atribuicao(&pool, emp, adm, &[], Some(id_centro)));
         j.invoke_sair();
@@ -167,7 +167,7 @@ async fn empresa_e_filiais(pool: PgPool) {
         let nomes = |j: &AppWindow| -> Vec<String> {
             j.get_filiais().iter().map(|n| n.to_string()).collect()
         };
-        assert_eq!(nomes(&j), ["Todas as filiais", "Centro"]);
+        assert_eq!(nomes(&j), ["Todas as filiais", "Centro", "Matriz"]);
         j.set_filial_indice(1);
         j.invoke_selecionar_filial(1);
         abrir(&j, Tela::Filiais);
@@ -178,7 +178,7 @@ async fn empresa_e_filiais(pool: PgPool) {
         filiais.set_nome("Centro 2".into());
         salvar(&j, |_| filiais.invoke_salvar());
         assert_eq!(j.get_aviso(), "SALVO");
-        assert_eq!(nomes(&j), ["Todas as filiais", "Centro 2"]);
+        assert_eq!(nomes(&j), ["Todas as filiais", "Centro 2", "Matriz"]);
         assert_eq!(j.get_filial_indice(), 1);
 
         // Desativar a filial ativa: volta para "Todas" e avisa; a lista recarrega sem 403.
@@ -186,7 +186,7 @@ async fn empresa_e_filiais(pool: PgPool) {
         filiais.set_ativa(false);
         salvar(&j, |_| filiais.invoke_salvar());
         assert_eq!(j.get_aviso(), "FILIAL_ATIVA_TROCADA");
-        assert_eq!(nomes(&j), ["Todas as filiais"]);
+        assert_eq!(nomes(&j), ["Todas as filiais", "Matriz"]);
         assert_eq!(j.get_filial_indice(), 0);
         let c = linhas(&j).into_iter().find(|f| !f.matriz).unwrap();
         assert_eq!((c.nome.as_str(), c.ativa), ("Centro 2", false));

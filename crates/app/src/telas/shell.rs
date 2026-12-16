@@ -358,6 +358,7 @@ impl Shell {
             token,
             eu,
             filial_ativa: None,
+            filiais_empresa: Vec::new(),
         };
         // Global => "Todas as filiais" (None); senao a primeira filial atribuida.
         sessao.filial_ativa = sessao.filiais_disponiveis().first().and_then(|f| f.0);
@@ -376,6 +377,29 @@ impl Shell {
         }
         self.mostrar_sessao(j);
         self.carregar_tela(j);
+        self.carregar_filiais_da_empresa();
+    }
+
+    /// Atribuicao global alcanca todas as filiais ativas (como na API): o seletor as lista.
+    pub(crate) fn carregar_filiais_da_empresa(&self) {
+        let cliente = {
+            let e = self.estado.borrow();
+            match &e.sessao {
+                Some(s) if s.global() && !s.eu.trocar_senha => e.cliente_sessao(),
+                _ => None,
+            }
+        };
+        let Some(c) = cliente else { return };
+        self.carregar(async move { c.filiais().await }, |s, j, filiais| {
+            if let Some(sessao) = s.estado.borrow_mut().sessao.as_mut() {
+                sessao.filiais_empresa = filiais
+                    .into_iter()
+                    .filter(|f| f.ativa)
+                    .map(|f| (f.id, f.nome))
+                    .collect();
+            }
+            s.mostrar_sessao(j);
+        });
     }
 
     /// Guarda o CNPJ do login na configuracao, junto da URL (so se ja ha configuracao salva).

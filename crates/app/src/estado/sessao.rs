@@ -1,5 +1,5 @@
 use dominio::{auth::RespostaEu, cadastros::FilialSaida, permissoes::Permissao};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 use uuid::Uuid;
 
 /// Chave de traducao do rotulo de "sem filial" (a UI mapeia via `@tr`).
@@ -10,6 +10,9 @@ pub struct Sessao {
     pub token: String,
     pub eu: RespostaEu,
     pub filial_ativa: Option<Uuid>,
+    /// Filiais ativas da empresa (`GET /filiais`); so contam com atribuicao global, que a API
+    /// aceita em qualquer filial.
+    pub filiais_empresa: Vec<(Uuid, String)>,
 }
 
 /// Sem o token: nao vaza credencial em logs.
@@ -50,26 +53,44 @@ impl Sessao {
         p
     }
 
-    /// Com atribuicao global, `(None, TODAS_AS_FILIAIS)` vem primeiro; depois as filiais por nome.
+    /// Tem atribuicao com escopo "todas as filiais".
+    #[must_use]
+    pub fn global(&self) -> bool {
+        self.eu.atribuicoes.iter().any(|a| a.filial_id.is_none())
+    }
+
+    /// Com atribuicao global, `(None, TODAS_AS_FILIAIS)` vem primeiro, depois todas as filiais
+    /// ativas da empresa; sem ela, so as atribuidas. Ordem por nome.
     #[must_use]
     pub fn filiais_disponiveis(&self) -> Vec<(Option<Uuid>, String)> {
+        let global = self.global();
+        let mut filiais: BTreeMap<Uuid, String> = BTreeMap::new();
+        if global {
+            filiais.extend(self.filiais_empresa.iter().cloned());
+        }
+        for a in &self.eu.atribuicoes {
+            if let (Some(id), Some(nome)) = (a.filial_id, &a.filial_nome) {
+                filiais.insert(id, nome.clone());
+            }
+        }
+        let mut ordenadas: Vec<(String, Uuid)> =
+            filiais.into_iter().map(|(id, n)| (n, id)).collect();
+        ordenadas.sort();
         let mut v = Vec::new();
-        if self.eu.atribuicoes.iter().any(|a| a.filial_id.is_none()) {
+        if global {
             v.push((None, TODAS_AS_FILIAIS.to_owned()));
         }
-        let filiais: BTreeSet<(String, Uuid)> = self
-            .eu
-            .atribuicoes
-            .iter()
-            .filter_map(|a| Some((a.filial_nome.clone()?, a.filial_id?)))
-            .collect();
-        v.extend(filiais.into_iter().map(|(n, id)| (Some(id), n)));
+        v.extend(ordenadas.into_iter().map(|(n, id)| (Some(id), n)));
         v
     }
 
     /// Reflete no seletor uma filial salva: novo nome; inativa sai das atribuicoes usaveis.
     /// Se era a ativa e saiu, troca como `garantir_filial_ativa`; devolve se trocou.
     pub fn aplicar_filial(&mut self, f: &FilialSaida) -> bool {
+        self.filiais_empresa.retain(|(id, _)| *id != f.id);
+        if f.ativa {
+            self.filiais_empresa.push((f.id, f.nome.clone()));
+        }
         self.eu
             .atribuicoes
             .retain(|a| f.ativa || a.filial_id != Some(f.id));
