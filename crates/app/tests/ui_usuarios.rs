@@ -210,14 +210,17 @@ async fn usuarios_e_perfis(pool: PgPool) {
             format!("{} (todas) · Estoquista (Matriz)", admin.nome)
         );
 
-        // E-mail repetido: conflito no aviso, dialogo aberto.
+        // E-mail repetido: conflito no campo, dialogo aberto.
         uu.invoke_novo();
         uu.set_nome("Outro".into());
         uu.set_cpf("11144477735".into());
         uu.set_email("bruno@x.com".into());
         uu.set_senha("senha-do-outro".into());
         enviar(&j, || uu.invoke_salvar());
-        assert_eq!(j.get_aviso(), "CONFLITO");
+        assert_eq!(
+            (erro.get_campo().as_str(), erro.get_chave().as_str()),
+            ("email", "CONFLITO")
+        );
         assert!(uu.get_dialogo_aberto());
         uu.set_dialogo_aberto(false);
 
