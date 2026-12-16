@@ -1296,6 +1296,7 @@ mod testes {
                     })
                     .collect(),
                 trocar_senha: false,
+                dois_fatores: false,
             },
             filial_ativa: None,
         }

@@ -5,7 +5,7 @@ use object_store::{ObjectStore, memory::InMemory};
 use sqlx::PgPool;
 use tokio::sync::Semaphore;
 
-use crate::auth::limite::LimiteLogin;
+use crate::auth::{cifra::Chave2fa, limite::LimiteLogin};
 
 #[derive(Clone)]
 pub struct Estado {
@@ -18,6 +18,8 @@ pub struct Estado {
     pub docs: bool,
     /// Conteudo dos documentos (S3/MinIO no binario; `InMemory` em `novo`).
     pub arquivos: Arc<dyn ObjectStore>,
+    /// Chave dos segredos TOTP (`API_CHAVE_2FA`); `None` em `novo`: 2FA indisponivel.
+    pub chave_2fa: Option<Arc<Chave2fa>>,
 }
 
 impl Estado {
@@ -30,6 +32,7 @@ impl Estado {
             limite_login: Arc::new(LimiteLogin::novo(10, Duration::from_secs(60))),
             docs: false,
             arquivos: Arc::new(InMemory::new()),
+            chave_2fa: None,
         }
     }
 }

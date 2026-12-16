@@ -492,6 +492,19 @@ impl Shell {
         if efeito == Efeito::EncerrarSessao && self.estado.borrow_mut().sessao.take().is_some() {
             return self.ir_para_login(j, "NAO_AUTENTICADO");
         }
+        // A API diz que a senha e temporaria: a sessao so troca a senha ou sai.
+        let trocar = efeito == Efeito::TrocarSenha
+            && self
+                .estado
+                .borrow_mut()
+                .sessao
+                .as_mut()
+                .map(|s| s.eu.trocar_senha = true)
+                .is_some();
+        if trocar {
+            j.set_tela_atual(para_ui(Tela::Senha));
+            return j.set_aviso(chave.into());
+        }
         match (modo, campo) {
             (Modo::Envio(campos), Some(c)) if campos.contains(&c.as_str()) => {
                 erro_campo(j, &c, &chave);

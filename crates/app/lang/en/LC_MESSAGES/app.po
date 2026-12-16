@@ -4711,6 +4711,10 @@ msgid "Sua senha é temporária. Troque-a para continuar."
 msgstr "Your password is temporary. Change it to continue."
 
 msgctxt "Mensagens"
+msgid "Recurso indisponível neste servidor. Procure o administrador."
+msgstr "Feature unavailable on this server. Contact the administrator."
+
+msgctxt "Mensagens"
 msgid "Use de 10 a 128 caracteres."
 msgstr "Use 10 to 128 characters."
 

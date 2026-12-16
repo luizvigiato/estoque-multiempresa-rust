@@ -1,6 +1,8 @@
 //! Configuracao lida do ambiente (com `.env` opcional).
 use anyhow::Context;
 
+use crate::auth::cifra::Chave2fa;
+
 pub struct Config {
     pub database_url: String,
     pub endereco: String,
@@ -9,6 +11,8 @@ pub struct Config {
     /// `API_LOGIN_POR_MINUTO` (padrao 10, 0 desliga): logins por IP por minuto.
     pub login_por_minuto: u32,
     pub s3: ConfigS3,
+    /// `API_CHAVE_2FA` (32 bytes em hex): cifra os segredos TOTP. Ausente: 2FA indisponivel.
+    pub chave_2fa: Option<Chave2fa>,
 }
 
 /// Bucket S3/MinIO dos documentos (`S3_*`, todos obrigatorios).
@@ -52,6 +56,10 @@ impl Config {
                 regiao: var("S3_REGIAO")?,
                 acesso: var("S3_ACESSO")?,
                 segredo: var("S3_SEGREDO")?,
+            },
+            chave_2fa: match std::env::var("API_CHAVE_2FA") {
+                Ok(v) if !v.trim().is_empty() => Some(Chave2fa::de_hex(&v)?),
+                _ => None,
             },
         })
     }

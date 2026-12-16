@@ -48,7 +48,9 @@ impl ErroApi {
             | CodigoErro::FornecedorIndisponivel
             | CodigoErro::RelatorioGrandeDemais => StatusCode::UNPROCESSABLE_ENTITY,
             CodigoErro::Interno => StatusCode::INTERNAL_SERVER_ERROR,
-            CodigoErro::ServidorOcupado => StatusCode::SERVICE_UNAVAILABLE,
+            CodigoErro::ServidorOcupado | CodigoErro::Indisponivel => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             CodigoErro::ArquivoGrandeDemais => StatusCode::PAYLOAD_TOO_LARGE,
             CodigoErro::MuitasTentativas => StatusCode::TOO_MANY_REQUESTS,
         }

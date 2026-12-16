@@ -94,6 +94,7 @@ Para scripts, a senha pode vir da variável `ESTOQUE_ADMIN_SENHA` (em vez do pro
 - Deixe `API_DOCS` desligado: sem ele a API não serve `/docs` nem `/openapi.json`.
 - As senhas do `docker-compose.yml` e de `docker/postgres/init.sql` são para uso local; troque-as antes de qualquer implantação.
 - Documentos: use um bucket **privado** (sem acesso público nem listagem anônima), com credenciais exclusivas da API limitadas a esse bucket (ler, gravar, apagar), e troque-as periodicamente. Os downloads passam sempre pela API, que confere a permissão e audita cada um; nunca exponha o bucket diretamente. Não publique as portas 9000/9001 do MinIO.
+- 2FA (TOTP, opcional por usuário): a API cifra os segredos com `API_CHAVE_2FA` (32 bytes em hex, `openssl rand -hex 32`). A chave do compose é só para desenvolvimento: gere outra, guarde-a fora do repositório e do banco e não a troque depois (segredos cifrados com a anterior deixam de abrir; o administrador teria de remover o 2FA de cada usuário). Sem a chave, ativar 2FA responde `INDISPONIVEL` e quem já tem 2FA não consegue entrar.
 - Atrás do proxy, o IP gravado na auditoria (e usado no limite de tentativas de login) é o do proxy: a API ainda não lê `X-Forwarded-For`. Como todos os clientes passam a dividir um IP, limite o login no proxy e desligue o da API com `API_LOGIN_POR_MINUTO=0` (padrão: 10 por IP por minuto).
 
 ## Testes

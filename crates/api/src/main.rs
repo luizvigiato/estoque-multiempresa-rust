@@ -25,6 +25,9 @@ async fn main() -> anyhow::Result<()> {
         .with_access_key_id(&cfg.s3.acesso)
         .with_secret_access_key(&cfg.s3.segredo)
         .build()?;
+    if cfg.chave_2fa.is_none() {
+        tracing::warn!("API_CHAVE_2FA ausente: 2FA indisponivel");
+    }
     let listener = tokio::net::TcpListener::bind(&cfg.endereco).await?;
     tracing::info!(endereco = %cfg.endereco, "api no ar");
     let servico = app(Estado {
@@ -34,6 +37,7 @@ async fn main() -> anyhow::Result<()> {
             Duration::from_secs(60),
         )),
         arquivos: Arc::new(arquivos),
+        chave_2fa: cfg.chave_2fa.map(Arc::new),
         ..Estado::novo(pool)
     })
     .into_make_service_with_connect_info::<SocketAddr>();

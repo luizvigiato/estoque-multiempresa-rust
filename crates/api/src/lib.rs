@@ -58,6 +58,20 @@ fn roteador() -> Router<Estado> {
         .route("/auth/logout", post(auth::rotas::logout))
         .route("/auth/eu", get(auth::rotas::eu))
         .route("/auth/senha", post(auth::rotas::trocar_senha))
+        .route("/auth/2fa", post(auth::dois_fatores::segundo_fator))
+        .route(
+            "/auth/2fa/iniciar",
+            post(auth::dois_fatores::iniciar_ativacao),
+        )
+        .route(
+            "/auth/2fa/confirmar",
+            post(auth::dois_fatores::confirmar_ativacao),
+        )
+        .route("/auth/2fa/desativar", post(auth::dois_fatores::desativar))
+        .route(
+            "/usuarios/{id}/2fa/remover",
+            post(auth::dois_fatores::remover),
+        )
         .route("/auditoria", get(rotas::auditoria::listar))
         .route("/auditoria/verificar", get(rotas::auditoria::verificar))
         .route(

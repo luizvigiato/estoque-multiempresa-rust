@@ -234,6 +234,8 @@ async fn sessao_limitada(pool: PgPool) {
     let doc = serde_json::to_value(api::openapi::ApiDoc::openapi()).unwrap();
     let livres = [
         ("post", "/auth/login"),
+        // Segundo passo do login: sem sessao, como o proprio login.
+        ("post", "/auth/2fa"),
         ("get", "/saude"),
         ("post", "/auth/senha"),
         ("post", "/auth/logout"),

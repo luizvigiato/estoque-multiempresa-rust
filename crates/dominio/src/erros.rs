@@ -28,6 +28,8 @@ pub enum CodigoErro {
     RelatorioGrandeDemais,
     /// Sessao com senha temporaria: so troca a senha ou sai.
     SenhaExpirada,
+    /// Recurso desligado neste servidor (ex.: 2FA sem `API_CHAVE_2FA`).
+    Indisponivel,
 }
 
 #[cfg(test)]

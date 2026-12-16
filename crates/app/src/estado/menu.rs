@@ -108,6 +108,7 @@ mod testes {
                 },
                 atribuicoes: atrib,
                 trocar_senha: false,
+                dois_fatores: false,
             },
             filial_ativa,
         }

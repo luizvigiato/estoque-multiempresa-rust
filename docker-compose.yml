@@ -67,6 +67,9 @@ services:
       S3_REGIAO: us-east-1
       S3_ACESSO: estoque
       S3_SEGREDO: dev_minio_123
+      # Chave do 2FA SO para desenvolvimento local; em producao gere outra
+      # (`openssl rand -hex 32`) e guarde fora do repositorio.
+      API_CHAVE_2FA: 5023990db29f128599826b02735517e1f66af343e04f5989f20185a64529f5c0
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

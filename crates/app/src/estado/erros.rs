@@ -5,6 +5,8 @@ use dominio::erros::CodigoErro;
 pub enum Efeito {
     Nenhum,
     EncerrarSessao,
+    /// Sessao com senha temporaria (`SENHA_EXPIRADA`): vai para a troca obrigatoria.
+    TrocarSenha,
 }
 
 /// `(chave para Mensagens.erro, campo, efeito)`.
@@ -14,10 +16,10 @@ pub fn tratar_erro(e: &ErroCliente) -> (String, Option<String>, Efeito) {
         ErroCliente::Api { codigo, campo } => (
             e.to_string(),
             campo.clone(),
-            if *codigo == CodigoErro::NaoAutenticado {
-                Efeito::EncerrarSessao
-            } else {
-                Efeito::Nenhum
+            match codigo {
+                CodigoErro::NaoAutenticado => Efeito::EncerrarSessao,
+                CodigoErro::SenhaExpirada => Efeito::TrocarSenha,
+                _ => Efeito::Nenhum,
             },
         ),
         _ => (e.to_string(), None, Efeito::Nenhum),
@@ -35,6 +37,15 @@ mod testes {
             campo: None,
         };
         assert_eq!(tratar_erro(&e).2, Efeito::EncerrarSessao);
+    }
+
+    #[test]
+    fn senha_expirada_leva_a_troca() {
+        let e = ErroCliente::Api {
+            codigo: CodigoErro::SenhaExpirada,
+            campo: None,
+        };
+        assert_eq!(tratar_erro(&e).2, Efeito::TrocarSenha);
     }
 
     #[test]

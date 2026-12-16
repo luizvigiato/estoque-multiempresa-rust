@@ -150,4 +150,7 @@ pub struct UsuarioSaida {
     pub email: String,
     pub ativo: bool,
     pub atribuicoes: Vec<AtribuicaoSaida>,
+    /// 2FA TOTP ativo (o administrador pode remover).
+    #[serde(default)]
+    pub dois_fatores: bool,
 }

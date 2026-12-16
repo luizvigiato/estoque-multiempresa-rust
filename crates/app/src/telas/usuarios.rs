@@ -512,6 +512,7 @@ mod testes {
             email: "ana@x.com".into(),
             ativo: true,
             atribuicoes,
+            dois_fatores: false,
         }
     }
 

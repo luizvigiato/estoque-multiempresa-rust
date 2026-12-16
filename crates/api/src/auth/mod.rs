@@ -1,10 +1,13 @@
 //! Autenticacao: senhas Argon2id, sessoes opacas e o extrator `Autenticado`.
+pub mod cifra;
+pub mod dois_fatores;
 pub mod extrator;
 pub mod limite;
 pub mod permissoes;
 pub mod rotas;
 pub mod senha;
 pub mod sessao;
+pub mod totp;
 
 pub use extrator::Autenticado;
 

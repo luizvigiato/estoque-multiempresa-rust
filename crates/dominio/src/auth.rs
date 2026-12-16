@@ -57,6 +57,9 @@ pub struct RespostaEu {
     /// Senha temporaria: a sessao so troca a senha (`POST /auth/senha`) ou sai.
     #[serde(default)]
     pub trocar_senha: bool,
+    /// 2FA TOTP ativo.
+    #[serde(default)]
+    pub dois_fatores: bool,
 }
 
 /// Tamanho aceito para senha nova, em caracteres.
@@ -81,6 +84,53 @@ pub struct TrocaSenha {
 #[derive(Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct NovaSenha {
+    pub senha: String,
+}
+
+/// `POST /auth/login` de usuario com 2FA (status 202): a senha conferiu; falta o codigo em
+/// `POST /auth/2fa`. Sem `Debug` de proposito: o desafio vale como meia credencial.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct DesafioLogin {
+    pub desafio: String,
+    pub expira_em: DateTime<Utc>,
+}
+
+/// `POST /auth/2fa`: codigo de 6 digitos do aplicativo ou um codigo de recuperacao.
+/// Sem `Debug` de proposito.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CodigoDoisFatores {
+    pub desafio: String,
+    pub codigo: String,
+}
+
+/// `POST /auth/2fa/iniciar`: segredo em base32 e a URI `otpauth://` (para QR). Sem `Debug`.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct InicioDoisFatores {
+    pub segredo: String,
+    pub uri: String,
+}
+
+/// `POST /auth/2fa/confirmar`. Sem `Debug` de proposito.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ConfirmacaoDoisFatores {
+    pub codigo: String,
+}
+
+/// Codigos de recuperacao, mostrados uma vez so. Sem `Debug` de proposito.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CodigosRecuperacao {
+    pub codigos: Vec<String>,
+}
+
+/// `POST /auth/2fa/desativar`: exige a senha. Sem `Debug` de proposito.
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct DesativacaoDoisFatores {
     pub senha: String,
 }
 

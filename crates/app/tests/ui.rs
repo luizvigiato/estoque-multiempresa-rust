@@ -156,7 +156,8 @@ fn todas_mensagens_de_erro_cobertas() {
         | FornecedorIndisponivel
         | ArquivoGrandeDemais
         | RelatorioGrandeDemais
-        | SenhaExpirada => (),
+        | SenhaExpirada
+        | Indisponivel => (),
     };
     let j = janela();
     let m = j.global::<app::Mensagens>();
@@ -179,6 +180,7 @@ fn todas_mensagens_de_erro_cobertas() {
         ArquivoGrandeDemais,
         RelatorioGrandeDemais,
         SenhaExpirada,
+        Indisponivel,
     ]
     .map(chave)
     .into();

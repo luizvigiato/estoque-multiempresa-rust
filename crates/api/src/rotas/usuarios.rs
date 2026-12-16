@@ -30,8 +30,8 @@ fn invalido(campo: &str) -> ErroApi {
 }
 
 async fn buscar(c: &mut PgConnection, id: Option<Uuid>) -> Result<Vec<UsuarioSaida>, ErroApi> {
-    let us: Vec<(Uuid, String, String, bool)> = sqlx::query_as(
-        "SELECT u.id, c.nome, u.email, u.ativo FROM usuario u \
+    let us: Vec<(Uuid, String, String, bool, bool)> = sqlx::query_as(
+        "SELECT u.id, c.nome, u.email, u.ativo, u.totp_ativado_em IS NOT NULL FROM usuario u \
          JOIN colaborador c ON c.id = u.colaborador_id \
          WHERE ($1::uuid IS NULL OR u.id = $1) ORDER BY c.nome, u.id",
     )
@@ -48,11 +48,12 @@ async fn buscar(c: &mut PgConnection, id: Option<Uuid>) -> Result<Vec<UsuarioSai
     .await?;
     Ok(us
         .into_iter()
-        .map(|(id, nome, email, ativo)| UsuarioSaida {
+        .map(|(id, nome, email, ativo, dois_fatores)| UsuarioSaida {
             id,
             nome,
             email,
             ativo,
+            dois_fatores,
             atribuicoes: atrs
                 .iter()
                 .filter(|a| a.0 == id)
@@ -133,6 +134,7 @@ async fn colaborador_livre(c: &mut PgConnection, id: Uuid) -> Result<Uuid, ErroA
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 409, description = "CONFLITO (e-mail ou CPF ja cadastrado; campo colaborador_id: ja tem usuario ou desligado)"),
     (status = 422, description = "DADOS_INVALIDOS (campo nome, cpf, colaborador_id: inexistente ou junto de nome/cpf, email, senha ou atribuicoes)"),
+    (status = 503, description = "SERVIDOR_OCUPADO"),
 ))]
 pub async fn criar(
     State(estado): State<Estado>,

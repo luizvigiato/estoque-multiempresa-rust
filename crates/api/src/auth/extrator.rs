@@ -145,7 +145,7 @@ impl FromRequestParts<Estado> for Autenticado {
                 .fetch_one(&mut *tx)
                 .await?;
         if trocar_senha && !livre_com_senha_temporaria(&parts.method, parts.uri.path()) {
-            tracing::warn!(%usuario_id, %empresa_id, "sessao com senha temporaria fora da troca");
+            tracing::debug!(%usuario_id, %empresa_id, "sessao com senha temporaria fora da troca");
             return Err(ErroApi::novo(CodigoErro::SenhaExpirada));
         }
         let atribuicoes: Vec<AtribuicaoCarregada> = carregar_atribuicoes(&mut tx, usuario_id)

@@ -1,4 +1,5 @@
-//! Rotas `/auth/login`, `/auth/logout`, `/auth/eu` e `/auth/senha`.
+//! Rotas `/auth/login`, `/auth/logout`, `/auth/eu` e `/auth/senha`. O 2FA fica em
+//! `dois_fatores`.
 use std::{
     net::SocketAddr,
     sync::{Arc, LazyLock},
@@ -8,19 +9,20 @@ use axum::{
     Extension,
     extract::{ConnectInfo, State},
     http::StatusCode,
+    response::{IntoResponse, Response},
 };
 use chrono::{DateTime, Utc};
 use dominio::{
     auth::{
-        EuAtribuicao, EuEmpresa, EuUsuario, PedidoLogin, RespostaEu, RespostaLogin, TrocaSenha,
-        senha_valida,
+        DesafioLogin, EuAtribuicao, EuEmpresa, EuUsuario, PedidoLogin, RespostaEu, RespostaLogin,
+        TrocaSenha, senha_valida,
     },
     erros::CodigoErro,
 };
 use serde_json::json;
 use uuid::Uuid;
 
-use super::{Autenticado, iniciar_sem_empresa, permissoes, senha, sessao};
+use super::{Autenticado, dois_fatores, iniciar_sem_empresa, permissoes, senha, sessao};
 use crate::{
     auditoria::{self, Evento},
     db::tenant::{Contexto, iniciar},
@@ -34,7 +36,7 @@ const MAX_TENTATIVAS: i32 = 5;
 pub(crate) static HASH_FICTICIO: LazyLock<String> =
     LazyLock::new(|| senha::gerar_hash("senha-ficticia"));
 
-type Ip = Option<Extension<ConnectInfo<SocketAddr>>>;
+pub(super) type Ip = Option<Extension<ConnectInfo<SocketAddr>>>;
 
 /// Argon2 e CPU pesado: fora das threads do runtime e limitado por `Estado::argon2`.
 /// Sem vaga recusa na hora (503): uma fila de Argon2 so prolongaria a sobrecarga.
@@ -54,7 +56,11 @@ async fn argon2<T: Send + 'static>(
     .map_err(|_| ErroApi::novo(CodigoErro::Interno))
 }
 
-async fn conferir(estado: &Estado, senha: String, hash: String) -> Result<bool, ErroApi> {
+pub(super) async fn conferir(
+    estado: &Estado,
+    senha: String,
+    hash: String,
+) -> Result<bool, ErroApi> {
     argon2(estado, move || senha::conferir(&senha, &hash)).await
 }
 
@@ -63,7 +69,7 @@ pub(crate) async fn gerar_hash(estado: &Estado, senha: String) -> Result<String,
     argon2(estado, move || senha::gerar_hash(&senha)).await
 }
 
-fn evento<'a>(
+pub(super) fn evento<'a>(
     acao: &'a str,
     usuario_id: Uuid,
     ip: &Ip,
@@ -81,7 +87,7 @@ fn evento<'a>(
 }
 
 /// Conta a falha; a 5a bloqueia por 15 min e zera o contador. `true` se bloqueou.
-async fn contar_falha(
+pub(super) async fn contar_falha(
     conn: &mut sqlx::PgConnection,
     usuario_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
@@ -100,20 +106,59 @@ async fn contar_falha(
     .await
 }
 
+/// Login completo: zera o contador de falhas, abre a sessao e audita `login`
+/// (`dois_fatores`: `totp` ou `recuperacao` quando veio de `POST /auth/2fa`).
+pub(super) async fn abrir_sessao(
+    tx: &mut sqlx::PgConnection,
+    ctx: &Contexto,
+    ip: &Ip,
+    dois_fatores: Option<&str>,
+) -> Result<RespostaLogin, ErroApi> {
+    let usuario_id = ctx.usuario_id.expect("login sempre tem usuario");
+    sqlx::query(
+        "UPDATE usuario SET tentativas_falhas = 0, bloqueado_ate = NULL, ultimo_acesso = now() \
+         WHERE id = $1",
+    )
+    .bind(usuario_id)
+    .execute(&mut *tx)
+    .await?;
+    let (token, token_hash) = sessao::novo_token();
+    let (sessao_id, expira_em): (Uuid, DateTime<Utc>) = sqlx::query_as(
+        "INSERT INTO sessao (empresa_id, usuario_id, token_hash, expira_em) \
+         VALUES ($1, $2, $3, now() + interval '30 days') RETURNING id, expira_em",
+    )
+    .bind(ctx.empresa_id)
+    .bind(usuario_id)
+    .bind(token_hash)
+    .fetch_one(&mut *tx)
+    .await?;
+    let mut depois = json!({"sessao_id": sessao_id});
+    if let Some(metodo) = dois_fatores {
+        depois["dois_fatores"] = json!(metodo);
+    }
+    auditoria::registrar(tx, ctx, evento("login", usuario_id, ip, Some(depois))).await?;
+    Ok(RespostaLogin { token, expira_em })
+}
+
 /// Autentica por CNPJ da empresa, e-mail e senha e abre uma sessao. CNPJ inexistente,
 /// e-mail inexistente e senha errada dao a mesma resposta (`CREDENCIAIS_INVALIDAS`).
+/// Usuario com 2FA: senha certa responde **202** com `DesafioLogin` (sem sessao); o login
+/// termina em `POST /auth/2fa`. Sem 2FA, 200 com `RespostaLogin`, como sempre.
 #[utoipa::path(post, path = "/auth/login", request_body = PedidoLogin, responses(
     (status = 200, body = RespostaLogin),
+    (status = 202, body = DesafioLogin,
+        description = "2FA ativo: falta o codigo em POST /auth/2fa (desafio vale 5 min)"),
     (status = 401, description = "CREDENCIAIS_INVALIDAS"),
     (status = 423, description = "USUARIO_BLOQUEADO"),
     (status = 429, description = "MUITAS_TENTATIVAS"),
-    (status = 503, description = "SERVIDOR_OCUPADO"),
+    (status = 503, description = "SERVIDOR_OCUPADO; INDISPONIVEL (usuario com 2FA e servidor \
+        sem API_CHAVE_2FA)"),
 ))]
 pub async fn login(
     State(estado): State<Estado>,
     ip: Ip,
     Json(pedido): Json<PedidoLogin>,
-) -> Result<axum::Json<RespostaLogin>, ErroApi> {
+) -> Result<Response, ErroApi> {
     let credenciais_invalidas = || ErroApi::novo(CodigoErro::CredenciaisInvalidas);
     let ip_origem = ip.as_ref().map(|Extension(ConnectInfo(a))| a.ip());
     // Antes de banco e Argon2: barra adivinhacao de senha e consumo de CPU por IP.
@@ -150,13 +195,15 @@ pub async fn login(
     };
     let mut tx = iniciar(&estado.pool, &ctx).await?;
     // Reconfere sob FOR UPDATE: tentativas paralelas nao furam o bloqueio.
-    let (hash_atual, ativo_atual, bloqueado_atual): (String, bool, bool) = sqlx::query_as(
-        "SELECT senha_hash, ativo, coalesce(bloqueado_ate > now(), false) \
-         FROM usuario WHERE id = $1 FOR UPDATE",
-    )
-    .bind(usuario_id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let (hash_atual, ativo_atual, bloqueado_atual, com_2fa): (String, bool, bool, bool) =
+        sqlx::query_as(
+            "SELECT senha_hash, ativo, coalesce(bloqueado_ate > now(), false), \
+               totp_ativado_em IS NOT NULL \
+             FROM usuario WHERE id = $1 FOR UPDATE",
+        )
+        .bind(usuario_id)
+        .fetch_one(&mut *tx)
+        .await?;
     if bloqueado || bloqueado_atual {
         // A falha que aplicou o bloqueio ja esta auditada (`bloqueou`); auditar cada
         // tentativa durante o bloqueio so encheria a trilha.
@@ -193,36 +240,21 @@ pub async fn login(
         return Err(credenciais_invalidas());
     }
 
-    sqlx::query(
-        "UPDATE usuario SET tentativas_falhas = 0, bloqueado_ate = NULL, ultimo_acesso = now() \
-         WHERE id = $1",
-    )
-    .bind(usuario_id)
-    .execute(&mut *tx)
-    .await?;
-    let (token, token_hash) = sessao::novo_token();
-    let (sessao_id, expira_em): (Uuid, DateTime<Utc>) = sqlx::query_as(
-        "INSERT INTO sessao (empresa_id, usuario_id, token_hash, expira_em) \
-         VALUES ($1, $2, $3, now() + interval '30 days') RETURNING id, expira_em",
-    )
-    .bind(empresa_id)
-    .bind(usuario_id)
-    .bind(token_hash)
-    .fetch_one(&mut *tx)
-    .await?;
-    auditoria::registrar(
-        &mut tx,
-        &ctx,
-        evento(
-            "login",
-            usuario_id,
-            &ip,
-            Some(json!({"sessao_id": sessao_id})),
-        ),
-    )
-    .await?;
+    if com_2fa {
+        // Sem a chave nao ha como conferir o codigo: recusa em vez de entrar so com a senha.
+        if estado.chave_2fa.is_none() {
+            tracing::error!(%usuario_id, "login com 2FA sem API_CHAVE_2FA configurada");
+            return Err(ErroApi::novo(CodigoErro::Indisponivel));
+        }
+        // O contador de falhas NAO zera aqui: so o codigo certo termina o login. Senao quem
+        // sabe a senha renovaria as tentativas de codigo a cada novo desafio.
+        let desafio = dois_fatores::emitir_desafio(&mut tx, &ctx, &ip).await?;
+        tx.commit().await?;
+        return Ok((StatusCode::ACCEPTED, axum::Json(desafio)).into_response());
+    }
+    let resposta = abrir_sessao(&mut tx, &ctx, &ip, None).await?;
     tx.commit().await?;
-    Ok(axum::Json(RespostaLogin { token, expira_em }))
+    Ok(axum::Json(resposta).into_response())
 }
 
 /// Revoga a sessao do token enviado.
@@ -268,8 +300,8 @@ pub async fn eu(
 ) -> Result<axum::Json<RespostaEu>, ErroApi> {
     let usuario_id = auth.ctx.usuario_id.expect("sessao sempre tem usuario");
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
-    let (email, nome, trocar_senha): (String, String, bool) = sqlx::query_as(
-        "SELECT u.email, c.nome, u.trocar_senha FROM usuario u \
+    let (email, nome, trocar_senha, dois_fatores): (String, String, bool, bool) = sqlx::query_as(
+        "SELECT u.email, c.nome, u.trocar_senha, u.totp_ativado_em IS NOT NULL FROM usuario u \
          JOIN colaborador c ON c.id = u.colaborador_id WHERE u.id = $1",
     )
     .bind(usuario_id)
@@ -303,6 +335,7 @@ pub async fn eu(
         },
         atribuicoes,
         trocar_senha,
+        dois_fatores,
     }))
 }
 
@@ -312,6 +345,7 @@ pub async fn eu(
     responses(
     (status = 204, description = "Senha trocada; as outras sessoes foram revogadas"),
     (status = 401, description = "NAO_AUTENTICADO"),
+    (status = 409, description = "CONFLITO (a senha mudou durante o pedido; repita)"),
     (status = 422, description = "DADOS_INVALIDOS (campo atual: senha atual errada; \
         campo nova: fora de 10 a 128 caracteres ou igual a atual)"),
     (status = 423, description = "USUARIO_BLOQUEADO"),
@@ -357,11 +391,11 @@ pub async fn trocar_senha(
     if bloqueado_atual {
         return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
     }
-    let senha_errada = || ErroApi::com_campo(CodigoErro::DadosInvalidos, "atual");
     if hash_atual != hash {
         // Outra troca terminou no meio: a senha conferida ja nao vale. Nao e falha do usuario.
-        return Err(senha_errada());
+        return Err(ErroApi::novo(CodigoErro::Conflito));
     }
+    let senha_errada = || ErroApi::com_campo(CodigoErro::DadosInvalidos, "atual");
     let Some(novo_hash) = novo_hash else {
         let bloqueou = contar_falha(&mut tx, usuario_id).await?;
         let ev = evento(
