@@ -4,7 +4,6 @@
 //!
 //! Larguras: tabela AFM da Helvetica para ASCII; acima de ASCII usa um teto por faixa
 //! (nunca menor que a largura real), entao o corte com "…" pode sobrar um pouco de espaco.
-use chrono::{DateTime, FixedOffset, Utc};
 use dominio::relatorios::{Alinhamento, Tabela};
 
 const LARGURA: f32 = 842.0;
@@ -44,13 +43,6 @@ const NEGRITO: [u16; 95] = [
 enum Fonte {
     Normal,
     Negrito,
-}
-
-/// Hora de Brasilia.
-// shortcut: UTC-3 fixo (o Brasil nao tem horario de verao desde 2019); usar o fuso da empresa quando houver.
-#[must_use]
-pub fn brasil(t: DateTime<Utc>) -> DateTime<FixedOffset> {
-    t.with_timezone(&FixedOffset::west_opt(3 * 3600).expect("offset valido"))
 }
 
 /// Byte `WinAnsi` do caractere; `?` quando nao ha glifo.
@@ -323,8 +315,9 @@ fn arquivo(paginas: &[Vec<u8>]) -> Vec<u8> {
 
 /// Relatorio em PDF: cabecalho (empresa, titulo, filtros, quem gerou e quando) e o da tabela
 /// em toda pagina, colunas numericas a direita, totais no fim e "Pagina N de M" no rodape.
+/// `gerado_em` ja vem formatado (`DD/MM/AAAA HH:MM`) no fuso dos relatorios.
 #[must_use]
-pub fn pdf(t: &Tabela, empresa: &str, gerado_por: &str, gerado_em: DateTime<Utc>) -> Vec<u8> {
+pub fn pdf(t: &Tabela, empresa: &str, gerado_por: &str, gerado_em: &str) -> Vec<u8> {
     let filtros: Vec<String> = t
         .filtros
         .iter()
@@ -334,10 +327,7 @@ pub fn pdf(t: &Tabela, empresa: &str, gerado_por: &str, gerado_em: DateTime<Utc>
         tabela: t,
         empresa,
         filtros: filtros.join("    "),
-        gerado: format!(
-            "Gerado em {} (horário de Brasília) por {gerado_por}",
-            brasil(gerado_em).format("%d/%m/%Y %H:%M")
-        ),
+        gerado: format!("Gerado em {gerado_em} (horário de Brasília) por {gerado_por}"),
         larguras: larguras(t, LARGURA - 2.0 * MARGEM),
     };
     let mut paginas = Vec::new();
@@ -469,7 +459,7 @@ mod testes {
         let linhas = (0..300)
             .map(|i| vec![format!("Item {i}"), "1,00".to_owned()])
             .collect();
-        let b = pdf(&tabela(linhas), "Empresa", "a@x.com", Utc::now());
+        let b = pdf(&tabela(linhas), "Empresa", "a@x.com", "16/12/2026 10:00");
         assert!(
             contem(&b, b"(P\xE1gina 1 de 8)"),
             "{}",
@@ -482,24 +472,21 @@ mod testes {
 
     #[test]
     fn tabela_vazia_e_celulas_faltando() {
-        let b = pdf(&tabela(vec![]), "", "", Utc::now());
+        let b = pdf(&tabela(vec![]), "", "", "16/12/2026 10:00");
         assert!(contem(&b, b"(Nenhum registro.)"));
         // Linha com menos ou mais celulas que colunas nao quebra.
         let b = pdf(
             &tabela(vec![vec![], vec!["a".into(), "b".into(), "c".into()]]),
             "E",
             "u",
-            Utc::now(),
+            "16/12/2026 10:00",
         );
         assert!(b.ends_with(b"%%EOF\n"));
     }
 
     #[test]
     fn gerado_em_hora_de_brasilia() {
-        let t = DateTime::parse_from_rfc3339("2026-12-16T02:30:00Z")
-            .unwrap()
-            .to_utc();
-        let b = pdf(&tabela(vec![]), "E", "a@x.com", t);
+        let b = pdf(&tabela(vec![]), "E", "a@x.com", "15/12/2026 23:30");
         assert!(contem(
             &b,
             b"(Gerado em 15/12/2026 23:30 \\(hor\xE1rio de Bras\xEDlia\\) por a@x.com)"

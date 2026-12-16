@@ -207,6 +207,9 @@ async fn exporta_pdf_auditado(pool: PgPool) {
     assert!(contem(&b, b"(Fantasia)"));
     assert!(contem(&b, b"(Parafuso)"));
     assert!(contem(&b, b" por a@x.com)"));
+    // "Gerado em" vem do banco no fuso de Sao Paulo.
+    let gerado = format!("(Gerado em {} ", a.hoje.format("%d/%m/%Y"));
+    assert!(contem(&b, gerado.as_bytes()));
     assert!(contem(&b, b"(P\xE1gina 1 de 1)"));
     let e = a.exportacoes().await;
     assert_eq!(e.len(), 1);

@@ -47,7 +47,7 @@ use crate::{
     db::tenant::iniciar,
     erro::{ErroApi, Path, Query},
     estado::Estado,
-    pdf::{brasil, pdf},
+    pdf::pdf,
 };
 
 use Alinhamento::{Direita as D, Esquerda as E};
@@ -637,8 +637,11 @@ pub async fn relatorio(
         t.linhas.truncate(LINHAS_PREVIA);
         return Ok(axum::Json(t).into_response());
     }
-    let (empresa, email): (String, String) = sqlx::query_as(
-        "SELECT e.nome_fantasia, u.email FROM empresa e, usuario u WHERE e.id = $1 AND u.id = $2",
+    // Hora e data do banco no fuso de `usar_fuso` (mesma fonte dos filtros de periodo).
+    let (empresa, email, agora, hoje): (String, String, String, String) = sqlx::query_as(
+        "SELECT e.nome_fantasia, u.email, to_char(now(), 'DD/MM/YYYY HH24:MI'), \
+                to_char(current_date, 'YYYY-MM-DD') \
+         FROM empresa e, usuario u WHERE e.id = $1 AND u.id = $2",
     )
     .bind(auth.ctx.empresa_id)
     .bind(auth.ctx.usuario_id)
@@ -665,17 +668,16 @@ pub async fn relatorio(
     )
     .await?;
     tx.commit().await?;
-    let agora = Utc::now();
     let (corpo, extensao, tipo_conteudo) = if f.formato == FormatoRelatorio::Csv {
         (csv(&t), "csv", "text/csv; charset=utf-8")
     } else {
         // ~10 000 linhas sao CPU por algumas dezenas de ms: fora das threads do runtime.
-        let corpo = tokio::task::spawn_blocking(move || pdf(&t, &empresa, &email, agora))
+        let corpo = tokio::task::spawn_blocking(move || pdf(&t, &empresa, &email, &agora))
             .await
             .map_err(|_| ErroApi::novo(CodigoErro::Interno))?;
         (corpo, "pdf", "application/pdf")
     };
-    let nome = format!("{codigo}-{}.{extensao}", brasil(agora).format("%Y-%m-%d"));
+    let nome = format!("{codigo}-{hoje}.{extensao}");
     Response::builder()
         .header(header::CONTENT_TYPE, tipo_conteudo)
         .header(header::CONTENT_DISPOSITION, disposicao(&nome))
