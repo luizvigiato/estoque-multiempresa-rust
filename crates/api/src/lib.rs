@@ -8,6 +8,7 @@ pub mod erro;
 pub mod estado;
 pub mod estoque;
 pub mod openapi;
+pub mod pdf;
 pub mod rotas;
 
 use std::time::Duration;

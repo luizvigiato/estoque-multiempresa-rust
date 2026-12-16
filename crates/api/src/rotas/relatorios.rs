@@ -8,7 +8,12 @@
 //! e as horas sao formatadas pelo banco nesse fuso, como o app mostra.
 use std::collections::HashMap;
 
-use axum::extract::State;
+use axum::{
+    body::Body,
+    extract::State,
+    http::header,
+    response::{IntoResponse, Response},
+};
 use chrono::{DateTime, Utc};
 use dominio::{
     auditoria::FiltroAuditoria,
@@ -19,25 +24,30 @@ use dominio::{
     permissoes::Permissao,
     relatorios::{
         Alinhamento, Coluna, FiltroRelatorio, FormatoRelatorio, LIMITE_LINHAS, LINHAS_PREVIA, Par,
-        Tabela, TipoRelatorio,
+        Tabela, TipoRelatorio, csv,
     },
 };
 use rust_decimal::Decimal;
+use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{
+    Ip,
     auditoria::consultar,
     estoque::{FiltroMov, consultar_lotes, consultar_saldos, linha, movimentacoes},
-    para_texto,
+    ip_de, para_texto,
     produtos::opcional,
     qualidade::ranking_ordenado,
 };
 use crate::{
+    arquivos::disposicao,
+    auditoria::{self, Evento},
     auth::Autenticado,
     db::tenant::iniciar,
     erro::{ErroApi, Path, Query},
     estado::Estado,
+    pdf::{brasil, pdf},
 };
 
 use Alinhamento::{Direita as D, Esquerda as E};
@@ -600,12 +610,14 @@ async fn trilha(
     ))
 }
 
-/// Previa do relatorio: as primeiras `LINHAS_PREVIA` linhas e o total em `total_linhas`.
+/// Previa do relatorio (JSON): as primeiras `LINHAS_PREVIA` linhas e o total em `total_linhas`.
+/// Com `formato=csv|pdf`, o relatorio inteiro para download, auditado (`exportar`).
 /// Cada relatorio exige `relatorio.ver` e a permissao do dado (veja `TipoRelatorio`).
 #[utoipa::path(get, path = "/relatorios/{tipo}", security(("bearer" = [])),
     params(("tipo" = TipoRelatorio, Path, description = "Relatorio"), FiltroRelatorio),
     responses(
-    (status = 200, body = Tabela),
+    (status = 200, description = "formato=json: Tabela; csv: text/csv (UTF-8 com BOM, `;`); \
+        pdf: application/pdf. Arquivos com Content-Disposition attachment", body = Tabela),
     (status = 403, description = "PERMISSAO_NEGADA"),
     (status = 404, description = "NAO_ENCONTRADO (tipo desconhecido; historico: produto inexistente)"),
     (status = 422, description = "FILIAL_OBRIGATORIA; RELATORIO_GRANDE_DEMAIS (campo de, ou nulo sem periodo); \
@@ -613,17 +625,61 @@ async fn trilha(
 ))]
 pub async fn relatorio(
     State(estado): State<Estado>,
+    ip: Ip,
     auth: Autenticado,
     Path(tipo): Path<TipoRelatorio>,
     Query(f): Query<FiltroRelatorio>,
-) -> Result<axum::Json<Tabela>, ErroApi> {
-    // Task 3: CSV e PDF.
-    if f.formato != FormatoRelatorio::Json {
-        return Err(invalido("formato"));
-    }
+) -> Result<Response, ErroApi> {
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let mut t = montar(&mut tx, &auth, tipo, &f).await?;
+    if f.formato == FormatoRelatorio::Json {
+        tx.commit().await?;
+        t.linhas.truncate(LINHAS_PREVIA);
+        return Ok(axum::Json(t).into_response());
+    }
+    let (empresa, email): (String, String) = sqlx::query_as(
+        "SELECT e.nome_fantasia, u.email FROM empresa e, usuario u WHERE e.id = $1 AND u.id = $2",
+    )
+    .bind(auth.ctx.empresa_id)
+    .bind(auth.ctx.usuario_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let codigo = serde_json::to_value(tipo)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default();
+    auditoria::registrar(
+        &mut tx,
+        &auth.ctx,
+        Evento {
+            acao: "exportar",
+            entidade: "relatorio",
+            entidade_id: codigo.clone(),
+            antes: None,
+            depois: Some(
+                json!({"formato": f.formato, "filtros": t.filtros, "linhas": t.linhas.len()}),
+            ),
+            filial_id: auth.filial_ativa,
+            ip: ip_de(&ip),
+        },
+    )
+    .await?;
     tx.commit().await?;
-    t.linhas.truncate(LINHAS_PREVIA);
-    Ok(axum::Json(t))
+    let agora = Utc::now();
+    let (corpo, extensao, tipo_conteudo) = if f.formato == FormatoRelatorio::Csv {
+        (csv(&t), "csv", "text/csv; charset=utf-8")
+    } else {
+        // ~10 000 linhas sao CPU por algumas dezenas de ms: fora das threads do runtime.
+        let corpo = tokio::task::spawn_blocking(move || pdf(&t, &empresa, &email, agora))
+            .await
+            .map_err(|_| ErroApi::novo(CodigoErro::Interno))?;
+        (corpo, "pdf", "application/pdf")
+    };
+    let nome = format!("{codigo}-{}.{extensao}", brasil(agora).format("%Y-%m-%d"));
+    Response::builder()
+        .header(header::CONTENT_TYPE, tipo_conteudo)
+        .header(header::CONTENT_DISPOSITION, disposicao(&nome))
+        .header(header::CACHE_CONTROL, "no-store")
+        .body(Body::from(corpo))
+        .map_err(|_| ErroApi::novo(CodigoErro::Interno))
 }
