@@ -317,7 +317,7 @@ cargo test --workspace
 
 Nos testes, `DATABASE_URL` é o superusuário, porque cada `#[sqlx::test]` cria o próprio banco e aplica as migrations. Os testes de API sobem o roteador real contra esse banco. Os do app sobem a API em processo e dirigem a interface Slint sem tela (`i-slint-backend-testing`), clicando pelos rótulos acessíveis.
 
-- **503 testes** em 55 binários de teste (domínio, API, app e CLI), todos passando. Entre eles: isolamento entre empresas, permissões por filial, concorrência no saldo, auditoria conferida linha a linha em cada rota de escrita, adulteração detectada pela âncora, 2FA com TOTP calculado e o seed com a cadeia válida.
+- **506 testes** em 55 binários de teste (domínio, API, app e CLI), todos passando (`cargo test --workspace`, 16/12/2026). Entre eles: isolamento entre empresas, permissões por filial, concorrência no saldo, auditoria conferida linha a linha em cada rota de escrita, adulteração detectada pela âncora, 2FA com TOTP calculado e o seed com a cadeia válida.
 - **Clippy pedante** no workspace inteiro (`clippy::pedantic`), com `-D warnings` no CI.
 - **`cargo audit`** no CI. Dois avisos são ignorados de propósito: vêm só dos drivers MySQL/SQLite opcionais do sqlx, que aparecem no `Cargo.lock` mas não são compilados.
 - **CI** (GitHub Actions, Rust 1.99 fixo, actions de terceiros fixadas por SHA de commit): `cargo fmt --check`, clippy, testes contra PostgreSQL 18 e `msgfmt --check` nos catálogos de tradução.
