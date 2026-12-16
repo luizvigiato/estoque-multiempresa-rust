@@ -1,4 +1,6 @@
 //! Logica do CLI administrativo (testavel sem terminal).
+pub mod ancora;
+
 use anyhow::{Context, bail};
 use api::{
     auditoria::{self, Evento},

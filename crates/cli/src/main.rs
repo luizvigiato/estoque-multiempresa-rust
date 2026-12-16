@@ -1,7 +1,8 @@
 use anyhow::{Context, bail};
 use clap::{Parser, Subcommand};
-use cli::{NovaEmpresa, criar_empresa};
+use cli::{NovaEmpresa, ancora, criar_empresa};
 use sqlx::postgres::PgPoolOptions;
+use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(name = "estoque-cli", about = "Administracao do sistema de estoque")]
@@ -36,6 +37,30 @@ enum Comando {
         #[arg(long, env = "ESTOQUE_ADMIN_SENHA")]
         admin_senha: Option<String>,
     },
+    /// Assina o ultimo elo da trilha de auditoria de cada empresa (HMAC-SHA256).
+    ///
+    /// Escreve uma linha JSON por empresa na saida padrao. Acrescente ao arquivo de
+    /// ancoras e guarde-o FORA do servidor (e-mail, outro storage):
+    ///
+    /// `estoque-cli ancorar >> ancoras.jsonl`
+    ///
+    /// A chave vem de `AUDITORIA_CHAVE_ANCORA` (32+ bytes em hex, `openssl rand -hex 32`),
+    /// guardada longe do banco. Recusa ancorar se a cadeia de alguma empresa ja estiver quebrada.
+    Ancorar,
+    /// Confere um arquivo de ancoras contra o banco atual.
+    ///
+    /// Para cada linha: o HMAC (chave `AUDITORIA_CHAVE_ANCORA`), se a linha ancorada ainda
+    /// existe com o mesmo hash e se a cadeia ate ela esta integra. Sai com codigo 1 se
+    /// qualquer linha falhar:
+    ///
+    /// `estoque-cli verificar-ancora ancoras.jsonl`
+    VerificarAncora { arquivo: PathBuf },
+}
+
+fn chave_ancora() -> anyhow::Result<Vec<u8>> {
+    let hex = std::env::var("AUDITORIA_CHAVE_ANCORA")
+        .context("AUDITORIA_CHAVE_ANCORA ausente (32+ bytes em hex: openssl rand -hex 32)")?;
+    ancora::chave_de_hex(&hex)
 }
 
 #[tokio::main]
@@ -83,6 +108,30 @@ async fn main() -> anyhow::Result<()> {
             )
             .await?;
             println!("empresa criada: {id}");
+        }
+        Comando::Ancorar => {
+            let chave = chave_ancora()?;
+            for a in ancora::ancorar(&pool, &chave).await? {
+                println!("{}", serde_json::to_string(&a)?);
+            }
+        }
+        Comando::VerificarAncora { arquivo } => {
+            let chave = chave_ancora()?;
+            let texto = std::fs::read_to_string(&arquivo)
+                .with_context(|| format!("nao foi possivel ler {}", arquivo.display()))?;
+            let mut falhou = false;
+            for (rotulo, r) in ancora::verificar_ancoras(&pool, &chave, &texto).await? {
+                match r {
+                    Ok(()) => println!("OK     {rotulo}"),
+                    Err(e) => {
+                        falhou = true;
+                        println!("FALHA  {rotulo}: {e}");
+                    }
+                }
+            }
+            if falhou {
+                bail!("a ancora nao confere com a trilha de auditoria");
+            }
         }
     }
     Ok(())

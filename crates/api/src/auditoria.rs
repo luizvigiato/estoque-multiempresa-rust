@@ -125,12 +125,23 @@ pub async fn verificar(
     tx: &mut PgConnection,
     empresa_id: Uuid,
 ) -> Result<Option<i64>, sqlx::Error> {
+    verificar_ate(tx, empresa_id, None).await
+}
+
+/// Como `verificar`, mas so ate a linha `ate` (inclusive), quando informada.
+pub async fn verificar_ate(
+    tx: &mut PgConnection,
+    empresa_id: Uuid,
+    ate: Option<i64>,
+) -> Result<Option<i64>, sqlx::Error> {
     // Em fluxo: a trilha cresce sem limite e nao precisa caber inteira na memoria.
     let mut linhas = sqlx::query(
         "SELECT id, usuario_id, filial_id, host(ip) AS ip, acao, entidade, entidade_id, antes::text AS antes, depois::text AS depois, \
-         criado_em, hash_anterior, hash FROM auditoria WHERE empresa_id = $1 ORDER BY id",
+         criado_em, hash_anterior, hash FROM auditoria \
+         WHERE empresa_id = $1 AND ($2::bigint IS NULL OR id <= $2) ORDER BY id",
     )
     .bind(empresa_id)
+    .bind(ate)
     .fetch(&mut *tx);
     let mut esperado_anterior = vec![0u8; 32];
     while let Some(l) = linhas.try_next().await? {
