@@ -3707,6 +3707,14 @@ msgid "Não foi possível ler ou gravar o arquivo."
 msgstr "Could not read or write the file."
 
 msgctxt "Mensagens"
+msgid ""
+"Não foi possível carregar os certificados do sistema. Instale os "
+"certificados de CA (pacote ca-certificates) e abra o app de novo."
+msgstr ""
+"Could not load the system certificates. Install the CA certificates "
+"(ca-certificates package) and open the app again."
+
+msgctxt "Mensagens"
 msgid "Documento enviado."
 msgstr "Document uploaded."
 

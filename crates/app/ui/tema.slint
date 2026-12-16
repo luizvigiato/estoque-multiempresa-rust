@@ -42,6 +42,7 @@ export global Mensagens {
         if codigo == "PRAZO_ESGOTADO" { return @tr("O servidor demorou demais para responder. Tente de novo ou use um filtro menor."); }
         if codigo == "INESPERADO" { return @tr("Ocorreu um erro inesperado."); }
         if codigo == "ARQUIVO_FALHOU" { return @tr("Não foi possível ler ou gravar o arquivo."); }
+        if codigo == "SEM_CERTIFICADOS" { return @tr("Não foi possível carregar os certificados do sistema. Instale os certificados de CA (pacote ca-certificates) e abra o app de novo."); }
         if codigo == "URL_INVALIDA" { return @tr("Endereço inválido. Use https:// (http:// só para este computador)."); }
         if codigo == "PERFIL_EM_USO" { return @tr("Este perfil está atribuído a usuários e não pode ser excluído. Remova as atribuições antes."); }
         if codigo == "TRANSFERENCIA_NAO_PENDENTE" { return @tr("Esta transferência já foi recebida ou cancelada. A lista foi atualizada."); }

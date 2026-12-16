@@ -57,6 +57,9 @@ pub enum ErroCliente {
     /// Arquivo local que nao deu para ler ou gravar.
     #[error("ARQUIVO_FALHOU")]
     Arquivo,
+    /// O sistema nao tem certificados de CA (ex.: falta `ca-certificates`): sem eles nao ha HTTPS.
+    #[error("SEM_CERTIFICADOS")]
+    SemCertificados,
 }
 
 /// Enum como vai no fio (ex.: `SCREAMING_SNAKE_CASE` dos erros, `snake_case` dos relatorios).
@@ -79,6 +82,7 @@ pub struct Cliente {
     base: String,
     token: Option<String>,
     filial: Option<Uuid>,
+    sem_certificados: bool,
 }
 
 impl fmt::Debug for Cliente {
@@ -90,6 +94,13 @@ impl fmt::Debug for Cliente {
 }
 
 type R<T> = Result<T, ErroCliente>;
+
+fn construtor() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        // Redirecionamento poderia levar o token para outro host ou para http.
+        .redirect(reqwest::redirect::Policy::none())
+}
 
 /// Resposta de `POST /auth/login`: sessao, ou desafio do 2FA (202) a trocar por
 /// `segundo_fator`. Sem `Debug`: carrega o token ou o desafio.
@@ -125,16 +136,30 @@ impl Cliente {
         // Erro = provider ja instalado (ignorar). Deprecado so por falta de PQ no ring.
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
+        match construtor().build() {
+            Ok(http) => Cliente {
+                http,
+                base: url_api.trim_end_matches('/').to_owned(),
+                token: None,
+                filial: None,
+                sem_certificados: false,
+            },
+            // So falha ao carregar os certificados do sistema: o app abre e cada pedido avisa.
+            Err(_) => Cliente::sem_certificados(url_api),
+        }
+    }
+
+    fn sem_certificados(url_api: &str) -> Cliente {
         Cliente {
-            http: reqwest::Client::builder()
-                .timeout(Duration::from_secs(10))
-                // Redirecionamento poderia levar o token para outro host ou para http.
-                .redirect(reqwest::redirect::Policy::none())
+            // Raizes vazias nao leem o sistema; o cliente nunca chega a enviar (ver `enviar`).
+            http: construtor()
+                .tls_certs_only([])
                 .build()
-                .expect("cliente reqwest"),
+                .expect("cliente reqwest sem raizes"),
             base: url_api.trim_end_matches('/').to_owned(),
             token: None,
             filial: None,
+            sem_certificados: true,
         }
     }
 
@@ -166,6 +191,9 @@ impl Cliente {
     }
 
     async fn enviar(&self, r: RequestBuilder) -> R<Response> {
+        if self.sem_certificados {
+            return Err(ErroCliente::SemCertificados);
+        }
         let resp = r.send().await.map_err(|e| {
             if e.is_timeout() {
                 ErroCliente::Prazo
@@ -670,6 +698,16 @@ impl Cliente {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn sem_certificados_vira_erro() {
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let c = super::Cliente::sem_certificados("https://exemplo.invalido");
+        let e = pollster::block_on(c.empresa()).unwrap_err();
+        assert!(matches!(e, super::ErroCliente::SemCertificados));
+        assert_eq!(e.to_string(), "SEM_CERTIFICADOS");
+    }
+
     use super::nome_anexo;
 
     #[test]
