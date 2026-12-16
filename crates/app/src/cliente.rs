@@ -2,7 +2,11 @@
 use chrono::NaiveDate;
 use dominio::{
     auditoria::{FiltroAuditoria, PaginaAuditoria, ResultadoVerificacao},
-    auth::{NovaSenha, PedidoLogin, RespostaEu, RespostaLogin, TrocaSenha},
+    auth::{
+        CodigoDoisFatores, CodigosRecuperacao, ConfirmacaoDoisFatores, DesafioLogin,
+        InicioDoisFatores, NovaSenha, PedidoLogin, RespostaEu, RespostaLogin, SenhaDoisFatores,
+        TrocaSenha,
+    },
     cadastros::{
         AtribuicoesEntrada, EmpresaEntrada, EmpresaSaida, FilialAtualizacao, FilialEntrada,
         FilialSaida, PerfilEntrada, PerfilSaida, UsuarioEntrada, UsuarioSaida,
@@ -86,6 +90,13 @@ impl fmt::Debug for Cliente {
 }
 
 type R<T> = Result<T, ErroCliente>;
+
+/// Resposta de `POST /auth/login`: sessao, ou desafio do 2FA (202) a trocar por
+/// `segundo_fator`. Sem `Debug`: carrega o token ou o desafio.
+pub enum Entrada {
+    Sessao(RespostaLogin),
+    Desafio(DesafioLogin),
+}
 
 /// Arquivo de ate 10 MB em link lento (a API da 120 s ao envio) ou relatorio grande (a API
 /// corta em 30 s): os 10 s padrao do cliente nao bastam.
@@ -194,6 +205,38 @@ impl Cliente {
     }
     pub async fn login(&self, p: &PedidoLogin) -> R<RespostaLogin> {
         self.json(self.req(Method::POST, "/auth/login").json(p))
+            .await
+    }
+    /// Login que aceita 2FA (`login` trata o 202 como resposta inesperada).
+    pub async fn entrar(&self, p: &PedidoLogin) -> R<Entrada> {
+        let resp = self
+            .enviar(self.req(Method::POST, "/auth/login").json(p))
+            .await?;
+        let status = resp.status().as_u16();
+        let inesperado = |_| ErroCliente::Inesperado(status);
+        if status == 202 {
+            resp.json().await.map(Entrada::Desafio).map_err(inesperado)
+        } else {
+            resp.json().await.map(Entrada::Sessao).map_err(inesperado)
+        }
+    }
+    pub async fn segundo_fator(&self, p: &CodigoDoisFatores) -> R<RespostaLogin> {
+        self.json(self.req(Method::POST, "/auth/2fa").json(p)).await
+    }
+    pub async fn iniciar_2fa(&self, p: &SenhaDoisFatores) -> R<InicioDoisFatores> {
+        self.json(self.req(Method::POST, "/auth/2fa/iniciar").json(p))
+            .await
+    }
+    pub async fn confirmar_2fa(&self, p: &ConfirmacaoDoisFatores) -> R<CodigosRecuperacao> {
+        self.json(self.req(Method::POST, "/auth/2fa/confirmar").json(p))
+            .await
+    }
+    pub async fn desativar_2fa(&self, p: &SenhaDoisFatores) -> R<()> {
+        self.vazio(self.req(Method::POST, "/auth/2fa/desativar").json(p))
+            .await
+    }
+    pub async fn remover_2fa(&self, id: Uuid) -> R<()> {
+        self.vazio(self.req(Method::POST, &format!("/usuarios/{id}/2fa/remover")))
             .await
     }
     pub async fn logout(&self) -> R<()> {

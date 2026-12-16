@@ -13,6 +13,7 @@ export component CampoTexto inherits VerticalLayout {
     in property <string> dica;
     in property <string> campo;
     in property <bool> senha: false;
+    in property <bool> numerico: false; // so digitos (ex.: codigo do 2FA)
     in property <bool> habilitado: true;
     in-out property <string> texto;
     callback confirmado();
@@ -47,7 +48,7 @@ export component CampoTexto inherits VerticalLayout {
             height: parent.height;
             text <=> root.texto;
             placeholder-text: dica;
-            input-type: senha ? InputType.password : InputType.text;
+            input-type: senha ? InputType.password : numerico ? InputType.number : InputType.text;
             enabled: habilitado;
             accessible-label: rotulo;
             accepted => { root.confirmado(); }

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-16 19:57+0000\n"
+"POT-Creation-Date: 2026-12-16 20:36+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,205 +12,228 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: crates/app/ui/app.slint:44
+#: crates/app/ui/app.slint:45
 msgctxt "Navegacao"
 msgid "Início"
 msgstr ""
 
-#: crates/app/ui/app.slint:45
+#: crates/app/ui/app.slint:46
 msgctxt "Navegacao"
 msgid "Empresa"
 msgstr ""
 
-#: crates/app/ui/app.slint:46
+#: crates/app/ui/app.slint:47
 msgctxt "Navegacao"
 msgid "Filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:47
+#: crates/app/ui/app.slint:48
 msgctxt "Navegacao"
 msgid "Produtos"
 msgstr ""
 
-#: crates/app/ui/app.slint:48
+#: crates/app/ui/app.slint:49
 msgctxt "Navegacao"
 msgid "Parceiros"
 msgstr ""
 
-#: crates/app/ui/app.slint:49
-msgctxt "Navegacao"
-msgid "Estoque"
-msgstr ""
-
 #: crates/app/ui/app.slint:50
 msgctxt "Navegacao"
-msgid "Notas"
+msgid "Estoque"
 msgstr ""
 
 #: crates/app/ui/app.slint:51
 msgctxt "Navegacao"
-msgid "Transferências"
+msgid "Notas"
 msgstr ""
 
 #: crates/app/ui/app.slint:52
 msgctxt "Navegacao"
-msgid "Colaboradores"
+msgid "Transferências"
 msgstr ""
 
 #: crates/app/ui/app.slint:53
 msgctxt "Navegacao"
-msgid "Relatórios"
+msgid "Colaboradores"
 msgstr ""
 
 #: crates/app/ui/app.slint:54
 msgctxt "Navegacao"
-msgid "Usuários"
+msgid "Relatórios"
 msgstr ""
 
 #: crates/app/ui/app.slint:55
 msgctxt "Navegacao"
-msgid "Perfis"
+msgid "Usuários"
 msgstr ""
 
 #: crates/app/ui/app.slint:56
 msgctxt "Navegacao"
-msgid "Auditoria"
+msgid "Perfis"
 msgstr ""
 
 #: crates/app/ui/app.slint:57
 msgctxt "Navegacao"
+msgid "Auditoria"
+msgstr ""
+
+#: crates/app/ui/app.slint:58
+msgctxt "Navegacao"
 msgid "Sobre"
 msgstr ""
 
-#: crates/app/ui/app.slint:159
+#: crates/app/ui/app.slint:160
 msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:182 crates/app/ui/app.slint:272
+#: crates/app/ui/app.slint:183 crates/app/ui/app.slint:280
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/app.slint:244 crates/app/ui/app.slint:406
+#: crates/app/ui/app.slint:252 crates/app/ui/app.slint:414
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr ""
 
-#: crates/app/ui/app.slint:244 crates/app/ui/app.slint:406
+#: crates/app/ui/app.slint:252 crates/app/ui/app.slint:414
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr ""
 
-#: crates/app/ui/app.slint:289
+#: crates/app/ui/app.slint:297
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr ""
 
-#: crates/app/ui/app.slint:332
+#: crates/app/ui/app.slint:340
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:347
+#: crates/app/ui/app.slint:355
 msgctxt "AppWindow"
 msgid "Menu do usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:414 crates/app/ui/app.slint:768
-#: crates/app/ui/app.slint:414 crates/app/ui/app.slint:768
+#: crates/app/ui/app.slint:422 crates/app/ui/app.slint:808
+#: crates/app/ui/app.slint:422 crates/app/ui/app.slint:808
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:672
+#: crates/app/ui/app.slint:680
 msgctxt "AppWindow"
 msgid "Trocar senha"
 msgstr ""
 
-#: crates/app/ui/app.slint:720
+#: crates/app/ui/app.slint:689
 msgctxt "AppWindow"
-msgid "Desativar usuário"
+msgid "Segurança da conta"
 msgstr ""
 
-#: crates/app/ui/app.slint:720
+#: crates/app/ui/app.slint:721
 msgctxt "AppWindow"
-msgid "Reativar usuário"
+msgid "Remover 2FA"
 msgstr ""
 
 #: crates/app/ui/app.slint:722
 msgctxt "AppWindow"
-msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
+msgid ""
+"{} passará a entrar só com a senha até ativar a verificação em duas "
+"etapas de novo. Use quando a pessoa perdeu o celular e os códigos de "
+"recuperação."
 msgstr ""
 
 #: crates/app/ui/app.slint:723
 msgctxt "AppWindow"
+msgid "Remover"
+msgstr ""
+
+#: crates/app/ui/app.slint:760
+msgctxt "AppWindow"
+msgid "Desativar usuário"
+msgstr ""
+
+#: crates/app/ui/app.slint:760
+msgctxt "AppWindow"
+msgid "Reativar usuário"
+msgstr ""
+
+#: crates/app/ui/app.slint:762
+msgctxt "AppWindow"
+msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
+msgstr ""
+
+#: crates/app/ui/app.slint:763
+msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:724
+#: crates/app/ui/app.slint:764
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:724
+#: crates/app/ui/app.slint:764
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:738
+#: crates/app/ui/app.slint:778
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:739
+#: crates/app/ui/app.slint:779
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:740
+#: crates/app/ui/app.slint:780
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
 #. Parceiros e colaboradores: detalhe; notas e transferencias: itens.
-#: crates/app/ui/app.slint:753
+#: crates/app/ui/app.slint:793
 msgctxt "AppWindow"
 msgid "Descartar alterações?"
 msgstr ""
 
 #. Parceiros e colaboradores: detalhe; notas e transferencias: itens.
-#: crates/app/ui/app.slint:753
+#: crates/app/ui/app.slint:793
 msgctxt "AppWindow"
 msgid "Descartar itens?"
 msgstr ""
 
-#: crates/app/ui/app.slint:755
+#: crates/app/ui/app.slint:795
 msgctxt "AppWindow"
 msgid "As alterações deste parceiro ainda não foram salvas e serão perdidas."
 msgstr ""
 
-#: crates/app/ui/app.slint:757
+#: crates/app/ui/app.slint:797
 msgctxt "AppWindow"
 msgid "As alterações deste colaborador ainda não foram salvas e serão perdidas."
 msgstr ""
 
-#: crates/app/ui/app.slint:758
+#: crates/app/ui/app.slint:798
 msgctxt "AppWindow"
 msgid "Os itens adicionados ainda não foram registrados e serão perdidos."
 msgstr ""
 
-#: crates/app/ui/app.slint:759
+#: crates/app/ui/app.slint:799
 msgctxt "AppWindow"
 msgid "Descartar"
 msgstr ""
 
-#: crates/app/ui/app.slint:760
+#: crates/app/ui/app.slint:800
 msgctxt "AppWindow"
 msgid "Continuar editando"
 msgstr ""
 
-#: crates/app/ui/app.slint:769
+#: crates/app/ui/app.slint:809
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""
@@ -330,263 +353,328 @@ msgctxt "AuditoriaUi"
 msgid "Exportação"
 msgstr ""
 
+#: crates/app/ui/telas/auditoria.slint:66
+msgctxt "AuditoriaUi"
+msgid "Troca de senha"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:67
+msgctxt "AuditoriaUi"
+msgid "Troca de senha recusada"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:68
+msgctxt "AuditoriaUi"
+msgid "Senha redefinida pelo administrador"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:69
+msgctxt "AuditoriaUi"
+msgid "Ativação do 2FA iniciada"
+msgstr ""
+
 #: crates/app/ui/telas/auditoria.slint:70
 msgctxt "AuditoriaUi"
-msgid "Todas"
+msgid "Ativação do 2FA recusada"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:71
 msgctxt "AuditoriaUi"
-msgid "Empresa"
+msgid "2FA ativado"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:72
 msgctxt "AuditoriaUi"
-msgid "Filial"
+msgid "Confirmação do 2FA recusada"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:73
 msgctxt "AuditoriaUi"
-msgid "Usuário"
+msgid "2FA desativado"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:74
 msgctxt "AuditoriaUi"
-msgid "Atribuição"
+msgid "Desativação do 2FA recusada"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:75
 msgctxt "AuditoriaUi"
-msgid "Perfil"
+msgid "2FA removido pelo administrador"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:76
 msgctxt "AuditoriaUi"
-msgid "Produto"
+msgid "Senha aceita, aguardando código 2FA"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:77
 msgctxt "AuditoriaUi"
-msgid "Parceiro"
+msgid "Código 2FA recusado"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:78
 msgctxt "AuditoriaUi"
-msgid "Produtos fornecidos"
-msgstr ""
-
-#: crates/app/ui/telas/auditoria.slint:79
-msgctxt "AuditoriaUi"
-msgid "Avaliação de fornecedor"
-msgstr ""
-
-#: crates/app/ui/telas/auditoria.slint:80
-msgctxt "AuditoriaUi"
-msgid "Configuração da qualidade"
-msgstr ""
-
-#: crates/app/ui/telas/auditoria.slint:81
-msgctxt "AuditoriaUi"
-msgid "Estoque mínimo"
-msgstr ""
-
-#: crates/app/ui/telas/auditoria.slint:82
-msgctxt "AuditoriaUi"
-msgid "Nota"
+msgid "Código de recuperação usado"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:83
 msgctxt "AuditoriaUi"
-msgid "Documento"
+msgid "Todas"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:84
 msgctxt "AuditoriaUi"
-msgid "Movimentação"
+msgid "Empresa"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:85
 msgctxt "AuditoriaUi"
-msgid "Transferência"
+msgid "Filial"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:86
 msgctxt "AuditoriaUi"
-msgid "Colaborador"
+msgid "Usuário"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:87
 msgctxt "AuditoriaUi"
-msgid "Dados sensíveis de colaborador"
+msgid "Atribuição"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:88
 msgctxt "AuditoriaUi"
-msgid "Férias"
+msgid "Perfil"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:89
 msgctxt "AuditoriaUi"
-msgid "Relatório"
+msgid "Produto"
 msgstr ""
 
 #: crates/app/ui/telas/auditoria.slint:90
 msgctxt "AuditoriaUi"
+msgid "Parceiro"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:91
+msgctxt "AuditoriaUi"
+msgid "Produtos fornecidos"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:92
+msgctxt "AuditoriaUi"
+msgid "Avaliação de fornecedor"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:93
+msgctxt "AuditoriaUi"
+msgid "Configuração da qualidade"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:94
+msgctxt "AuditoriaUi"
+msgid "Estoque mínimo"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:95
+msgctxt "AuditoriaUi"
+msgid "Nota"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:96
+msgctxt "AuditoriaUi"
+msgid "Documento"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:97
+msgctxt "AuditoriaUi"
+msgid "Movimentação"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:98
+msgctxt "AuditoriaUi"
+msgid "Transferência"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:99
+msgctxt "AuditoriaUi"
+msgid "Colaborador"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:100
+msgctxt "AuditoriaUi"
+msgid "Dados sensíveis de colaborador"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:101
+msgctxt "AuditoriaUi"
+msgid "Férias"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:102
+msgctxt "AuditoriaUi"
+msgid "Relatório"
+msgstr ""
+
+#: crates/app/ui/telas/auditoria.slint:103
+msgctxt "AuditoriaUi"
 msgid "Auditoria"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:137
+#: crates/app/ui/telas/auditoria.slint:150
 msgctxt "CartaoVerificacao"
 msgid "Trilha íntegra"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:137
+#: crates/app/ui/telas/auditoria.slint:150
 msgctxt "CartaoVerificacao"
 msgid "Adulteração detectada no registro #{}"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:144
+#: crates/app/ui/telas/auditoria.slint:157
 msgctxt "CartaoVerificacao"
 msgid "Todos os registros conferem com a cadeia de hashes."
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:145
+#: crates/app/ui/telas/auditoria.slint:158
 msgctxt "CartaoVerificacao"
 msgid ""
 "A cadeia de hashes não confere a partir deste registro; os anteriores estão "
 "íntegros."
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:156
+#: crates/app/ui/telas/auditoria.slint:169
 msgctxt "CartaoVerificacao"
 msgid "Fechar resultado"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:268
+#: crates/app/ui/telas/auditoria.slint:281
 msgctxt "PainelDetalhe"
 msgid "Selecione um registro para ver o que mudou."
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:290
+#: crates/app/ui/telas/auditoria.slint:303
 msgctxt "PainelDetalhe"
 msgid "{} · registro #{}"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:297
+#: crates/app/ui/telas/auditoria.slint:310
 msgctxt "PainelDetalhe"
 msgid "Data e hora"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:301
+#: crates/app/ui/telas/auditoria.slint:314
 msgctxt "PainelDetalhe"
 msgid "Usuário"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:302
+#: crates/app/ui/telas/auditoria.slint:315
 msgctxt "PainelDetalhe"
 msgid "sistema"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:305
+#: crates/app/ui/telas/auditoria.slint:318
 msgctxt "PainelDetalhe"
 msgid "Identificador afetado"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:309
+#: crates/app/ui/telas/auditoria.slint:322
 msgctxt "PainelDetalhe"
 msgid "Endereço IP"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:319
+#: crates/app/ui/telas/auditoria.slint:332
 msgctxt "PainelDetalhe"
 msgid "Alterações"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:326
+#: crates/app/ui/telas/auditoria.slint:339
 msgctxt "PainelDetalhe"
 msgid "Este registro não traz dados de antes nem de depois."
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:354
+#: crates/app/ui/telas/auditoria.slint:367
 msgctxt "TelaAuditoria"
 msgid "Auditoria"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:355
+#: crates/app/ui/telas/auditoria.slint:368
 msgctxt "TelaAuditoria"
 msgid "Trilha de alterações encadeada por hash"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:360
+#: crates/app/ui/telas/auditoria.slint:373
 msgctxt "TelaAuditoria"
 msgid "Verificar integridade"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:387
-#: crates/app/ui/telas/auditoria.slint:387
+#: crates/app/ui/telas/auditoria.slint:400
+#: crates/app/ui/telas/auditoria.slint:400
 msgctxt "TelaAuditoria"
 msgid "Entidade"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:403
+#: crates/app/ui/telas/auditoria.slint:416
 msgctxt "TelaAuditoria"
 msgid "De"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:404
-#: crates/app/ui/telas/auditoria.slint:404
+#: crates/app/ui/telas/auditoria.slint:417
+#: crates/app/ui/telas/auditoria.slint:417
 msgctxt "TelaAuditoria"
 msgid "dd/mm/aaaa"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:412
+#: crates/app/ui/telas/auditoria.slint:425
 msgctxt "TelaAuditoria"
 msgid "Até"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:430
+#: crates/app/ui/telas/auditoria.slint:443
 msgctxt "TelaAuditoria"
 msgid "Filtrar"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:434
+#: crates/app/ui/telas/auditoria.slint:447
 msgctxt "TelaAuditoria"
 msgid "Limpar"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:460
+#: crates/app/ui/telas/auditoria.slint:473
 msgctxt "TelaAuditoria"
 msgid "Nº"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:461
+#: crates/app/ui/telas/auditoria.slint:474
 msgctxt "TelaAuditoria"
 msgid "Data e hora"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:462
+#: crates/app/ui/telas/auditoria.slint:475
 msgctxt "TelaAuditoria"
 msgid "Usuário"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:463
+#: crates/app/ui/telas/auditoria.slint:476
 msgctxt "TelaAuditoria"
 msgid "Ação"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:484
+#: crates/app/ui/telas/auditoria.slint:497
 msgctxt "TelaAuditoria"
 msgid "sistema"
 msgstr ""
 
-#: crates/app/ui/telas/auditoria.slint:519
+#: crates/app/ui/telas/auditoria.slint:532
 msgctxt "TelaAuditoria"
 msgid "{n} registro carregado"
 msgid_plural "{n} registros carregados"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/auditoria.slint:526
+#: crates/app/ui/telas/auditoria.slint:539
 msgctxt "TelaAuditoria"
 msgid "Carregar mais"
 msgstr ""
@@ -1589,6 +1677,159 @@ msgstr ""
 #: crates/app/ui/telas/documentos.slint:273
 msgctxt "DialogoRemocaoDocumento"
 msgid "Remover"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:37
+#: crates/app/ui/telas/dois_fatores.slint:37
+msgctxt "TelaCodigoLogin"
+msgid "Código de recuperação"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:37
+msgctxt "TelaCodigoLogin"
+msgid "Código de verificação"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:38
+msgctxt "TelaCodigoLogin"
+msgid "Verificação em duas etapas"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:43
+msgctxt "TelaCodigoLogin"
+msgid ""
+"Digite um dos códigos de recuperação que você guardou ao ativar a "
+"verificação. Cada código vale uma única vez."
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:44
+msgctxt "TelaCodigoLogin"
+msgid ""
+"Abra o aplicativo autenticador no celular e digite o código de 6 dígitos "
+"desta conta."
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:51
+msgctxt "TelaCodigoLogin"
+msgid "Código de 6 dígitos"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:87
+msgctxt "TelaCodigoLogin"
+msgid "Voltar"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:93
+msgctxt "TelaCodigoLogin"
+msgid "Entrar"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:106
+msgctxt "TelaCodigoLogin"
+msgid "Usar o código do aplicativo"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:106
+msgctxt "TelaCodigoLogin"
+msgid "Usar código de recuperação"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:161
+msgctxt "DialogoSeguranca"
+msgid "Segurança da conta"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:165
+msgctxt "DialogoSeguranca"
+msgid "Cancelar"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:165
+msgctxt "DialogoSeguranca"
+msgid "Fechar"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:166
+msgctxt "DialogoSeguranca"
+msgid "Ativar 2FA"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:167
+msgctxt "DialogoSeguranca"
+msgid "Confirmar"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:168
+msgctxt "DialogoSeguranca"
+msgid "Copiei os códigos"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:169
+msgctxt "DialogoSeguranca"
+msgid "Desativar 2FA"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:192
+msgctxt "DialogoSeguranca"
+msgid ""
+"A verificação em duas etapas está ativa. Ao entrar, além da senha, o app "
+"pede o código do aplicativo autenticador."
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:193
+msgctxt "DialogoSeguranca"
+msgid ""
+"A verificação em duas etapas está desativada. Ative para pedir, além da "
+"senha, um código do aplicativo autenticador do celular."
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:196
+msgctxt "DialogoSeguranca"
+msgid "Sua senha, para desativar"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:196
+msgctxt "DialogoSeguranca"
+msgid "Sua senha, para ativar"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:209
+msgctxt "DialogoSeguranca"
+msgid ""
+"1. No aplicativo autenticador, adicione uma conta lendo o QR code abaixo."
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:229
+msgctxt "DialogoSeguranca"
+msgid "QR code da verificação em duas etapas"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:236
+msgctxt "DialogoSeguranca"
+msgid "Sem câmera? Digite esta chave no aplicativo:"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:246
+msgctxt "DialogoSeguranca"
+msgid "Chave da verificação em duas etapas"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:250
+msgctxt "DialogoSeguranca"
+msgid "2. Digite o código de 6 dígitos que o aplicativo mostra"
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:266
+msgctxt "DialogoSeguranca"
+msgid ""
+"Guarde estes códigos de recuperação em lugar seguro, fora do computador. "
+"Cada um entra uma única vez se você perder o celular. Eles não serão "
+"mostrados de novo."
+msgstr ""
+
+#: crates/app/ui/telas/dois_fatores.slint:273
+msgctxt "DialogoSeguranca"
+msgid "Códigos de recuperação"
 msgstr ""
 
 #: crates/app/ui/telas/empresa.slint:81
@@ -4751,239 +4992,254 @@ msgid ""
 msgstr ""
 
 #. Rotulos usados pelo Rust ao montar opcoes e resumos.
-#: crates/app/ui/telas/usuarios.slint:35
+#: crates/app/ui/telas/usuarios.slint:36
 msgctxt "UsuariosUi"
 msgid "todas"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:36
+#: crates/app/ui/telas/usuarios.slint:37
 msgctxt "UsuariosUi"
 msgid "Todas as filiais"
 msgstr ""
 
 #. sem `rh.ver`: so "Novo"
-#: crates/app/ui/telas/usuarios.slint:45
+#: crates/app/ui/telas/usuarios.slint:46
 msgctxt "UsuariosUi"
 msgid "Novo (nome e CPF)"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:74
+#: crates/app/ui/telas/usuarios.slint:78
 msgctxt "TelaUsuarios"
 msgid "Usuários"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:75
+#: crates/app/ui/telas/usuarios.slint:79
 msgctxt "TelaUsuarios"
 msgid "Acesso ao sistema e perfis por filial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:83
-msgctxt "TelaUsuarios"
-msgid "Desativar"
-msgstr ""
-
-#: crates/app/ui/telas/usuarios.slint:83
-msgctxt "TelaUsuarios"
-msgid "Reativar"
-msgstr ""
-
-#: crates/app/ui/telas/usuarios.slint:89
-msgctxt "TelaUsuarios"
-msgid "Redefinir senha"
-msgstr ""
-
-#: crates/app/ui/telas/usuarios.slint:98
-msgctxt "TelaUsuarios"
-msgid "Atribuições"
-msgstr ""
-
-#: crates/app/ui/telas/usuarios.slint:104
+#: crates/app/ui/telas/usuarios.slint:84
 msgctxt "TelaUsuarios"
 msgid "Novo usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:114
+#: crates/app/ui/telas/usuarios.slint:94
+msgctxt "TelaUsuarios"
+msgid "Selecione um usuário na lista."
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:104
+msgctxt "TelaUsuarios"
+msgid "Desativar"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:104
+msgctxt "TelaUsuarios"
+msgid "Reativar"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:110
+msgctxt "TelaUsuarios"
+msgid "Redefinir senha"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:120
+msgctxt "TelaUsuarios"
+msgid "Remover 2FA"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:125
+msgctxt "TelaUsuarios"
+msgid "Atribuições"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:135
 msgctxt "TelaUsuarios"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:115
+#: crates/app/ui/telas/usuarios.slint:136
 msgctxt "TelaUsuarios"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:116
+#: crates/app/ui/telas/usuarios.slint:137
 msgctxt "TelaUsuarios"
 msgid "Perfis e filiais"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:117
+#: crates/app/ui/telas/usuarios.slint:138
 msgctxt "TelaUsuarios"
 msgid "Ativo"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:155
+#: crates/app/ui/telas/usuarios.slint:176
 msgctxt "TelaUsuarios"
 msgid "você"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:171
+#: crates/app/ui/telas/usuarios.slint:184
+msgctxt "TelaUsuarios"
+msgid "2FA"
+msgstr ""
+
+#: crates/app/ui/telas/usuarios.slint:197
 msgctxt "TelaUsuarios"
 msgid "Sem atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:176
+#: crates/app/ui/telas/usuarios.slint:202
 msgctxt "TelaUsuarios"
 msgid "Sim"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:176
+#: crates/app/ui/telas/usuarios.slint:202
 msgctxt "TelaUsuarios"
 msgid "Não"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:194
+#: crates/app/ui/telas/usuarios.slint:220
 msgctxt "EditorAtribuicoes"
 msgid "Atribuições"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:202
+#: crates/app/ui/telas/usuarios.slint:228
 msgctxt "EditorAtribuicoes"
 msgid "Adicionar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:226
-#: crates/app/ui/telas/usuarios.slint:226
+#: crates/app/ui/telas/usuarios.slint:252
+#: crates/app/ui/telas/usuarios.slint:252
 msgctxt "EditorAtribuicoes"
 msgid "Filial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:233
-#: crates/app/ui/telas/usuarios.slint:233
+#: crates/app/ui/telas/usuarios.slint:259
+#: crates/app/ui/telas/usuarios.slint:259
 msgctxt "EditorAtribuicoes"
 msgid "Perfil"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:274
+#: crates/app/ui/telas/usuarios.slint:300
 msgctxt "EditorAtribuicoes"
 msgid "Remover atribuição"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:283
+#: crates/app/ui/telas/usuarios.slint:309
 msgctxt "EditorAtribuicoes"
 msgid "Filial inativa: {}"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:290
+#: crates/app/ui/telas/usuarios.slint:316
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Sem atribuições: o usuário entra, mas não acessa dados de nenhuma filial."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:301
+#: crates/app/ui/telas/usuarios.slint:327
 msgctxt "EditorAtribuicoes"
 msgid ""
 "Mantenha uma atribuição em “Todas as filiais” com gestão de usuários "
 "para você."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:302
+#: crates/app/ui/telas/usuarios.slint:328
 msgctxt "EditorAtribuicoes"
 msgid "Revise as atribuições: filial ou perfil inválido."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:314
+#: crates/app/ui/telas/usuarios.slint:340
 msgctxt "DialogoUsuario"
 msgid "Novo usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:314
+#: crates/app/ui/telas/usuarios.slint:340
 msgctxt "DialogoUsuario"
 msgid "Atribuições de {}"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:315
+#: crates/app/ui/telas/usuarios.slint:341
 msgctxt "DialogoUsuario"
 msgid "Criar usuário"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:315
+#: crates/app/ui/telas/usuarios.slint:341
 msgctxt "DialogoUsuario"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:327
+#: crates/app/ui/telas/usuarios.slint:353
 msgctxt "DialogoUsuario"
 msgid "Colaborador"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:335
+#: crates/app/ui/telas/usuarios.slint:361
 msgctxt "DialogoUsuario"
 msgid ""
 "Sem a permissão de ver colaboradores, só é possível criar um novo, com "
 "nome e CPF."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:337
+#: crates/app/ui/telas/usuarios.slint:363
 msgctxt "DialogoUsuario"
 msgid ""
 "Cria também um colaborador com cadastro incompleto; complete-o na tela "
 "Colaboradores."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:338
+#: crates/app/ui/telas/usuarios.slint:364
 msgctxt "DialogoUsuario"
 msgid "Lista só colaboradores sem usuário e não desligados."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:350
+#: crates/app/ui/telas/usuarios.slint:376
 msgctxt "DialogoUsuario"
 msgid "Nome"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:359
+#: crates/app/ui/telas/usuarios.slint:385
 msgctxt "DialogoUsuario"
 msgid "CPF"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:373
+#: crates/app/ui/telas/usuarios.slint:399
 msgctxt "DialogoUsuario"
 msgid "E-mail"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:384
+#: crates/app/ui/telas/usuarios.slint:410
 msgctxt "DialogoUsuario"
 msgid "Senha inicial"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:392
+#: crates/app/ui/telas/usuarios.slint:418
 msgctxt "DialogoUsuario"
 msgid "{} de no mínimo 10 caracteres"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:409
+#: crates/app/ui/telas/usuarios.slint:435
 msgctxt "DialogoRedefinirSenha"
 msgid "Redefinir senha de {}"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:410
+#: crates/app/ui/telas/usuarios.slint:436
 msgctxt "DialogoRedefinirSenha"
 msgid "Redefinir senha"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:420
+#: crates/app/ui/telas/usuarios.slint:446
 msgctxt "DialogoRedefinirSenha"
 msgid ""
 "Digite uma senha temporária e informe-a ao usuário. Ele terá de trocá-la "
 "ao entrar, e as sessões abertas dele serão encerradas."
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:429
+#: crates/app/ui/telas/usuarios.slint:455
 msgctxt "DialogoRedefinirSenha"
 msgid "Senha temporária"
 msgstr ""
 
-#: crates/app/ui/telas/usuarios.slint:437
+#: crates/app/ui/telas/usuarios.slint:463
 msgctxt "DialogoRedefinirSenha"
 msgid "{} de 10 a 128 caracteres"
 msgstr ""
@@ -5124,264 +5380,296 @@ msgstr ""
 
 #: crates/app/ui/tema.slint:48
 msgctxt "Mensagens"
-msgid "Não foi possível salvar a configuração."
+msgid "O tempo para digitar o código acabou. Entre de novo com a senha."
 msgstr ""
 
 #: crates/app/ui/tema.slint:49
 msgctxt "Mensagens"
-msgid "Erro inesperado."
+msgid "Não foi possível salvar a configuração."
 msgstr ""
 
-#: crates/app/ui/tema.slint:54
+#: crates/app/ui/tema.slint:50
 msgctxt "Mensagens"
-msgid "Conexão com o servidor estabelecida."
+msgid "Erro inesperado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:55
 msgctxt "Mensagens"
-msgid "Configuração salva."
+msgid "Conexão com o servidor estabelecida."
 msgstr ""
 
 #: crates/app/ui/tema.slint:56
 msgctxt "Mensagens"
-msgid "Alterações salvas."
+msgid "Configuração salva."
 msgstr ""
 
 #: crates/app/ui/tema.slint:57
 msgctxt "Mensagens"
-msgid "Registro excluído."
+msgid "Alterações salvas."
 msgstr ""
 
 #: crates/app/ui/tema.slint:58
 msgctxt "Mensagens"
-msgid "Ajuste de estoque registrado."
+msgid "Registro excluído."
 msgstr ""
 
 #: crates/app/ui/tema.slint:59
 msgctxt "Mensagens"
-msgid "Nota registrada e estoque atualizado."
+msgid "Ajuste de estoque registrado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:60
 msgctxt "Mensagens"
-msgid "Nota estornada. As movimentações foram revertidas."
+msgid "Nota registrada e estoque atualizado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:61
 msgctxt "Mensagens"
-msgid "Transferência enviada. A mercadoria está em trânsito."
+msgid "Nota estornada. As movimentações foram revertidas."
 msgstr ""
 
 #: crates/app/ui/tema.slint:62
 msgctxt "Mensagens"
-msgid "Transferência recebida e estoque atualizado."
+msgid "Transferência enviada. A mercadoria está em trânsito."
 msgstr ""
 
 #: crates/app/ui/tema.slint:63
 msgctxt "Mensagens"
-msgid "Transferência cancelada. Os itens voltaram ao estoque."
+msgid "Transferência recebida e estoque atualizado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:64
 msgctxt "Mensagens"
-msgid "Documento enviado."
+msgid "Transferência cancelada. Os itens voltaram ao estoque."
 msgstr ""
 
 #: crates/app/ui/tema.slint:65
 msgctxt "Mensagens"
-msgid "Documento salvo."
+msgid "Documento enviado."
 msgstr ""
 
 #: crates/app/ui/tema.slint:66
 msgctxt "Mensagens"
-msgid "Documento removido."
+msgid "Documento salvo."
 msgstr ""
 
 #: crates/app/ui/tema.slint:67
 msgctxt "Mensagens"
-msgid "Relatório exportado e salvo."
+msgid "Documento removido."
 msgstr ""
 
 #: crates/app/ui/tema.slint:68
 msgctxt "Mensagens"
-msgid "Senha trocada. As outras sessões foram encerradas."
+msgid "Relatório exportado e salvo."
 msgstr ""
 
 #: crates/app/ui/tema.slint:69
 msgctxt "Mensagens"
-msgid "Senha redefinida. O usuário terá de trocá-la ao entrar."
+msgid "Senha trocada. As outras sessões foram encerradas."
 msgstr ""
 
 #: crates/app/ui/tema.slint:70
+msgctxt "Mensagens"
+msgid "Senha redefinida. O usuário terá de trocá-la ao entrar."
+msgstr ""
+
+#: crates/app/ui/tema.slint:71
+msgctxt "Mensagens"
+msgid "Verificação em duas etapas ativada."
+msgstr ""
+
+#: crates/app/ui/tema.slint:72
+msgctxt "Mensagens"
+msgid "Verificação em duas etapas desativada."
+msgstr ""
+
+#: crates/app/ui/tema.slint:73
+msgctxt "Mensagens"
+msgid "Verificação em duas etapas removida. O usuário entra só com a senha."
+msgstr ""
+
+#: crates/app/ui/tema.slint:74
 msgctxt "Mensagens"
 msgid ""
 "Alterações salvas. A filial ativa deixou de estar disponível; o seletor "
 "mudou de filial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:83
+#: crates/app/ui/tema.slint:88
 msgctxt "Mensagens"
 msgid "Valor inválido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:84
+#: crates/app/ui/tema.slint:89
 msgctxt "Mensagens"
 msgid "Já está em uso."
 msgstr ""
 
-#: crates/app/ui/tema.slint:85
+#: crates/app/ui/tema.slint:90
 msgctxt "Mensagens"
 msgid "Use no mínimo 10 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:86
+#: crates/app/ui/tema.slint:91
 msgctxt "Mensagens"
 msgid "Use de 10 a 128 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:87
+#: crates/app/ui/tema.slint:92
 msgctxt "Mensagens"
 msgid "Escolha uma senha diferente da atual."
 msgstr ""
 
-#: crates/app/ui/tema.slint:88
+#: crates/app/ui/tema.slint:93
 msgctxt "Mensagens"
 msgid "As senhas não conferem."
 msgstr ""
 
-#: crates/app/ui/tema.slint:89
+#: crates/app/ui/tema.slint:94
 msgctxt "Mensagens"
 msgid "Senha atual incorreta."
 msgstr ""
 
-#: crates/app/ui/tema.slint:90
+#: crates/app/ui/tema.slint:95
+msgctxt "Mensagens"
+msgid "Digite os 6 dígitos do aplicativo."
+msgstr ""
+
+#: crates/app/ui/tema.slint:96
+msgctxt "Mensagens"
+msgid ""
+"Código incorreto ou já usado. Confira o relógio do celular e tente o "
+"código seguinte."
+msgstr ""
+
+#: crates/app/ui/tema.slint:97
 msgctxt "Mensagens"
 msgid ""
 "Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."
 msgstr ""
 
-#: crates/app/ui/tema.slint:91
+#: crates/app/ui/tema.slint:98
 msgctxt "Mensagens"
 msgid "Campo obrigatório."
 msgstr ""
 
-#: crates/app/ui/tema.slint:92
+#: crates/app/ui/tema.slint:99
 msgctxt "Mensagens"
 msgid "Data inválida."
 msgstr ""
 
-#: crates/app/ui/tema.slint:93
+#: crates/app/ui/tema.slint:100
 msgctxt "Mensagens"
 msgid "Antes da data inicial."
 msgstr ""
 
-#: crates/app/ui/tema.slint:94
+#: crates/app/ui/tema.slint:101
 msgctxt "Mensagens"
 msgid "Use um período de até 366 dias."
 msgstr ""
 
-#: crates/app/ui/tema.slint:95
+#: crates/app/ui/tema.slint:102
 msgctxt "Mensagens"
 msgid "Use de 1 a 365 dias."
 msgstr ""
 
-#: crates/app/ui/tema.slint:96
+#: crates/app/ui/tema.slint:103
 msgctxt "Mensagens"
 msgid "Esta unidade aceita só quantidades inteiras."
 msgstr ""
 
-#: crates/app/ui/tema.slint:97
+#: crates/app/ui/tema.slint:104
 msgctxt "Mensagens"
 msgid "Número de série repetido."
 msgstr ""
 
-#: crates/app/ui/tema.slint:98
+#: crates/app/ui/tema.slint:105
 msgctxt "Mensagens"
 msgid "Mais do que foi enviado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:99
+#: crates/app/ui/tema.slint:106
 msgctxt "Mensagens"
 msgid "Use no máximo 500 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:100
+#: crates/app/ui/tema.slint:107
 msgctxt "Mensagens"
 msgid "Use no máximo 1000 caracteres."
 msgstr ""
 
-#: crates/app/ui/tema.slint:101
+#: crates/app/ui/tema.slint:108
 msgctxt "Mensagens"
 msgid "Não pode ser antes da emissão."
 msgstr ""
 
-#: crates/app/ui/tema.slint:102
+#: crates/app/ui/tema.slint:109
 msgctxt "Mensagens"
 msgid "Não pode ser depois de hoje."
 msgstr ""
 
-#: crates/app/ui/tema.slint:103
+#: crates/app/ui/tema.slint:110
 msgctxt "Mensagens"
 msgid "Escolha uma nota de 1 a 5."
 msgstr ""
 
-#: crates/app/ui/tema.slint:104
+#: crates/app/ui/tema.slint:111
 msgctxt "Mensagens"
 msgid "Use um número inteiro de 0 a 100."
 msgstr ""
 
-#: crates/app/ui/tema.slint:105
+#: crates/app/ui/tema.slint:112
 msgctxt "Mensagens"
 msgid "Use de 1 a 36 meses."
 msgstr ""
 
-#: crates/app/ui/tema.slint:106
+#: crates/app/ui/tema.slint:113
 msgctxt "Mensagens"
 msgid "De 0 a 100, até 2 casas, acima do limite da classe B."
 msgstr ""
 
-#: crates/app/ui/tema.slint:107
+#: crates/app/ui/tema.slint:114
 msgctxt "Mensagens"
 msgid "De 0 a 100, com até 2 casas decimais."
 msgstr ""
 
-#: crates/app/ui/tema.slint:108
+#: crates/app/ui/tema.slint:115
 msgctxt "Mensagens"
 msgid "Não pode ser antes da admissão."
 msgstr ""
 
-#: crates/app/ui/tema.slint:109
+#: crates/app/ui/tema.slint:116
 msgctxt "Mensagens"
 msgid "Deve ser antes da admissão."
 msgstr ""
 
-#: crates/app/ui/tema.slint:110
+#: crates/app/ui/tema.slint:117
 msgctxt "Mensagens"
 msgid "Use um valor positivo, com até 2 casas decimais."
 msgstr ""
 
-#: crates/app/ui/tema.slint:111
+#: crates/app/ui/tema.slint:118
 msgctxt "Mensagens"
 msgid "No máximo 90 dias depois de hoje."
 msgstr ""
 
-#: crates/app/ui/tema.slint:112
+#: crates/app/ui/tema.slint:119
 msgctxt "Mensagens"
 msgid "Sobrepõe outro período de férias não cancelado."
 msgstr ""
 
-#: crates/app/ui/tema.slint:113
+#: crates/app/ui/tema.slint:120
 msgctxt "Mensagens"
 msgid "No máximo 30 dias (10 no abono pecuniário)."
 msgstr ""
 
-#: crates/app/ui/tema.slint:114
+#: crates/app/ui/tema.slint:121
 msgctxt "Mensagens"
 msgid ""
 "Este colaborador já tem usuário ou foi desligado. A lista foi atualizada."
 msgstr ""
 
-#: crates/app/ui/tema.slint:115
+#: crates/app/ui/tema.slint:122
 msgctxt "Mensagens"
 msgid "Informe ou marque ao menos um número de série."
 msgstr ""

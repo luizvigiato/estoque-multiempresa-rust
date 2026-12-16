@@ -6,11 +6,11 @@
 use super::{
     auditoria, colaboradores,
     documentos::{self, Arquivos, ArquivosNativos},
-    empresa, estoque, filiais, inicio,
+    dois_fatores, empresa, estoque, filiais, inicio,
     itens::{self, Pendente},
     notas, parceiros, perfis, produtos, relatorios, senha, transferencias, usuarios,
 };
-use crate::cliente::{Cliente, ErroCliente};
+use crate::cliente::{Cliente, Entrada, ErroCliente};
 use crate::config::{Config, Tema};
 use crate::estado::{
     Tela,
@@ -34,8 +34,10 @@ pub(crate) struct Estado {
     caminho: PathBuf,
     /// False ate a primeira configuracao salva: o tema fica so em memoria.
     persistir: bool,
-    cliente: Cliente,
+    pub(crate) cliente: Cliente,
     pub(crate) sessao: Option<Sessao>,
+    /// Login esperando o codigo do 2FA (so em memoria).
+    pub(crate) desafio: Option<dois_fatores::Desafio>,
     form: Formulario,
     /// Muda a cada fim de sessao; respostas de geracoes antigas sao descartadas.
     geracao: u64,
@@ -131,6 +133,7 @@ pub fn conectar_com_arquivos(
             caminho,
             persistir,
             sessao: None,
+            desafio: None,
             form: Formulario::default(),
             geracao: 0,
             cargas: 0,
@@ -240,6 +243,7 @@ fn conectar_telas(s: &Shell, janela: &AppWindow) {
     filiais::conectar(s, janela);
     usuarios::conectar(s, janela);
     senha::conectar(s, janela);
+    dois_fatores::conectar(s, janela);
     perfis::conectar(s, janela);
     auditoria::conectar(s, janela);
     produtos::conectar(s, janela);
@@ -324,35 +328,54 @@ impl Shell {
         };
         self.executar(
             async move {
-                let token = cliente.login(&pedido).await?.token;
-                let eu = cliente.com_token(token.clone()).eu().await?;
-                Ok((token, eu))
-            },
-            |s, j, (token, eu)| {
-                let mut sessao = Sessao {
-                    token,
-                    eu,
-                    filial_ativa: None,
-                };
-                // Global => "Todas as filiais" (None); senao a primeira filial atribuida.
-                sessao.filial_ativa = sessao.filiais_disponiveis().first().and_then(|f| f.0);
-                s.estado.borrow_mut().sessao = Some(sessao);
-                j.set_login_senha(SharedString::new());
-                s.lembrar_cnpj(j, cnpj);
-                // Senha temporaria: so a troca (a API recusa o resto com SENHA_EXPIRADA).
-                if s.estado
-                    .borrow()
-                    .sessao
-                    .as_ref()
-                    .is_some_and(|x| x.eu.trocar_senha)
-                {
-                    j.set_tela_atual(para_ui(Tela::Senha));
-                    return;
+                match cliente.entrar(&pedido).await? {
+                    Entrada::Sessao(r) => {
+                        let eu = cliente.com_token(r.token.clone()).eu().await?;
+                        Ok(Ok((r.token, eu)))
+                    }
+                    Entrada::Desafio(d) => Ok(Err(d.desafio)),
                 }
-                s.mostrar_sessao(j);
-                s.carregar_tela(j);
+            },
+            |s, j, r| {
+                j.set_login_senha(SharedString::new());
+                match r {
+                    Ok((token, eu)) => s.abrir_sessao(j, token, eu, cnpj),
+                    Err(desafio) => dois_fatores::pedir_codigo(s, j, desafio, cnpj),
+                }
             },
         );
+    }
+
+    /// Login concluido (com ou sem 2FA): sessao, CNPJ lembrado e a primeira tela.
+    pub(crate) fn abrir_sessao(
+        &self,
+        j: &AppWindow,
+        token: String,
+        eu: dominio::auth::RespostaEu,
+        cnpj: String,
+    ) {
+        let mut sessao = Sessao {
+            token,
+            eu,
+            filial_ativa: None,
+        };
+        // Global => "Todas as filiais" (None); senao a primeira filial atribuida.
+        sessao.filial_ativa = sessao.filiais_disponiveis().first().and_then(|f| f.0);
+        self.estado.borrow_mut().sessao = Some(sessao);
+        self.lembrar_cnpj(j, cnpj);
+        // Senha temporaria: so a troca (a API recusa o resto com SENHA_EXPIRADA).
+        if self
+            .estado
+            .borrow()
+            .sessao
+            .as_ref()
+            .is_some_and(|x| x.eu.trocar_senha)
+        {
+            j.set_tela_atual(para_ui(Tela::Senha));
+            return;
+        }
+        self.mostrar_sessao(j);
+        self.carregar_tela(j);
     }
 
     /// Guarda o CNPJ do login na configuracao, junto da URL (so se ja ha configuracao salva).
@@ -588,6 +611,7 @@ impl Shell {
     fn ir_para_login(&self, j: &AppWindow, aviso: &str) {
         let mut e = self.estado.borrow_mut();
         e.sessao = None;
+        e.desafio = None;
         e.geracao += 1;
         e.form.concluir();
         e.cargas = 0;
@@ -615,6 +639,7 @@ impl Shell {
         filiais::limpar(j);
         usuarios::limpar(j);
         senha::limpar(j);
+        dois_fatores::limpar(j);
         perfis::limpar(j);
         auditoria::limpar(j);
         produtos::limpar(j);

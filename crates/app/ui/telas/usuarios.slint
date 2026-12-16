@@ -4,7 +4,7 @@ import { Icones } from "../componentes/icones.slint";
 import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
 import { Botao, BotaoIcone, EstiloBotao } from "../componentes/botao.slint";
 import { Modal } from "../componentes/dialogo.slint";
-import { Tabela, LinhaTabela, Celula, CelulaSelo } from "../componentes/tabela.slint";
+import { Tabela, LinhaTabela, Celula, CelulaSelo, Selo } from "../componentes/tabela.slint";
 import { CabecalhoTela } from "empresa.slint";
 import { CampoCombo } from "produtos.slint";
 
@@ -15,6 +15,7 @@ export struct LinhaUsuario {
     ativo: bool,
     resumo: string, // "Perfil (filial) · ..."
     proprio: bool, // usuario da sessao: nunca oferece desativar
+    dois-fatores: bool, // 2FA ativo
 }
 
 // Indices em `opcoes-filiais` (0 = todas) e `opcoes-perfis`; `filial-inativa` = nome da
@@ -59,6 +60,9 @@ export global UsuariosUi {
     in-out property <bool> redefinir-aberto;
     in-out property <string> temporaria;
     callback redefinir-senha();
+    // Tira o 2FA do usuario selecionado (confirmado antes).
+    in-out property <bool> confirmar-remover-2fa;
+    callback remover-2fa();
     pure callback formatar-cpf(string) -> string;
 }
 
@@ -76,35 +80,52 @@ export component TelaUsuarios inherits VerticalLayout {
 
         VerticalLayout {
             alignment: center;
-            HorizontalLayout {
-                spacing: 8px;
-                // Nunca desativa a si mesmo (a API tambem recusa).
-                if root.com-selecao && !(root.atual.proprio && root.atual.ativo): Botao {
-                    texto: root.atual.ativo ? @tr("Desativar") : @tr("Reativar");
-                    estilo: EstiloBotao.secundario;
-                    clicado => { UsuariosUi.confirmar-situacao = true; }
-                }
-                // A propria senha muda pelo menu do usuario (exige a atual).
-                if root.com-selecao && !root.atual.proprio: Botao {
-                    texto: @tr("Redefinir senha");
-                    estilo: EstiloBotao.secundario;
-                    clicado => {
-                        ErroCampo.campo = "";
-                        UsuariosUi.temporaria = "";
-                        UsuariosUi.redefinir-aberto = true;
-                    }
-                }
-                Botao {
-                    texto: @tr("Atribuições");
-                    estilo: EstiloBotao.secundario;
-                    habilitado: root.com-selecao;
-                    clicado => { UsuariosUi.editar-atribuicoes(root.atual); }
-                }
-                Botao {
-                    texto: @tr("Novo usuário");
-                    clicado => { UsuariosUi.novo(); }
-                }
+            Botao {
+                texto: @tr("Novo usuário");
+                clicado => { UsuariosUi.novo(); }
             }
+        }
+    }
+
+    // Acoes do usuario selecionado numa linha propria: cabem tambem na janela minima.
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: root.com-selecao ? root.atual.nome : @tr("Selecione um usuário na lista.");
+            color: root.com-selecao ? Tema.texto : Tema.texto-suave;
+            font-size: 14px;
+            font-weight: root.com-selecao ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        // Nunca desativa a si mesmo (a API tambem recusa).
+        if root.com-selecao && !(root.atual.proprio && root.atual.ativo): Botao {
+            texto: root.atual.ativo ? @tr("Desativar") : @tr("Reativar");
+            estilo: EstiloBotao.secundario;
+            clicado => { UsuariosUi.confirmar-situacao = true; }
+        }
+        // A propria senha muda pelo menu do usuario (exige a atual).
+        if root.com-selecao && !root.atual.proprio: Botao {
+            texto: @tr("Redefinir senha");
+            estilo: EstiloBotao.secundario;
+            clicado => {
+                ErroCampo.campo = "";
+                UsuariosUi.temporaria = "";
+                UsuariosUi.redefinir-aberto = true;
+            }
+        }
+        // O proprio 2FA sai pela Seguranca da conta (exige a senha).
+        if root.com-selecao && root.atual.dois-fatores && !root.atual.proprio: Botao {
+            texto: @tr("Remover 2FA");
+            estilo: EstiloBotao.secundario;
+            clicado => { UsuariosUi.confirmar-remover-2fa = true; }
+        }
+        Botao {
+            texto: @tr("Atribuições");
+            estilo: EstiloBotao.secundario;
+            habilitado: root.com-selecao;
+            clicado => { UsuariosUi.editar-atribuicoes(root.atual); }
         }
     }
 
@@ -158,6 +179,11 @@ export component TelaUsuarios inherits VerticalLayout {
                             font-weight: 700;
                         }
                     }
+                }
+                if l.dois-fatores: Selo {
+                    texto: @tr("2FA");
+                    fundo: Tema.sucesso-suave;
+                    cor: Tema.sucesso;
                 }
                 Rectangle { }
             }

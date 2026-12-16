@@ -1,7 +1,7 @@
 //! Tela Usuarios: lista (`GET /usuarios`, com perfis e filiais para os resumos e opcoes),
 //! novo (`POST`, a partir de um colaborador existente ou com nome e CPF), atribuicoes (`PUT /usuarios/{id}/atribuicoes`, substitui todas) e
 //! desativar/reativar (`POST /usuarios/{id}/desativar|reativar`) e senha temporaria
-//! (`POST /usuarios/{id}/senha`).
+//! (`POST /usuarios/{id}/senha`) e remover o 2FA (`POST /usuarios/{id}/2fa/remover`).
 use super::shell::{Shell, erro_campo, modelo};
 use crate::cliente::ErroCliente;
 use crate::{AppWindow, ErroCampo, LinhaAtribuicao, LinhaUsuario, UsuariosUi};
@@ -70,6 +70,7 @@ pub fn linha_do_usuario(
         ativo: u.ativo,
         resumo: resumo_atribuicoes(&u.atribuicoes, filiais, todas).into(),
         proprio: u.id == eu,
+        dois_fatores: u.dois_fatores,
     }
 }
 
@@ -195,6 +196,8 @@ pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     g.on_alternar_situacao(move || alternar(()));
     let redefinir = s.com(|s, j, ()| redefinir_senha(s, j));
     g.on_redefinir_senha(move || redefinir(()));
+    let remover = s.com(|s, j, ()| remover_2fa(s, j));
+    g.on_remover_2fa(move || remover(()));
     g.on_formatar_cpf(|t| formatar_cpf(&t).into());
 }
 
@@ -468,6 +471,29 @@ fn redefinir_senha(s: &Shell, j: &AppWindow) {
     );
 }
 
+/// Tira o 2FA do usuario selecionado (perdeu o celular e os codigos de recuperacao).
+fn remover_2fa(s: &Shell, j: &AppWindow) {
+    let g = j.global::<UsuariosUi>();
+    let linha = usize::try_from(g.get_selecionada())
+        .ok()
+        .and_then(|i| g.get_linhas().row_data(i));
+    let (Some(linha), Some(cliente)) = (linha, s.estado.borrow().cliente_sessao()) else {
+        return;
+    };
+    let Ok(id) = linha.id.parse::<Uuid>() else {
+        return;
+    };
+    s.enviar(
+        &[],
+        async move { cliente.remover_2fa(id).await },
+        |s, j, ()| {
+            j.global::<UsuariosUi>().set_confirmar_remover_2fa(false);
+            j.set_aviso("DOIS_FATORES_REMOVIDO".into());
+            carregar(s);
+        },
+    );
+}
+
 /// Esquece os dados e fecha os dialogos (fim de sessao).
 pub(crate) fn limpar(j: &AppWindow) {
     let g = j.global::<UsuariosUi>();
@@ -479,6 +505,7 @@ pub(crate) fn limpar(j: &AppWindow) {
     g.set_dialogo_aberto(false);
     g.set_confirmar_situacao(false);
     g.set_redefinir_aberto(false);
+    g.set_confirmar_remover_2fa(false);
 }
 
 #[cfg(test)]

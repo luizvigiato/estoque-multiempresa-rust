@@ -1,0 +1,276 @@
+import { LineEdit, TextEdit, Spinner } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { Icones } from "../componentes/icones.slint";
+import { CartaoCentral } from "../componentes/cartao.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { Modal } from "../componentes/dialogo.slint";
+
+// Verificacao em duas etapas (lida e limpa por `telas::dois_fatores`). O desafio do login, o
+// segredo e os codigos de recuperacao so existem na memoria enquanto o passo esta aberto.
+export global DoisFatoresUi {
+    // Login: passo do codigo depois da senha certa.
+    in-out property <bool> desafio-aberto;
+    in-out property <bool> recuperacao; // codigo de recuperacao em vez do aplicativo
+    in-out property <string> codigo; // tambem o da confirmacao na ativacao
+    callback enviar-codigo();
+    callback voltar-login();
+    // Seguranca da conta.
+    in-out property <bool> seguranca-aberta;
+    in property <bool> ativo;
+    in-out property <string> senha;
+    in property <string> segredo; // base32 em grupos de 4; vazio fora da ativacao
+    in property <image> qr;
+    in property <[string]> codigos; // recuperacao: so logo depois de confirmar
+    in property <string> codigos-texto; // os mesmos, um por linha (para copiar)
+    callback abrir-seguranca();
+    callback iniciar();
+    callback confirmar();
+    callback desativar();
+    callback fechar-seguranca();
+}
+
+// Segundo passo do login: codigo do aplicativo autenticador ou de recuperacao.
+export component TelaCodigoLogin inherits CartaoCentral {
+    in property <bool> ocupado;
+
+    titulo: DoisFatoresUi.recuperacao ? @tr("Código de recuperação") : @tr("Código de verificação");
+    subtitulo: @tr("Verificação em duas etapas");
+    icone: Icones.cadeado;
+
+    Text {
+        text: DoisFatoresUi.recuperacao
+            ? @tr("Digite um dos códigos de recuperação que você guardou ao ativar a verificação. Cada código vale uma única vez.")
+            : @tr("Abra o aplicativo autenticador no celular e digite o código de 6 dígitos desta conta.");
+        color: Tema.texto-suave;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+
+    if !DoisFatoresUi.recuperacao: CampoTexto {
+        rotulo: @tr("Código de 6 dígitos");
+        dica: "000000";
+        campo: "codigo";
+        numerico: true;
+        texto <=> DoisFatoresUi.codigo;
+        habilitado: !root.ocupado;
+        // Seis digitos bastam: envia sem precisar do Enter.
+        editado => {
+            if DoisFatoresUi.codigo.character-count == 6 {
+                DoisFatoresUi.enviar-codigo();
+            }
+        }
+        confirmado => { DoisFatoresUi.enviar-codigo(); }
+        init => { self.focar(); }
+    }
+
+    if DoisFatoresUi.recuperacao: CampoTexto {
+        rotulo: @tr("Código de recuperação");
+        dica: "XXXX-XXXX-XXXX-XXXX";
+        campo: "codigo";
+        texto <=> DoisFatoresUi.codigo;
+        habilitado: !root.ocupado;
+        confirmado => { DoisFatoresUi.enviar-codigo(); }
+        init => { self.focar(); }
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        padding-top: 8px;
+
+        if root.ocupado: Spinner {
+            indeterminate: true;
+            width: 30px;
+            height: 30px;
+        }
+        Botao {
+            texto: @tr("Voltar");
+            estilo: EstiloBotao.secundario;
+            habilitado: !root.ocupado;
+            clicado => { DoisFatoresUi.voltar-login(); }
+        }
+        Botao {
+            texto: @tr("Entrar");
+            horizontal-stretch: 1;
+            habilitado: !root.ocupado && DoisFatoresUi.codigo != "";
+            clicado => { DoisFatoresUi.enviar-codigo(); }
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Tema.borda;
+    }
+
+    Botao {
+        texto: DoisFatoresUi.recuperacao ? @tr("Usar o código do aplicativo") : @tr("Usar código de recuperação");
+        estilo: EstiloBotao.fantasma;
+        habilitado: !root.ocupado;
+        clicado => {
+            DoisFatoresUi.recuperacao = !DoisFatoresUi.recuperacao;
+            DoisFatoresUi.codigo = "";
+            ErroCampo.campo = "";
+        }
+    }
+}
+
+enum EtapaSeguranca { desligado, ativando, codigos, ligado }
+
+// Caixa de destaque (aviso ou situacao) com icone.
+component Destaque inherits Rectangle {
+    in property <string> texto;
+    in property <string> icone;
+    in property <color> cor;
+
+    background: cor.with-alpha(0.12);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: cor.with-alpha(0.35);
+    height: i-linha.preferred-height;
+
+    i-linha := HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        Path {
+            width: 20px;
+            height: 20px;
+            commands: root.icone;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: root.cor;
+            stroke-width: 1.8px;
+        }
+        Text {
+            text: root.texto;
+            color: Tema.texto;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+// Seguranca da conta (menu do usuario): ativar com QR ou chave + confirmacao, mostrar os
+// codigos de recuperacao uma unica vez e desativar com a senha.
+export component DialogoSeguranca inherits Modal {
+    property <EtapaSeguranca> etapa: DoisFatoresUi.codigos.length > 0 ? EtapaSeguranca.codigos
+        : DoisFatoresUi.segredo != "" ? EtapaSeguranca.ativando
+        : DoisFatoresUi.ativo ? EtapaSeguranca.ligado : EtapaSeguranca.desligado;
+
+    titulo: @tr("Segurança da conta");
+    largura: 480px;
+    com-cancelar: etapa != EtapaSeguranca.codigos;
+    perigoso: etapa == EtapaSeguranca.ligado;
+    texto-cancelar: etapa == EtapaSeguranca.ativando ? @tr("Cancelar") : @tr("Fechar");
+    texto-confirmar: etapa == EtapaSeguranca.desligado ? @tr("Ativar 2FA")
+        : etapa == EtapaSeguranca.ativando ? @tr("Confirmar")
+        : etapa == EtapaSeguranca.codigos ? @tr("Copiei os códigos")
+        : @tr("Desativar 2FA");
+    confirmar => {
+        if etapa == EtapaSeguranca.desligado {
+            DoisFatoresUi.iniciar();
+        } else if etapa == EtapaSeguranca.ativando {
+            DoisFatoresUi.confirmar();
+        } else if etapa == EtapaSeguranca.codigos {
+            DoisFatoresUi.fechar-seguranca();
+        } else {
+            DoisFatoresUi.desativar();
+        }
+    }
+    cancelar => {
+        DoisFatoresUi.fechar-seguranca();
+        root.aviso = "";
+    }
+
+    if etapa == EtapaSeguranca.desligado || etapa == EtapaSeguranca.ligado: VerticalLayout {
+        spacing: 12px;
+        Destaque {
+            cor: etapa == EtapaSeguranca.ligado ? Tema.sucesso : Tema.alerta;
+            icone: etapa == EtapaSeguranca.ligado ? Icones.cadeado : Icones.alerta;
+            texto: etapa == EtapaSeguranca.ligado
+                ? @tr("A verificação em duas etapas está ativa. Ao entrar, além da senha, o app pede o código do aplicativo autenticador.")
+                : @tr("A verificação em duas etapas está desativada. Ative para pedir, além da senha, um código do aplicativo autenticador do celular.");
+        }
+        CampoTexto {
+            rotulo: etapa == EtapaSeguranca.ligado ? @tr("Sua senha, para desativar") : @tr("Sua senha, para ativar");
+            campo: "senha";
+            senha: true;
+            texto <=> DoisFatoresUi.senha;
+            habilitado: !root.ocupado;
+            confirmado => { root.confirmar(); }
+            init => { self.focar(); }
+        }
+    }
+
+    if etapa == EtapaSeguranca.ativando: VerticalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("1. No aplicativo autenticador, adicione uma conta lendo o QR code abaixo.");
+            color: Tema.texto;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: center;
+            // Fundo branco sempre (a margem clara ja vem na imagem); 3 px por modulo, inteiro,
+            // para as bordas dos modulos ficarem nitidas.
+            Rectangle {
+                width: DoisFatoresUi.qr.width * 3px;
+                height: DoisFatoresUi.qr.height * 3px;
+                background: white;
+                border-radius: 6px;
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: DoisFatoresUi.qr;
+                    image-rendering: pixelated;
+                    accessible-role: image;
+                    accessible-label: @tr("QR code da verificação em duas etapas");
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: @tr("Sem câmera? Digite esta chave no aplicativo:");
+                color: Tema.texto-suave;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+            LineEdit {
+                text: DoisFatoresUi.segredo;
+                read-only: true;
+                font-size: 14px;
+                horizontal-alignment: center;
+                accessible-label: @tr("Chave da verificação em duas etapas");
+            }
+        }
+        CampoTexto {
+            rotulo: @tr("2. Digite o código de 6 dígitos que o aplicativo mostra");
+            dica: "000000";
+            campo: "codigo";
+            numerico: true;
+            texto <=> DoisFatoresUi.codigo;
+            habilitado: !root.ocupado;
+            confirmado => { DoisFatoresUi.confirmar(); }
+            init => { self.focar(); }
+        }
+    }
+
+    if etapa == EtapaSeguranca.codigos: VerticalLayout {
+        spacing: 12px;
+        Destaque {
+            cor: Tema.alerta;
+            icone: Icones.alerta;
+            texto: @tr("Guarde estes códigos de recuperação em lugar seguro, fora do computador. Cada um entra uma única vez se você perder o celular. Eles não serão mostrados de novo.");
+        }
+        TextEdit {
+            height: 196px;
+            text: DoisFatoresUi.codigos-texto;
+            read-only: true;
+            font-size: 15px;
+            accessible-label: @tr("Códigos de recuperação");
+        }
+    }
+}

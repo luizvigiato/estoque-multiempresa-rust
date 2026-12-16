@@ -12,6 +12,7 @@ import { TelaSobre } from "telas/sobre.slint";
 import { TelaEmpresa, EmpresaUi } from "telas/empresa.slint";
 import { TelaFiliais, DialogoFilial, FiliaisUi, LinhaFilial } from "telas/filiais.slint";
 import { TelaTrocarSenha, DialogoTrocarSenha, SenhaUi } from "telas/senha.slint";
+import { TelaCodigoLogin, DialogoSeguranca, DoisFatoresUi } from "telas/dois_fatores.slint";
 import { TelaUsuarios, DialogoUsuario, DialogoRedefinirSenha, UsuariosUi, LinhaUsuario, LinhaAtribuicao } from "telas/usuarios.slint";
 import { TelaPerfis, DialogoPerfil, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao } from "telas/perfis.slint";
 import { TelaAuditoria, AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca } from "telas/auditoria.slint";
@@ -27,7 +28,7 @@ import { TelaRelatorios, RelatoriosUi, ColunaRelatorio, LinhaRelatorio, ParRelat
 import { ErroCampo } from "componentes/campo_texto.slint";
 
 export { Tema, Mensagens, PerfilUi, PainelUi, CartaoPainel, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
-export { SenhaUi, UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
+export { SenhaUi, DoisFatoresUi, UsuariosUi, LinhaUsuario, LinhaAtribuicao, PerfisUi, Rotulos, LinhaPerfil, ItemPermissao }
 export { AuditoriaUi, LinhaAuditoria, LinhaDiferenca, TipoDiferenca }
 export { ProdutosUi, LinhaProduto, ParceirosUi, LinhaParceiro, LinhaProdutoFornecido, ResumoQualidade, BarraMes, LinhaAvaliacao }
 export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
@@ -206,7 +207,7 @@ export component AppWindow inherits Window {
             }
         }
 
-        if tela-atual == Tela.login: TelaLogin {
+        if tela-atual == Tela.login && !DoisFatoresUi.desafio-aberto: TelaLogin {
             width: 100%;
             height: 100%;
             cnpj <=> root.login-cnpj;
@@ -220,6 +221,13 @@ export component AppWindow inherits Window {
                 root.aviso = "";
                 root.tela-atual = Tela.configuracao;
             }
+        }
+
+        // Senha certa de quem tem 2FA: falta o codigo.
+        if tela-atual == Tela.login && DoisFatoresUi.desafio-aberto: TelaCodigoLogin {
+            width: 100%;
+            height: 100%;
+            ocupado: root.ocupado;
         }
 
         if tela-atual == Tela.senha: TelaTrocarSenha {
@@ -339,7 +347,7 @@ export component AppWindow inherits Window {
                         background: Tema.borda;
                     }
 
-                    // Menu do usuario: abre as acoes da conta (trocar senha).
+                    // Menu do usuario: abre as acoes da conta (trocar senha, seguranca).
                     Rectangle {
                         border-radius: 8px;
                         background: i-toque-usuario.has-hover || root.menu-usuario ? Tema.realce : transparent;
@@ -677,6 +685,15 @@ export component AppWindow inherits Window {
                         SenhaUi.dialogo-aberto = true;
                     }
                 }
+                Botao {
+                    texto: @tr("Segurança da conta");
+                    estilo: EstiloBotao.fantasma;
+                    clicado => {
+                        root.menu-usuario = false;
+                        root.aviso = "";
+                        DoisFatoresUi.abrir-seguranca();
+                    }
+                }
             }
         }
     }
@@ -686,6 +703,29 @@ export component AppWindow inherits Window {
         height: 100%;
         ocupado: root.ocupado;
         aviso <=> root.aviso;
+    }
+
+    if DoisFatoresUi.seguranca-aberta && !autenticacao: DialogoSeguranca {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+    }
+
+    if UsuariosUi.confirmar-remover-2fa && !autenticacao && UsuariosUi.selecionada >= 0: Dialogo {
+        width: 100%;
+        height: 100%;
+        ocupado: root.ocupado;
+        aviso <=> root.aviso;
+        perigoso: true;
+        titulo: @tr("Remover 2FA");
+        mensagem: @tr("{} passará a entrar só com a senha até ativar a verificação em duas etapas de novo. Use quando a pessoa perdeu o celular e os códigos de recuperação.", UsuariosUi.linhas[UsuariosUi.selecionada].nome);
+        texto-confirmar: @tr("Remover");
+        confirmar => { UsuariosUi.remover-2fa(); }
+        cancelar => {
+            UsuariosUi.confirmar-remover-2fa = false;
+            root.aviso = "";
+        }
     }
 
     if UsuariosUi.redefinir-aberto && !autenticacao && UsuariosUi.selecionada >= 0: DialogoRedefinirSenha {

@@ -36,7 +36,7 @@ pub const ENTIDADES: [&str; 21] = [
 ];
 
 /// Acoes que a API registra (rotulos em `AuditoriaUi.rotulo-acao`).
-pub const ACOES: [&str; 18] = [
+pub const ACOES: [&str; 31] = [
     "criar",
     "atualizar",
     "excluir",
@@ -55,6 +55,19 @@ pub const ACOES: [&str; 18] = [
     "baixar",
     "ver_sensivel",
     "exportar",
+    "trocar_senha",
+    "trocar_senha_falha",
+    "redefinir_senha",
+    "iniciar_2fa",
+    "iniciar_2fa_falha",
+    "ativar_2fa",
+    "confirmar_2fa_falha",
+    "desativar_2fa",
+    "desativar_2fa_falha",
+    "remover_2fa",
+    "login_desafio",
+    "login_2fa_falha",
+    "recuperacao_usada",
 ];
 
 /// Consulta em andamento: filtros aplicados (com o cursor da proxima pagina) e

@@ -2,6 +2,7 @@
 pub mod auditoria;
 pub mod colaboradores;
 pub mod documentos;
+pub mod dois_fatores;
 pub mod empresa;
 pub mod estoque;
 pub mod filiais;

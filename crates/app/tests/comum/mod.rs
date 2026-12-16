@@ -10,9 +10,23 @@ use uuid::Uuid;
 
 /// Sobe a API real em processo numa porta livre; devolve a URL base.
 pub async fn subir_api(pool: PgPool) -> String {
+    subir(api::estado::Estado::novo(pool)).await
+}
+
+/// Como `subir_api`, com `API_CHAVE_2FA` configurada (2FA disponivel).
+pub async fn subir_api_2fa(pool: PgPool) -> String {
+    let chave = api::auth::cifra::Chave2fa::de_hex(&"7a".repeat(32)).unwrap();
+    subir(api::estado::Estado {
+        chave_2fa: Some(std::sync::Arc::new(chave)),
+        ..api::estado::Estado::novo(pool)
+    })
+    .await
+}
+
+async fn subir(estado: api::estado::Estado) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    let api = api::app(api::estado::Estado::novo(pool));
+    let api = api::app(estado);
     tokio::spawn(async move {
         axum::serve(
             listener,

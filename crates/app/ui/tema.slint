@@ -45,6 +45,7 @@ export global Mensagens {
         if codigo == "URL_INVALIDA" { return @tr("Endereço inválido. Use https:// (http:// só para este computador)."); }
         if codigo == "PERFIL_EM_USO" { return @tr("Este perfil está atribuído a usuários e não pode ser excluído. Remova as atribuições antes."); }
         if codigo == "TRANSFERENCIA_NAO_PENDENTE" { return @tr("Esta transferência já foi recebida ou cancelada. A lista foi atualizada."); }
+        if codigo == "DESAFIO_VENCIDO" { return @tr("O tempo para digitar o código acabou. Entre de novo com a senha."); }
         if codigo == "FALHA_AO_SALVAR" { return @tr("Não foi possível salvar a configuração."); }
         @tr("Erro inesperado.")
     }
@@ -67,6 +68,9 @@ export global Mensagens {
         if chave == "RELATORIO_EXPORTADO" { return @tr("Relatório exportado e salvo."); }
         if chave == "SENHA_TROCADA" { return @tr("Senha trocada. As outras sessões foram encerradas."); }
         if chave == "SENHA_REDEFINIDA" { return @tr("Senha redefinida. O usuário terá de trocá-la ao entrar."); }
+        if chave == "DOIS_FATORES_ATIVADO" { return @tr("Verificação em duas etapas ativada."); }
+        if chave == "DOIS_FATORES_DESATIVADO" { return @tr("Verificação em duas etapas desativada."); }
+        if chave == "DOIS_FATORES_REMOVIDO" { return @tr("Verificação em duas etapas removida. O usuário entra só com a senha."); }
         if chave == "FILIAL_ATIVA_TROCADA" { return @tr("Alterações salvas. A filial ativa deixou de estar disponível; o seletor mudou de filial."); }
         erro(chave)
     }
@@ -76,6 +80,7 @@ export global Mensagens {
             || chave == "TRANSFERENCIA_ENVIADA" || chave == "TRANSFERENCIA_RECEBIDA" || chave == "TRANSFERENCIA_CANCELADA"
             || chave == "DOCUMENTO_ENVIADO" || chave == "DOCUMENTO_BAIXADO" || chave == "DOCUMENTO_REMOVIDO" || chave == "RELATORIO_EXPORTADO"
             || chave == "SENHA_TROCADA" || chave == "SENHA_REDEFINIDA"
+            || chave == "DOIS_FATORES_ATIVADO" || chave == "DOIS_FATORES_DESATIVADO" || chave == "DOIS_FATORES_REMOVIDO"
     }
 
     /// Mensagem curta sob um campo destacado.
@@ -87,6 +92,8 @@ export global Mensagens {
         if codigo == "SENHA_IGUAL" { return @tr("Escolha uma senha diferente da atual."); }
         if codigo == "SENHAS_DIFERENTES" { return @tr("As senhas não conferem."); }
         if codigo == "SENHA_ATUAL_ERRADA" { return @tr("Senha atual incorreta."); }
+        if codigo == "CODIGO_6_DIGITOS" { return @tr("Digite os 6 dígitos do aplicativo."); }
+        if codigo == "CODIGO_INVALIDO" { return @tr("Código incorreto ou já usado. Confira o relógio do celular e tente o código seguinte."); }
         if codigo == "FILIAL_INATIVA" { return @tr("Uma atribuição aponta para filial inativa; escolha outra ou remova a linha."); }
         if codigo == "OBRIGATORIO" { return @tr("Campo obrigatório."); }
         if codigo == "DATA_INVALIDA" { return @tr("Data inválida."); }

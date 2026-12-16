@@ -4741,3 +4741,219 @@ msgstr "Change your password"
 msgctxt "TelaUsuarios"
 msgid "Redefinir senha"
 msgstr "Reset password"
+
+msgctxt "AppWindow"
+msgid "Remover"
+msgstr "Remove"
+
+msgctxt "AppWindow"
+msgid "Remover 2FA"
+msgstr "Remove 2FA"
+
+msgctxt "AppWindow"
+msgid "Segurança da conta"
+msgstr "Account security"
+
+msgctxt "AppWindow"
+msgid "{} passará a entrar só com a senha até ativar a verificação em duas etapas de novo. Use quando a pessoa perdeu o celular e os códigos de recuperação."
+msgstr "{} will sign in with the password only until two-step verification is turned on again. Use this when the person lost their phone and their recovery codes."
+
+msgctxt "AuditoriaUi"
+msgid "2FA ativado"
+msgstr "2FA enabled"
+
+msgctxt "AuditoriaUi"
+msgid "2FA desativado"
+msgstr "2FA disabled"
+
+msgctxt "AuditoriaUi"
+msgid "2FA removido pelo administrador"
+msgstr "2FA removed by administrator"
+
+msgctxt "AuditoriaUi"
+msgid "Ativação do 2FA iniciada"
+msgstr "2FA setup started"
+
+msgctxt "AuditoriaUi"
+msgid "Ativação do 2FA recusada"
+msgstr "2FA setup refused"
+
+msgctxt "AuditoriaUi"
+msgid "Confirmação do 2FA recusada"
+msgstr "2FA confirmation refused"
+
+msgctxt "AuditoriaUi"
+msgid "Código 2FA recusado"
+msgstr "2FA code refused"
+
+msgctxt "AuditoriaUi"
+msgid "Código de recuperação usado"
+msgstr "Recovery code used"
+
+msgctxt "AuditoriaUi"
+msgid "Desativação do 2FA recusada"
+msgstr "2FA disabling refused"
+
+msgctxt "AuditoriaUi"
+msgid "Senha aceita, aguardando código 2FA"
+msgstr "Password accepted, awaiting 2FA code"
+
+msgctxt "AuditoriaUi"
+msgid "Senha redefinida pelo administrador"
+msgstr "Password reset by administrator"
+
+msgctxt "AuditoriaUi"
+msgid "Troca de senha"
+msgstr "Password change"
+
+msgctxt "AuditoriaUi"
+msgid "Troca de senha recusada"
+msgstr "Password change refused"
+
+msgctxt "DialogoSeguranca"
+msgid "1. No aplicativo autenticador, adicione uma conta lendo o QR code abaixo."
+msgstr "1. In your authenticator app, add an account by scanning the QR code below."
+
+msgctxt "DialogoSeguranca"
+msgid "2. Digite o código de 6 dígitos que o aplicativo mostra"
+msgstr "2. Enter the 6-digit code the app shows"
+
+msgctxt "DialogoSeguranca"
+msgid "A verificação em duas etapas está ativa. Ao entrar, além da senha, o app pede o código do aplicativo autenticador."
+msgstr "Two-step verification is on. When signing in, besides the password, the app asks for the code from your authenticator app."
+
+msgctxt "DialogoSeguranca"
+msgid "A verificação em duas etapas está desativada. Ative para pedir, além da senha, um código do aplicativo autenticador do celular."
+msgstr "Two-step verification is off. Turn it on to require, besides the password, a code from the authenticator app on your phone."
+
+msgctxt "DialogoSeguranca"
+msgid "Ativar 2FA"
+msgstr "Turn on 2FA"
+
+msgctxt "DialogoSeguranca"
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgctxt "DialogoSeguranca"
+msgid "Chave da verificação em duas etapas"
+msgstr "Two-step verification key"
+
+msgctxt "DialogoSeguranca"
+msgid "Confirmar"
+msgstr "Confirm"
+
+msgctxt "DialogoSeguranca"
+msgid "Copiei os códigos"
+msgstr "I copied the codes"
+
+msgctxt "DialogoSeguranca"
+msgid "Códigos de recuperação"
+msgstr "Recovery codes"
+
+msgctxt "DialogoSeguranca"
+msgid "Desativar 2FA"
+msgstr "Turn off 2FA"
+
+msgctxt "DialogoSeguranca"
+msgid "Fechar"
+msgstr "Close"
+
+msgctxt "DialogoSeguranca"
+msgid "Guarde estes códigos de recuperação em lugar seguro, fora do computador. Cada um entra uma única vez se você perder o celular. Eles não serão mostrados de novo."
+msgstr "Keep these recovery codes somewhere safe, off this computer. Each one signs you in once if you lose your phone. They will not be shown again."
+
+msgctxt "DialogoSeguranca"
+msgid "QR code da verificação em duas etapas"
+msgstr "Two-step verification QR code"
+
+msgctxt "DialogoSeguranca"
+msgid "Segurança da conta"
+msgstr "Account security"
+
+msgctxt "DialogoSeguranca"
+msgid "Sem câmera? Digite esta chave no aplicativo:"
+msgstr "No camera? Enter this key in the app:"
+
+msgctxt "DialogoSeguranca"
+msgid "Sua senha, para ativar"
+msgstr "Your password, to turn it on"
+
+msgctxt "DialogoSeguranca"
+msgid "Sua senha, para desativar"
+msgstr "Your password, to turn it off"
+
+msgctxt "Mensagens"
+msgid "Código incorreto ou já usado. Confira o relógio do celular e tente o código seguinte."
+msgstr "Wrong or already used code. Check your phone's clock and try the next code."
+
+msgctxt "Mensagens"
+msgid "Digite os 6 dígitos do aplicativo."
+msgstr "Enter the 6 digits from the app."
+
+msgctxt "Mensagens"
+msgid "O tempo para digitar o código acabou. Entre de novo com a senha."
+msgstr "Time to enter the code ran out. Sign in again with your password."
+
+msgctxt "Mensagens"
+msgid "Verificação em duas etapas ativada."
+msgstr "Two-step verification turned on."
+
+msgctxt "Mensagens"
+msgid "Verificação em duas etapas desativada."
+msgstr "Two-step verification turned off."
+
+msgctxt "Mensagens"
+msgid "Verificação em duas etapas removida. O usuário entra só com a senha."
+msgstr "Two-step verification removed. The user signs in with the password only."
+
+msgctxt "TelaCodigoLogin"
+msgid "Abra o aplicativo autenticador no celular e digite o código de 6 dígitos desta conta."
+msgstr "Open the authenticator app on your phone and enter the 6-digit code for this account."
+
+msgctxt "TelaCodigoLogin"
+msgid "Código de verificação"
+msgstr "Verification code"
+
+msgctxt "TelaCodigoLogin"
+msgid "Código de 6 dígitos"
+msgstr "6-digit code"
+
+msgctxt "TelaCodigoLogin"
+msgid "Código de recuperação"
+msgstr "Recovery code"
+
+msgctxt "TelaCodigoLogin"
+msgid "Digite um dos códigos de recuperação que você guardou ao ativar a verificação. Cada código vale uma única vez."
+msgstr "Enter one of the recovery codes you saved when turning on verification. Each code works only once."
+
+msgctxt "TelaCodigoLogin"
+msgid "Entrar"
+msgstr "Sign in"
+
+msgctxt "TelaCodigoLogin"
+msgid "Usar código de recuperação"
+msgstr "Use a recovery code"
+
+msgctxt "TelaCodigoLogin"
+msgid "Usar o código do aplicativo"
+msgstr "Use the app code"
+
+msgctxt "TelaCodigoLogin"
+msgid "Verificação em duas etapas"
+msgstr "Two-step verification"
+
+msgctxt "TelaCodigoLogin"
+msgid "Voltar"
+msgstr "Back"
+
+msgctxt "TelaUsuarios"
+msgid "2FA"
+msgstr "2FA"
+
+msgctxt "TelaUsuarios"
+msgid "Remover 2FA"
+msgstr "Remove 2FA"
+
+msgctxt "TelaUsuarios"
+msgid "Selecione um usuário na lista."
+msgstr "Select a user in the list."

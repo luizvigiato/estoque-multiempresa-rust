@@ -191,6 +191,7 @@ fn todas_mensagens_de_erro_cobertas() {
             "URL_INVALIDA",
             "PERFIL_EM_USO",
             "FALHA_AO_SALVAR",
+            "DESAFIO_VENCIDO",
         ]
         .map(String::from),
     );
@@ -206,6 +207,9 @@ fn todas_mensagens_de_erro_cobertas() {
         "FILIAL_ATIVA_TROCADA",
         "SENHA_TROCADA",
         "SENHA_REDEFINIDA",
+        "DOIS_FATORES_ATIVADO",
+        "DOIS_FATORES_DESATIVADO",
+        "DOIS_FATORES_REMOVIDO",
     ] {
         let t = m.invoke_texto(k.into());
         assert!(!t.is_empty() && t != FALLBACK, "aviso sem mensagem: {k}");
@@ -216,6 +220,8 @@ fn todas_mensagens_de_erro_cobertas() {
         "SENHA_IGUAL",
         "SENHAS_DIFERENTES",
         "SENHA_ATUAL_ERRADA",
+        "CODIGO_6_DIGITOS",
+        "CODIGO_INVALIDO",
         "FILIAL_INATIVA",
         "DATA_INVALIDA",
         "PERIODO_INVALIDO",
