@@ -28,18 +28,18 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@1.99 # fixo: lint novo do clippy não quebra o CI sem aviso
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99; fixo: lint novo do clippy não quebra o CI sem aviso
         with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Dependencias de sistema do app (Slint)
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev gettext
       - name: Inicializar banco
         run: psql -h localhost -U postgres -f docker/postgres/init.sql
       - name: Catalogos de traducao validos
         run: msgfmt --check -o /dev/null crates/app/lang/estoque.pot && msgfmt --check -o /dev/null crates/app/lang/en/LC_MESSAGES/app.po
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
         with:
           tool: cargo-audit
       # Os dois avisos ignorados vem so dos drivers MySQL/SQLite opcionais do sqlx, que

@@ -11,7 +11,7 @@ Cobre produtos, estoque como livro-razão (com lote, validade e número de séri
 | ![Login com CNPJ da empresa, e-mail e senha](docs/imagens/login.png) | ![Início com os cartões do painel](docs/imagens/inicio.png) |
 | Login por empresa (CNPJ + e-mail + senha), com 2FA opcional | Início: painel de alertas da filial ativa |
 | ![Edição de produto com foto](docs/imagens/produtos.png) | ![Aba Qualidade de um fornecedor classe A](docs/imagens/fornecedor-qualidade.png) |
-| Produto com foto, EAN-13 e NCM validados e estoque mínimo por filial | Qualidade do fornecedor: conferências, avaliações e histórico de 12 meses |
+| Produto com foto (enviada para a captura; o seed não cria fotos), EAN-13 e NCM validados e estoque mínimo por filial | Qualidade do fornecedor: conferências, avaliações e histórico de 12 meses |
 | ![Prévia do relatório de posição de estoque](docs/imagens/relatorios.png) | ![Trilha de auditoria no tema escuro, com a verificação "Trilha íntegra"](docs/imagens/auditoria-escuro.png) |
 | Prévia de relatório na tela, exportação em CSV e PDF | Trilha de auditoria (tema escuro) depois de “Verificar integridade” |
 
@@ -254,7 +254,9 @@ cargo install cargo-packager --version 0.11.8 --locked
 cargo packager --release -p app -o dist
 ```
 
-**Publicar uma versão**: suba `version` em `crates/app/Cargo.toml`, faça o commit e envie a tag correspondente (`git tag v0.2.0 && git push origin v0.2.0`). O workflow confere se a tag bate com a versão do crate, gera os pacotes nos três sistemas e cria um release **em rascunho** com os arquivos anexados.
+**Publicar uma versão**: suba `version` em `crates/app/Cargo.toml`, faça o commit, espere o CI ficar verde nesse commit e só então envie a tag correspondente (`git tag v0.2.0 && git push origin v0.2.0`). O workflow de release não roda os testes (eles precisam do Postgres, que só sobe em runner Linux): **marque só commits com CI verde**. Ele confere se a tag bate com a versão do crate, gera os pacotes nos três sistemas e cria um release **em rascunho** com os arquivos anexados. Se um sistema falhar, o rascunho sai com os formatos que deram certo.
+
+**Ensaio sem tag**: em **Actions → Release → Run workflow** o mesmo workflow gera os instaladores e os deixa como artefatos da execução, sem conferir tag nem criar release.
 
 Só o `.deb` foi testado de ponta a ponta: instalado num Debian limpo, sem bibliotecas faltando, e aberto sob Xvfb. Os demais formatos saem do CI e não foram testados em máquina real.
 
@@ -318,7 +320,7 @@ Nos testes, `DATABASE_URL` é o superusuário, porque cada `#[sqlx::test]` cria 
 - **503 testes** em 55 binários de teste (domínio, API, app e CLI), todos passando. Entre eles: isolamento entre empresas, permissões por filial, concorrência no saldo, auditoria conferida linha a linha em cada rota de escrita, adulteração detectada pela âncora, 2FA com TOTP calculado e o seed com a cadeia válida.
 - **Clippy pedante** no workspace inteiro (`clippy::pedantic`), com `-D warnings` no CI.
 - **`cargo audit`** no CI. Dois avisos são ignorados de propósito: vêm só dos drivers MySQL/SQLite opcionais do sqlx, que aparecem no `Cargo.lock` mas não são compilados.
-- **CI** (GitHub Actions, Rust 1.99 fixo): `cargo fmt --check`, clippy, testes contra PostgreSQL 18 e `msgfmt --check` nos catálogos de tradução.
+- **CI** (GitHub Actions, Rust 1.99 fixo, actions de terceiros fixadas por SHA de commit): `cargo fmt --check`, clippy, testes contra PostgreSQL 18 e `msgfmt --check` nos catálogos de tradução.
 
 ## Limites conhecidos
 

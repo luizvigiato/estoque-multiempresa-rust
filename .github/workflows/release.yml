@@ -1,8 +1,12 @@
 name: Release
 
+# Os testes precisam do Postgres (servico so existe em runner Linux) e ja rodam no CI:
+# crie a tag so num commit com CI verde. `workflow_dispatch` e o ensaio: gera os
+# instaladores como artefatos, sem conferir a tag nem criar release.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,23 +21,24 @@ jobs:
         os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@1.99
-      - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@d7828c2ed39c218db364800868e9ed9d0a58324c # 1.99
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
         with:
           tool: cargo-packager@0.11.8
       - name: Dependencias de sistema do app (Slint)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev
       - name: Tag igual a versao do app
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
           versao=$(cargo pkgid -p app | sed 's/.*[#@]//')
           test "${GITHUB_REF_NAME#v}" = "$versao" || { echo "tag $GITHUB_REF_NAME != versao $versao do crates/app"; exit 1; }
       # Cada SO gera só os formatos dele (.deb/.AppImage, .msi, .dmg); os demais são ignorados.
       - run: cargo packager --release -p app -o dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pacotes-${{ matrix.os }}
           path: |
@@ -45,11 +50,13 @@ jobs:
 
   release:
     needs: pacotes
+    # Sai com os formatos que deram certo: um SO falhando nao segura os outros.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: pacotes-*
           path: dist
@@ -58,4 +65,9 @@ jobs:
       - name: Criar release em rascunho
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --generate-notes
+        shell: bash
+        run: |
+          shopt -s nullglob
+          arquivos=(dist/*.deb dist/*.AppImage dist/*.msi dist/*.dmg)
+          test ${#arquivos[@]} -gt 0 || { echo "nenhum instalador gerado"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" "${arquivos[@]}" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --generate-notes
