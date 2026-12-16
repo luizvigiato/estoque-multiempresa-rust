@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  pacotes:
+    name: Instaladores (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu-22.04: glibc mais antiga, o .deb/.AppImage roda em mais distribuições.
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.99
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@0.11.8
+      - name: Dependencias de sistema do app (Slint)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev
+      - name: Tag igual a versao do app
+        shell: bash
+        run: |
+          versao=$(cargo pkgid -p app | sed 's/.*[#@]//')
+          test "${GITHUB_REF_NAME#v}" = "$versao" || { echo "tag $GITHUB_REF_NAME != versao $versao do crates/app"; exit 1; }
+      # Cada SO gera só os formatos dele (.deb/.AppImage, .msi, .dmg); os demais são ignorados.
+      - run: cargo packager --release -p app -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacotes-${{ matrix.os }}
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.msi
+            dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: pacotes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pacotes-*
+          path: dist
+          merge-multiple: true
+      # Rascunho: os instaladores não são assinados; revise e publique à mão.
+      - name: Criar release em rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --generate-notes

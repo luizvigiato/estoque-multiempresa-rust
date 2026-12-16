@@ -2,9 +2,17 @@
 name = "app"
 version = "0.1.0"
 edition.workspace = true
+authors = ["Luiz Vigiato"]
+description = "Controle de estoque multiempresa: aplicativo de mesa"
+license = "LicenseRef-Proprietary"
+publish = false
 
 [lints]
 workspace = true
+
+[[bin]]
+name = "estoque-app"
+path = "src/main.rs"
 
 [dependencies]
 chrono = "0.4.46"
@@ -36,3 +44,20 @@ api = { path = "../api" }
 uuid = { version = "1.29.3", features = ["v4"] }
 rust_decimal_macros = "1.40.0"
 i-slint-backend-testing = "=1.19.1"
+
+# Instaladores: `cargo packager --release` (na raiz do workspace).
+[package.metadata.packager]
+product-name = "Estoque"
+identifier = "br.estoque.estoque-app" # mesmo qualificador do ProjectDirs (config.rs)
+before-packaging-command = "cargo build --release --locked -p app"
+publisher = "Luiz Vigiato"
+copyright = "© Luiz Vigiato. Todos os direitos reservados."
+category = "Business"
+icons = ["icones/32x32.png", "icones/128x128.png", "icones/256x256.png", "icones/512x512.png", "icones/icone.ico"]
+formats = ["deb", "appimage", "wix", "dmg"]
+long-description = "Aplicativo de mesa do sistema de controle de estoque multiempresa: produtos, notas, transferências, fornecedores, colaboradores, relatórios e trilha de auditoria. Conecta-se à API do servidor."
+
+[package.metadata.packager.deb]
+# Só libfontconfig é ligada; as demais o Slint/winit abrem com dlopen (conferido no binário).
+# ca-certificates: o cliente HTTPS lê os certificados do sistema e não abre sem eles.
+depends = ["libc6", "libgcc-s1", "libfontconfig1", "libxkbcommon0", "libxkbcommon-x11-0", "libwayland-client0", "libwayland-egl1", "libx11-6", "libx11-xcb1", "libxcb1", "libxcursor1", "libxi6", "libxrender1", "libegl1", "libgl1", "libdbus-1-3", "ca-certificates"]
