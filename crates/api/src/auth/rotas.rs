@@ -149,7 +149,8 @@ pub(super) async fn abrir_sessao(
     (status = 202, body = DesafioLogin,
         description = "2FA ativo: falta o codigo em POST /auth/2fa (desafio vale 5 min)"),
     (status = 401, description = "CREDENCIAIS_INVALIDAS"),
-    (status = 423, description = "USUARIO_BLOQUEADO"),
+    (status = 423, description = "USUARIO_BLOQUEADO (so com a senha certa; senha errada \
+        durante o bloqueio recebe CREDENCIAIS_INVALIDAS)"),
     (status = 429, description = "MUITAS_TENTATIVAS"),
     (status = 503, description = "SERVIDOR_OCUPADO; INDISPONIVEL (usuario com 2FA e servidor \
         sem API_CHAVE_2FA)"),
@@ -186,8 +187,8 @@ pub async fn login(
     };
 
     // Argon2 sem transacao nem conexao: nao prende o pool nem a linha do usuario.
-    // Confere mesmo se inativo: o tempo de resposta nao revela o estado da conta.
-    let senha_ok = !bloqueado && conferir(&estado, pedido.senha, hash.clone()).await?;
+    // Confere mesmo se inativo ou bloqueado: o tempo de resposta nao revela o estado da conta.
+    let senha_ok = conferir(&estado, pedido.senha, hash.clone()).await?;
 
     let ctx = Contexto {
         empresa_id,
@@ -205,10 +206,16 @@ pub async fn login(
         .fetch_one(&mut *tx)
         .await?;
     if bloqueado || bloqueado_atual {
-        // A falha que aplicou o bloqueio ja esta auditada (`bloqueou`); auditar cada
-        // tentativa durante o bloqueio so encheria a trilha.
+        // A falha que aplicou o bloqueio ja esta auditada (`bloqueou`); auditar ou contar
+        // cada tentativa durante o bloqueio so encheria a trilha.
         tracing::warn!(%usuario_id, "login de usuario bloqueado");
-        return Err(ErroApi::novo(CodigoErro::UsuarioBloqueado));
+        // So quem sabe a senha descobre o bloqueio; senao a resposta e a de e-mail
+        // desconhecido e o 423 nao serve de oraculo de contas existentes.
+        return Err(if senha_ok && hash_atual == hash {
+            ErroApi::novo(CodigoErro::UsuarioBloqueado)
+        } else {
+            credenciais_invalidas()
+        });
     }
 
     let mut bloqueou = false;

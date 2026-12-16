@@ -201,6 +201,22 @@ async fn bloqueia_apos_5_falhas(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
+async fn bloqueado_com_senha_errada_parece_email_desconhecido(pool: PgPool) {
+    let a = preparar(pool.clone()).await;
+    for _ in 0..5 {
+        tentar(&a, EMAIL, "errada").await;
+    }
+    // Sem a senha certa o bloqueio nao revela que a conta existe.
+    let bloqueada = tentar(&a, EMAIL, "errada").await;
+    let desconhecido = tentar(&a, "ninguem@exemplo.com", "errada").await;
+    assert_eq!(bloqueada, desconhecido);
+    assert_eq!(bloqueada.0, StatusCode::UNAUTHORIZED);
+    // Durante o bloqueio a falha nao conta nem audita de novo.
+    assert_eq!(auditados(&pool, "login_falha", None).await, 5);
+    assert_eq!(tentar(&a, EMAIL, SENHA).await.0, StatusCode::LOCKED);
+}
+
+#[sqlx::test(migrations = "./migrations")]
 async fn logout_invalida_token(pool: PgPool) {
     let a = preparar(pool.clone()).await;
     let token = login(&a, EMAIL, SENHA).await;
