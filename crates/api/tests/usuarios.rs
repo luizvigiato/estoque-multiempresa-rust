@@ -89,6 +89,7 @@ async fn email_duplicado_409(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::CONFLICT, "{v}");
+    assert_eq!(v["campo"], "email");
 }
 
 #[sqlx::test(migrations = "./migrations")]
