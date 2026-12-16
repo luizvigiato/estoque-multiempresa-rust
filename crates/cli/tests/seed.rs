@@ -189,7 +189,7 @@ async fn seed_cria_duas_empresas(pool: PgPool) {
 async fn login_painel_e_relatorios(pool: PgPool) {
     let usuarios = seed_demo(&pool, SENHA).await.unwrap();
     let hoje = chrono::Utc::now().date_naive();
-    for cnpj in ["12.345.678/0001", "87.654.321/0001"] {
+    for cnpj in ["99.999.999/0001", "87.654.321/0001"] {
         // Um estado por empresa: o limite de login e de 10 por minuto por IP.
         let app = api::app(Estado::novo(pool.clone()));
         let mut admin = None;

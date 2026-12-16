@@ -136,13 +136,13 @@ docker compose run --rm -e SEED_SENHA migrate estoque-cli seed-demo
 cargo run -p app               # ou o app instalado (estoque-app)
 ```
 
-No app, entre com o CNPJ **12.345.678/0001-95**, o e-mail **admin@pontoexemplo.example** e a senha do `SEED_SENHA`. O `seed-demo` leva poucos segundos e só roda num banco sem nenhuma empresa. Para começar de novo, `docker compose down -v` apaga os volumes.
+No app, entre com o CNPJ **99.999.999/0001-91**, o e-mail **admin@pontoexemplo.example** e a senha do `SEED_SENHA`. O `seed-demo` leva poucos segundos e só roda num banco sem nenhuma empresa. Para começar de novo, `docker compose down -v` apaga os volumes.
 
 Pela API:
 
 ```sh
 TOKEN=$(curl -s -X POST localhost:8080/auth/login -H 'content-type: application/json' \
-  -d "{\"cnpj\":\"12345678000195\",\"email\":\"admin@pontoexemplo.example\",\"senha\":\"$SEED_SENHA\"}" | jq -r .token)
+  -d "{\"cnpj\":\"99999999000191\",\"email\":\"admin@pontoexemplo.example\",\"senha\":\"$SEED_SENHA\"}" | jq -r .token)
 curl -s localhost:8080/auth/eu -H "authorization: Bearer $TOKEN"
 curl -s localhost:8080/auditoria/verificar -H "authorization: Bearer $TOKEN"   # {"valida":true,"primeiro_invalido":null}
 ```
@@ -177,7 +177,7 @@ O `seed-demo` cria duas empresas fictícias com CNPJs gerados, nomes inventados 
 
 | Empresa (CNPJ) | Perfil | E-mail |
 |---|---|---|
-| Ponto Exemplo Papelaria (12.345.678/0001-95) | Administrador | `admin@pontoexemplo.example` |
+| Ponto Exemplo Papelaria (99.999.999/0001-91) | Administrador | `admin@pontoexemplo.example` |
 | | Gerente | `gerente@pontoexemplo.example` |
 | | Estoquista | `estoquista@pontoexemplo.example` |
 | | RH | `rh@pontoexemplo.example` |

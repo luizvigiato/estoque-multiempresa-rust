@@ -1841,7 +1841,8 @@ static EMPRESAS: [EmpresaDemo; 2] = [
     EmpresaDemo {
         razao_social: "Papelaria Ponto Exemplo Ltda",
         nome_fantasia: "Ponto Exemplo Papelaria",
-        raiz: "12345678",
+        // 99.999.999 e raiz de CNPJ ficticio, de uso comum em exemplos.
+        raiz: "99999999",
         dominio: "pontoexemplo.example",
         filiais: &["Loja Centro", "Loja Shopping"],
         produtos: &[
