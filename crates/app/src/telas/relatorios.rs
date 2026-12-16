@@ -64,15 +64,7 @@ const TIPOS_MOV: [&str; 8] = [
 ];
 
 /// Campos que um erro da API pode apontar (destacados na tela em vez do aviso).
-const CAMPOS: &[&str] = &[
-    "de",
-    "ate",
-    "tipo",
-    "dias",
-    "produto_id",
-    "serie",
-    "entidade",
-];
+const CAMPOS: &[&str] = &["de", "ate", "tipo", "dias", "produto_id"];
 
 /// Espaco entre colunas e margens da linha (os mesmos de `TabelaRelatorio`).
 const ESPACO: f32 = 16.0;
