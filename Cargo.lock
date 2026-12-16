@@ -318,6 +318,7 @@ dependencies = [
  "directories",
  "dominio",
  "i-slint-backend-testing",
+ "image",
  "pollster",
  "qrcode",
  "reqwest",

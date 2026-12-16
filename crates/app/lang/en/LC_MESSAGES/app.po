@@ -1556,6 +1556,58 @@ msgctxt "DialogoProduto"
 msgid "Selecione uma filial no topo para definir o estoque mínimo."
 msgstr "Select a branch at the top to set the minimum stock."
 
+msgctxt "DialogoProduto"
+msgid "Foto do produto {}"
+msgstr "Product photo {}"
+
+msgctxt "DialogoProduto"
+msgid "Produto sem foto"
+msgstr "Product without photo"
+
+msgctxt "DialogoProduto"
+msgid "Foto ilegível"
+msgstr "Unreadable photo"
+
+msgctxt "DialogoProduto"
+msgid "Sem foto"
+msgstr "No photo"
+
+msgctxt "DialogoProduto"
+msgid "Trocar foto"
+msgstr "Change photo"
+
+msgctxt "DialogoProduto"
+msgid "Enviar foto"
+msgstr "Upload photo"
+
+msgctxt "DialogoProduto"
+msgid "Remover foto"
+msgstr "Remove photo"
+
+msgctxt "DialogoProduto"
+msgid "Remover a foto deste produto?"
+msgstr "Remove this product's photo?"
+
+msgctxt "DialogoProduto"
+msgid "Remover"
+msgstr "Remove"
+
+msgctxt "DialogoProduto"
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgctxt "DialogoProduto"
+msgid "A foto passa do limite de 2 MB."
+msgstr "The photo exceeds the 2 MB limit."
+
+msgctxt "DialogoProduto"
+msgid "Use uma imagem PNG ou JPEG de até 4096 × 4096 pixels."
+msgstr "Use a PNG or JPEG image up to 4096 × 4096 pixels."
+
+msgctxt "DialogoProduto"
+msgid "PNG ou JPEG, até 2 MB"
+msgstr "PNG or JPEG, up to 2 MB"
+
 msgctxt "TelaProdutos"
 msgid "{n} produto carregado"
 msgid_plural "{n} produtos carregados"

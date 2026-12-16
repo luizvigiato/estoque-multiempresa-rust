@@ -1,4 +1,5 @@
-//! Documentos de parceiro, de nota e de colaborador: conteudo no `ObjectStore`, metadados no banco.
+//! Documentos de parceiro, de nota e de colaborador e foto do produto: conteudo no
+//! `ObjectStore`, metadados no banco.
 //! Chave do objeto `"{empresa_id}/{id}"`, gerada aqui; remover so marca `removido_em`.
 use axum::{
     body::Body,
@@ -37,6 +38,7 @@ use crate::{
 };
 
 const MAX_ARQUIVO: usize = 10 * 1024 * 1024;
+const MAX_FOTO: usize = 2 * 1024 * 1024;
 const MAX_CAMPO: usize = 1024;
 
 const SELECT_DOC: &str = "SELECT d.id, d.entidade, d.entidade_id, d.tipo, d.nome_arquivo, \
@@ -130,6 +132,19 @@ async fn alvo(
             }
             Ok(None)
         }
+        // Foto do produto: como em `/produtos`, ver na filial ativa e editar so global.
+        TipoEntidadeDocumento::Produto => {
+            if escrita {
+                auth.exigir_global(Permissao::ProdutoEditar)?;
+            } else {
+                auth.exigir(Permissao::ProdutoVer)?;
+            }
+            sqlx::query("SELECT 1 FROM produto WHERE id = $1")
+                .bind(id)
+                .fetch_one(&mut *tx)
+                .await?;
+            Ok(None)
+        }
     }
 }
 
@@ -186,6 +201,7 @@ fn validar(c: Campos) -> Result<Meta, ErroApi> {
         Some("parceiro") => TipoEntidadeDocumento::Parceiro,
         Some("nota") => TipoEntidadeDocumento::Nota,
         Some("colaborador") => TipoEntidadeDocumento::Colaborador,
+        Some("produto") => TipoEntidadeDocumento::Produto,
         _ => return Err(invalido("entidade")),
     };
     let entidade_id = c
@@ -209,6 +225,14 @@ fn validar(c: Campos) -> Result<Meta, ErroApi> {
                 .ok_or_else(|| invalido("validade"))
         })
         .transpose()?;
+    if entidade == TipoEntidadeDocumento::Produto {
+        if tipo != "foto" {
+            return Err(invalido("tipo"));
+        }
+        if validade.is_some() {
+            return Err(invalido("validade"));
+        }
+    }
     Ok(Meta {
         entidade,
         entidade_id,
@@ -247,9 +271,14 @@ async fn receber(
                 let filial = alvo(&mut tx, auth, meta.entidade, meta.entidade_id, true).await?;
                 tx.commit().await?;
                 let nome_arquivo = nome_exibicao(campo.file_name().unwrap_or_default());
+                let max = if meta.entidade == TipoEntidadeDocumento::Produto {
+                    MAX_FOTO
+                } else {
+                    MAX_ARQUIVO
+                };
                 let bytes = ler(
                     &mut campo,
-                    MAX_ARQUIVO,
+                    max,
                     ErroApi::novo(CodigoErro::ArquivoGrandeDemais),
                 )
                 .await?;
@@ -270,6 +299,7 @@ async fn receber(
         return Err(ErroApi::com_campo(CodigoErro::DadosInvalidos, "arquivo"));
     };
     let content_type = tipo_real(&bytes)
+        .filter(|t| meta.entidade != TipoEntidadeDocumento::Produto || t.starts_with("image/"))
         .ok_or_else(|| ErroApi::com_campo(CodigoErro::DadosInvalidos, "arquivo"))?;
     Ok((meta, filial, nome_arquivo, bytes, content_type))
 }
@@ -278,8 +308,9 @@ async fn receber(
 /// ultimo, `arquivo`). O tipo vem do conteudo; o nome enviado so e exibido.
 #[utoipa::path(post, path = "/documentos", security(("bearer" = [])),
     request_body(content_type = "multipart/form-data",
-        description = "Campos entidade (parceiro|nota|colaborador), entidade_id, tipo ([a-z0-9_], ate 50), \
-            validade (aaaa-mm-dd, opcional) e, por ultimo, arquivo (PDF, XML, PNG ou JPEG, ate 10 MB)"),
+        description = "Campos entidade (parceiro|nota|colaborador|produto), entidade_id, tipo ([a-z0-9_], ate 50), \
+            validade (aaaa-mm-dd, opcional) e, por ultimo, arquivo (PDF, XML, PNG ou JPEG, ate 10 MB). \
+            Produto: tipo foto, sem validade, PNG ou JPEG ate 2 MB; a foto anterior e removida"),
     responses(
     (status = 201, body = DocumentoSaida),
     (status = 403, description = "PERMISSAO_NEGADA (colaborador: rh.dados_sensiveis global e rh.editar na lotacao)"),
@@ -315,6 +346,24 @@ pub async fn criar(
             ErroApi::novo(CodigoErro::Interno)
         })?;
     let gravar = async {
+        // Uma foto ativa por produto: a anterior sai na mesma transacao (produto travado contra
+        // envios simultaneos).
+        if meta.entidade == TipoEntidadeDocumento::Produto {
+            sqlx::query("SELECT 1 FROM produto WHERE id = $1 FOR NO KEY UPDATE")
+                .bind(meta.entidade_id)
+                .execute(&mut *tx)
+                .await?;
+            let anteriores: Vec<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM documento WHERE entidade = 'produto' AND entidade_id = $1 \
+                 AND removido_em IS NULL FOR UPDATE",
+            )
+            .bind(meta.entidade_id)
+            .fetch_all(&mut *tx)
+            .await?;
+            for anterior in anteriores {
+                marcar_removido(&mut tx, &auth, &ip, anterior, None).await?;
+            }
+        }
         let l: LinhaDoc = sqlx::query_as(&format!(
             "WITH d AS (INSERT INTO documento (id, empresa_id, entidade, entidade_id, filial_id, \
                  tipo, nome_arquivo, content_type, tamanho, sha256, validade, chave_objeto, enviado_por) \
@@ -377,8 +426,8 @@ pub struct FiltroDocumentos {
 /// `rh.dados_sensiveis`; a leitura fica na auditoria como `ver_sensivel`), mais novos
 /// primeiro.
 #[utoipa::path(get, path = "/documentos", security(("bearer" = [])),
-    params(("entidade" = TipoEntidadeDocumento, Query, description = "parceiro, nota ou colaborador"),
-           ("entidade_id" = Uuid, Query, description = "Id do parceiro, da nota ou do colaborador")),
+    params(("entidade" = TipoEntidadeDocumento, Query, description = "parceiro, nota, colaborador ou produto"),
+           ("entidade_id" = Uuid, Query, description = "Id do parceiro, da nota, do colaborador ou do produto")),
     responses(
     (status = 200, body = Vec<DocumentoSaida>),
     (status = 403, description = "PERMISSAO_NEGADA"),
@@ -566,6 +615,19 @@ pub async fn remover(
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
     let (entidade, entidade_id) = documento(&mut tx, id, true).await?;
     let filial = alvo(&mut tx, &auth, entidade, entidade_id, true).await?;
+    marcar_removido(&mut tx, &auth, &ip, id, filial).await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Marca o documento (ja travado) como removido e audita `excluir` com o antes.
+async fn marcar_removido(
+    tx: &mut PgConnection,
+    auth: &Autenticado,
+    ip: &Ip,
+    id: Uuid,
+    filial: Option<Uuid>,
+) -> Result<(), ErroApi> {
     let antes: LinhaDoc = sqlx::query_as(&format!("{SELECT_DOC} WHERE d.id = $1"))
         .bind(id)
         .fetch_one(&mut *tx)
@@ -579,7 +641,7 @@ pub async fn remover(
     .fetch_one(&mut *tx)
     .await?;
     auditoria::registrar(
-        &mut tx,
+        &mut *tx,
         &auth.ctx,
         Evento {
             acao: "excluir",
@@ -590,10 +652,9 @@ pub async fn remover(
                 json!({ "removido_em": removido_em, "removido_por": auth.ctx.usuario_id }),
             ),
             filial_id: filial,
-            ip: ip_de(&ip),
+            ip: ip_de(ip),
         },
     )
     .await?;
-    tx.commit().await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(())
 }

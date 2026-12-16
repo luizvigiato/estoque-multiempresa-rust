@@ -39,6 +39,7 @@ pub fn tipos(entidade: TipoEntidadeDocumento) -> &'static [&'static str] {
     match entidade {
         TipoEntidadeDocumento::Colaborador => &TIPOS_RH,
         TipoEntidadeDocumento::Parceiro | TipoEntidadeDocumento::Nota => &TIPOS,
+        TipoEntidadeDocumento::Produto => &["foto"],
     }
 }
 
@@ -142,28 +143,28 @@ fn grande_demais() -> ErroCliente {
 }
 
 /// Tamanho do arquivo escolhido (so os metadados; nada e lido).
-fn tamanho_aceito(caminho: &Path) -> Result<u64, ErroCliente> {
+fn tamanho_aceito(caminho: &Path, limite: u64) -> Result<u64, ErroCliente> {
     let t = std::fs::metadata(caminho)
         .map_err(|_| ErroCliente::Arquivo)?
         .len();
-    if t > LIMITE {
+    if t > limite {
         Err(grande_demais())
     } else {
         Ok(t)
     }
 }
 
-/// Nome e bytes para enviar, lidos uma vez e nunca mais que o limite (o arquivo pode ter
+/// Nome e bytes para enviar, lidos uma vez e nunca mais que `limite` (o arquivo pode ter
 /// crescido depois de escolhido).
-fn ler(caminho: &Path) -> Result<(String, Vec<u8>), ErroCliente> {
-    let tamanho = tamanho_aceito(caminho)?;
+pub(crate) fn ler(caminho: &Path, limite: u64) -> Result<(String, Vec<u8>), ErroCliente> {
+    let tamanho = tamanho_aceito(caminho, limite)?;
     let arquivo = File::open(caminho).map_err(|_| ErroCliente::Arquivo)?;
     let mut bytes = Vec::with_capacity(usize::try_from(tamanho).unwrap_or_default());
     arquivo
-        .take(LIMITE + 1)
+        .take(limite + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| ErroCliente::Arquivo)?;
-    if bytes.len() as u64 > LIMITE {
+    if bytes.len() as u64 > limite {
         return Err(grande_demais());
     }
     Ok((nome_do_arquivo(caminho), bytes))
@@ -307,7 +308,7 @@ fn escolher_arquivo(s: &Shell) {
         async move {
             tokio::task::spawn_blocking(move || {
                 arquivos.escolher().map(|c| {
-                    let tamanho = tamanho_aceito(&c);
+                    let tamanho = tamanho_aceito(&c, LIMITE);
                     (c, tamanho)
                 })
             })
@@ -379,7 +380,7 @@ fn enviar(s: &Shell, j: &AppWindow) {
     s.enviar(
         &["tipo", "validade", "arquivo"],
         async move {
-            let (nome, bytes) = tokio::task::spawn_blocking(move || ler(&arquivo))
+            let (nome, bytes) = tokio::task::spawn_blocking(move || ler(&arquivo, LIMITE))
                 .await
                 .map_err(|_| ErroCliente::Arquivo)??;
             cliente
@@ -524,11 +525,15 @@ mod testes {
             .unwrap()
             .set_len(LIMITE + 1)
             .unwrap();
-        assert_eq!(ler(&c).unwrap_err(), grande_demais());
+        assert_eq!(ler(&c, LIMITE).unwrap_err(), grande_demais());
         std::fs::write(&c, b"%PDF-1.4").unwrap();
-        assert_eq!(ler(&c).unwrap(), ("a.pdf".to_owned(), b"%PDF-1.4".to_vec()));
         assert_eq!(
-            ler(&dir.path().join("x")).unwrap_err(),
+            ler(&c, LIMITE).unwrap(),
+            ("a.pdf".to_owned(), b"%PDF-1.4".to_vec())
+        );
+        assert_eq!(ler(&c, 3).unwrap_err(), grande_demais());
+        assert_eq!(
+            ler(&dir.path().join("x"), LIMITE).unwrap_err(),
             ErroCliente::Arquivo
         );
     }

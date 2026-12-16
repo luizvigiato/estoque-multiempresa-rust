@@ -1,6 +1,8 @@
 //! Tela Produtos: busca paginada por codigo (`GET /produtos`, cursor `apos_codigo`), cadastro
-//! (`POST`/`PUT /produtos`) e estoque minimo na filial ativa (`PUT /produtos/{id}/minimo`).
+//! (`POST`/`PUT /produtos`), estoque minimo na filial ativa (`PUT /produtos/{id}/minimo`) e foto
+//! (documento `produto`: `GET`/`POST`/`DELETE /documentos`, decodificada aqui com teto de tamanho).
 use super::busca_com_pausa;
+use super::documentos;
 use super::shell::{Shell, erro_campo, modelo};
 use crate::cliente::{Cliente, ErroCliente};
 use crate::estado::erros::tratar_erro;
@@ -10,6 +12,7 @@ use dominio::{
     documentos::validar_ean13,
     erros::CodigoErro,
     estoque::FiltroSaldos,
+    fornecedores::TipoEntidadeDocumento,
     permissoes::Permissao,
     produtos::{
         FiltroParceiros, FiltroProdutos, MinimoEntrada, ParceiroSaida, ProdutoEntrada,
@@ -17,7 +20,7 @@ use dominio::{
     },
 };
 use rust_decimal::Decimal;
-use slint::{ComponentHandle, Model, SharedString, VecModel};
+use slint::{ComponentHandle, Image, Model, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
 use uuid::Uuid;
 
 /// Ordem de `ProdutosUi.opcoes-unidades`.
@@ -36,6 +39,12 @@ pub const UNIDADES: [Unidade; 8] = [
 pub const RASTREIOS: [Rastreio; 3] = [Rastreio::Nenhum, Rastreio::Lote, Rastreio::Serie];
 
 const PAGINA: i64 = 50;
+
+/// Teto da foto (o mesmo da API).
+const LIMITE_FOTO: u64 = 2 * 1024 * 1024;
+
+/// Lado maximo da foto decodificada: 2 MB de PNG podem descomprimir em gigabytes.
+const LADO_MAX_FOTO: u32 = 4096;
 
 /// Campos do dialogo que a API pode apontar.
 const CAMPOS: &[&str] = &[
@@ -59,6 +68,8 @@ pub(crate) struct Consulta {
     fornecedores: Vec<ParceiroSaida>,
     opcoes_fornecedor: Vec<Option<Uuid>>,
     minimo_gravado: Decimal,
+    /// Documento da foto ativa do produto aberto no dialogo.
+    foto: Option<Uuid>,
 }
 
 pub(crate) fn indice<T: PartialEq>(v: &[T], x: &T) -> i32 {
@@ -144,8 +155,37 @@ fn pedido(g: &ProdutosUi<'_>, fornecedor: Option<Uuid>) -> Result<ProdutoEntrada
     })
 }
 
+/// Foto para a UI: so PNG ou JPEG e ate 4096 x 4096 (o `image` confere o cabecalho antes de
+/// alocar os pixels).
+#[must_use]
+pub fn decodificar_foto(bytes: &[u8]) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    let mut leitor = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    if !matches!(
+        leitor.format(),
+        Some(image::ImageFormat::Png | image::ImageFormat::Jpeg)
+    ) {
+        return None;
+    }
+    let mut limites = image::Limits::default();
+    limites.max_image_width = Some(LADO_MAX_FOTO);
+    limites.max_image_height = Some(LADO_MAX_FOTO);
+    leitor.limits(limites);
+    let rgba = leitor.decode().ok()?.into_rgba8();
+    Some(SharedPixelBuffer::clone_from_slice(
+        rgba.as_raw(),
+        rgba.width(),
+        rgba.height(),
+    ))
+}
+
 pub(crate) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<ProdutosUi>();
+    let trocar = s.com(|s, j, ()| trocar_foto(s, j));
+    g.on_trocar_foto(move || trocar(()));
+    let remover = s.com(|s, j, ()| remover_foto(s, j));
+    g.on_remover_foto(move || remover(()));
     let (agora, pausada) = busca_com_pausa(s, &[crate::Tela::Produtos], carregar);
     g.on_buscar(agora);
     g.on_busca_editada(pausada);
@@ -307,13 +347,24 @@ fn abrir(s: &Shell, j: &AppWindow, id: Option<&str>) {
     g.set_ativo(produto.as_ref().is_none_or(|p| p.ativo));
     g.set_ja_movimentado(false);
     g.set_minimo(SharedString::new());
+    g.set_removendo_foto(false);
+    mostrar_foto(&mut estado.produtos, &g, None);
     g.set_dialogo_aberto(true);
-    let (Some(produto), true, Some(cliente)) =
-        (produto, g.get_pode_minimo(), estado.cliente_sessao())
-    else {
+    let ver_foto = estado
+        .sessao
+        .as_ref()
+        .is_some_and(|x| x.permissoes().contains(&Permissao::ProdutoVer));
+    let cliente = estado.cliente_sessao();
+    drop(estado);
+    let (Some(produto), Some(cliente)) = (produto, cliente) else {
         return;
     };
-    drop(estado);
+    if ver_foto {
+        carregar_foto(s, cliente.clone(), produto.id);
+    }
+    if !g.get_pode_minimo() {
+        return;
+    }
     // O minimo vem com os saldos da filial (busca pelo codigo; confere o id).
     // shortcut: /estoque/saldos so traz produto inativo se tiver saldo, entao o minimo de um
     // inativo sem saldo aparece vazio (e so e enviado se digitado); criar um GET do minimo
@@ -338,6 +389,127 @@ fn abrir(s: &Shell, j: &AppWindow, id: Option<&str>) {
             // Resposta tardia: nao apaga o que o usuario ja digitou.
             if g.get_minimo().is_empty() {
                 g.set_minimo(minimo_para_texto(q).into());
+            }
+        },
+    );
+}
+
+/// Foto ativa: id do documento e pixels (`None` se nao decodificou; fica o marcador).
+type Foto = (Uuid, Option<SharedPixelBuffer<Rgba8Pixel>>);
+
+fn mostrar_foto(c: &mut Consulta, g: &ProdutosUi<'_>, foto: Option<Foto>) {
+    c.foto = foto.as_ref().map(|f| f.0);
+    g.set_tem_foto(foto.is_some());
+    g.set_foto(
+        foto.and_then(|f| f.1)
+            .map(Image::from_rgba8)
+            .unwrap_or_default(),
+    );
+}
+
+/// O dialogo ainda e do produto `id` (respostas atrasadas de outro produto sao descartadas).
+fn dialogo_de(g: &ProdutosUi<'_>, id: Uuid) -> bool {
+    g.get_dialogo_aberto() && g.get_id() == id.to_string().as_str()
+}
+
+/// Busca a foto ativa (lista + conteudo, auditado como `baixar` pela API).
+fn carregar_foto(s: &Shell, cliente: Cliente, produto: Uuid) {
+    s.carregar(
+        async move {
+            let docs = cliente
+                .documentos(TipoEntidadeDocumento::Produto, produto)
+                .await?;
+            let Some(doc) = docs.into_iter().next() else {
+                return Ok(None);
+            };
+            let bytes = cliente.baixar_documento(doc.id).await?;
+            let pixels = tokio::task::spawn_blocking(move || decodificar_foto(&bytes))
+                .await
+                .map_err(|_| ErroCliente::Arquivo)?;
+            Ok(Some((doc.id, pixels)))
+        },
+        move |s, j, foto| {
+            let g = j.global::<ProdutosUi>();
+            if dialogo_de(&g, produto) {
+                mostrar_foto(&mut s.estado.borrow_mut().produtos, &g, foto);
+            }
+        },
+    );
+}
+
+/// Escolhe a imagem, confere localmente (tamanho e decodificacao) e envia; a API remove a
+/// foto anterior.
+fn trocar_foto(s: &Shell, j: &AppWindow) {
+    let g = j.global::<ProdutosUi>();
+    let (cliente, arquivos) = {
+        let e = s.estado.borrow();
+        (e.cliente_sessao(), e.arquivos.clone())
+    };
+    let (Some(cliente), Ok(produto)) = (cliente, Uuid::parse_str(&g.get_id())) else {
+        return;
+    };
+    g.set_removendo_foto(false);
+    s.enviar(
+        &["arquivo"],
+        async move {
+            let escolhida = tokio::task::spawn_blocking(move || {
+                arquivos
+                    .escolher()
+                    .map(|c| {
+                        let (nome, bytes) = documentos::ler(&c, LIMITE_FOTO)?;
+                        let pixels = decodificar_foto(&bytes).ok_or(ErroCliente::Api {
+                            codigo: CodigoErro::DadosInvalidos,
+                            campo: Some("arquivo".into()),
+                        })?;
+                        Ok::<_, ErroCliente>((nome, bytes, pixels))
+                    })
+                    .transpose()
+            })
+            .await
+            .map_err(|_| ErroCliente::Arquivo)??;
+            let Some((nome, bytes, pixels)) = escolhida else {
+                return Ok(None); // cancelado
+            };
+            let doc = cliente
+                .enviar_documento(
+                    TipoEntidadeDocumento::Produto,
+                    produto,
+                    "foto",
+                    None,
+                    &nome,
+                    bytes,
+                )
+                .await?;
+            Ok(Some((doc.id, Some(pixels))))
+        },
+        move |s, j, foto| {
+            let g = j.global::<ProdutosUi>();
+            if foto.is_some() && dialogo_de(&g, produto) {
+                mostrar_foto(&mut s.estado.borrow_mut().produtos, &g, foto);
+            }
+        },
+    );
+}
+
+/// Remove a foto confirmada (o documento fica marcado como removido na API).
+fn remover_foto(s: &Shell, j: &AppWindow) {
+    let g = j.global::<ProdutosUi>();
+    let (cliente, foto) = {
+        let e = s.estado.borrow();
+        (e.cliente_sessao(), e.produtos.foto)
+    };
+    let (Some(cliente), Some(foto), Ok(produto)) = (cliente, foto, Uuid::parse_str(&g.get_id()))
+    else {
+        return;
+    };
+    s.enviar(
+        &[],
+        async move { cliente.remover_documento(foto).await },
+        move |s, j, ()| {
+            let g = j.global::<ProdutosUi>();
+            if dialogo_de(&g, produto) {
+                g.set_removendo_foto(false);
+                mostrar_foto(&mut s.estado.borrow_mut().produtos, &g, None);
             }
         },
     );
@@ -465,6 +637,8 @@ pub(crate) fn limpar(j: &AppWindow) {
     g.set_so_ativos(true);
     g.set_dialogo_aberto(false);
     g.set_opcoes_fornecedores(modelo(Vec::new()));
+    g.set_tem_foto(false);
+    g.set_foto(Image::default());
 }
 
 #[cfg(test)]
@@ -525,6 +699,32 @@ mod testes {
             );
             assert_eq!(l.rastreio, 2);
         }
+    }
+
+    fn png(largura: u32, altura: u32) -> Vec<u8> {
+        let mut b = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::new(largura, altura)
+            .write_to(&mut b, image::ImageFormat::Png)
+            .unwrap();
+        b.into_inner()
+    }
+
+    #[test]
+    fn foto_so_png_ou_jpeg_ate_4096() {
+        let f = decodificar_foto(&png(3, 2)).unwrap();
+        assert_eq!((f.width(), f.height()), (3, 2));
+        assert!(decodificar_foto(&png(4096, 1)).is_some());
+        // Cabecalho acima do teto: recusado antes de alocar os pixels.
+        assert!(decodificar_foto(&png(4097, 1)).is_none());
+        assert!(decodificar_foto(&png(1, 4097)).is_none());
+        let mut jpeg = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(2, 2)
+            .write_to(&mut jpeg, image::ImageFormat::Jpeg)
+            .unwrap();
+        assert!(decodificar_foto(&jpeg.into_inner()).is_some());
+        assert!(decodificar_foto(b"%PDF-1.4").is_none());
+        assert!(decodificar_foto(b"\x89PNG\r\n\x1a\n truncado").is_none());
+        assert!(decodificar_foto(b"").is_none());
     }
 
     #[test]

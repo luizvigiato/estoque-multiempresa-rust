@@ -1,4 +1,5 @@
-//! Documentos de parceiro e de nota: envio multipart, listagem, download auditado e remocao.
+//! Documentos de parceiro, de nota, de colaborador e foto do produto: envio multipart,
+//! listagem, download auditado e remocao.
 mod comum;
 
 use api::{app, estado::Estado};
@@ -55,6 +56,7 @@ async fn ambiente(pool: &PgPool) -> Amb {
             "fornecedor.ver",
             "fornecedor.editar",
             "produto.ver",
+            "produto.editar",
             "estoque.entrada",
             "estoque.saida",
         ],
@@ -412,7 +414,7 @@ async fn campos_invalidos_rejeitados(pool: PgPool) {
         &a,
         &a.admin,
         None,
-        &[("entidade", "produto"), ("entidade_id", &p), ("tipo", "x")],
+        &[("entidade", "usuario"), ("entidade_id", &p), ("tipo", "x")],
         arq,
     )
     .await;
@@ -934,4 +936,221 @@ async fn documento_colaborador_outra_filial_404(pool: PgPool) {
     .await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(l.as_array().unwrap().len(), 1);
+}
+
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
+const FOTO: usize = 2 * 1024 * 1024;
+
+async fn produto(pool: &PgPool, empresa: Uuid) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO produto (empresa_id, codigo, descricao, unidade, rastreio) \
+         VALUES ($1, 'P1', 'Produto', 'UN', 'nenhum') RETURNING id",
+    )
+    .bind(empresa)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+async fn enviar_foto(a: &Amb, token: &str, p: Uuid, bytes: &[u8]) -> (StatusCode, Value) {
+    let p = p.to_string();
+    enviar(
+        a,
+        token,
+        None,
+        &[
+            ("entidade", "produto"),
+            ("entidade_id", &p),
+            ("tipo", "foto"),
+        ],
+        Some(("foto.png", "image/png", bytes)),
+    )
+    .await
+}
+
+#[sqlx::test]
+async fn foto_so_imagem(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = produto(&pool, a.empresa).await;
+    // O content-type e o nome do cliente nao valem: PDF chamado de PNG e recusado.
+    let (s, v) = enviar_foto(&a, &a.admin, p, PDF).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(v["campo"], "arquivo");
+    let xml = b"<?xml version=\"1.0\"?><svg/>";
+    let (s, v) = enviar_foto(&a, &a.admin, p, xml).await;
+    assert_eq!(
+        (s, v["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("arquivo"))
+    );
+    let ps = p.to_string();
+    for (extra, campo) in [
+        (vec![("tipo", "certidao")], "tipo"),
+        (
+            vec![("tipo", "foto"), ("validade", "2027-01-31")],
+            "validade",
+        ),
+    ] {
+        let campos: Vec<_> = [("entidade", "produto"), ("entidade_id", ps.as_str())]
+            .into_iter()
+            .chain(extra)
+            .collect();
+        let (s, v) = enviar(
+            &a,
+            &a.admin,
+            None,
+            &campos,
+            Some(("f.png", "image/png", PNG)),
+        )
+        .await;
+        assert_eq!(
+            (s, v["campo"].as_str()),
+            (StatusCode::UNPROCESSABLE_ENTITY, Some(campo))
+        );
+    }
+    // JPEG passa.
+    let (s, v) = enviar_foto(&a, &a.admin, p, b"\xFF\xD8\xFF\xE0\0\x10JFIF").await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert_eq!(v["content_type"], "image/jpeg");
+    assert_eq!(v["entidade"], "produto");
+    assert_eq!(auditados(&pool, "criar", Some("documento")).await, 1);
+}
+
+#[sqlx::test]
+async fn foto_2mb(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = produto(&pool, a.empresa).await;
+    let mut grande = PNG.to_vec();
+    grande.resize(FOTO + 1, 0);
+    let (s, v) = enviar_foto(&a, &a.admin, p, &grande).await;
+    assert_eq!(s, StatusCode::PAYLOAD_TOO_LARGE, "{v}");
+    assert_eq!(v["codigo"], "ARQUIVO_GRANDE_DEMAIS");
+    grande.truncate(FOTO);
+    let (s, v) = enviar_foto(&a, &a.admin, p, &grande).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    assert_eq!(v["tamanho"], FOTO);
+    // O banco tambem recusa foto fora da regra.
+    let r = sqlx::query("UPDATE documento SET tamanho = $1 WHERE entidade = 'produto'")
+        .bind(i64::try_from(FOTO + 1).unwrap())
+        .execute(&pool)
+        .await;
+    assert!(r.is_err());
+}
+
+#[sqlx::test]
+async fn nova_foto_substitui(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = produto(&pool, a.empresa).await;
+    let (s, v) = enviar_foto(&a, &a.admin, p, PNG).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let primeira: Uuid = v["id"].as_str().unwrap().parse().unwrap();
+    let mut outra = PNG.to_vec();
+    outra.push(1);
+    let (s, v) = enviar_foto(&a, &a.admin, p, &outra).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let segunda = v["id"].as_str().unwrap();
+    let (removido_em, removido_por): (Option<chrono::DateTime<chrono::Utc>>, Option<Uuid>) =
+        sqlx::query_as("SELECT removido_em, removido_por FROM documento WHERE id = $1")
+            .bind(primeira)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(removido_em.is_some() && removido_por.is_some());
+    assert_eq!(auditados(&pool, "criar", Some("documento")).await, 2);
+    assert_eq!(auditados(&pool, "excluir", Some("documento")).await, 1);
+    let (entidade_id, antes, depois): (String, Value, Value) = sqlx::query_as(
+        "SELECT entidade_id, antes, depois FROM auditoria \
+         WHERE acao = 'excluir' AND entidade = 'documento'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(entidade_id, primeira.to_string());
+    assert_eq!(antes["entidade"], "produto");
+    assert_eq!(antes["sha256"], hex::encode(Sha256::digest(PNG)));
+    assert_eq!(depois["removido_por"], removido_por.unwrap().to_string());
+    let uri = format!("/documentos?entidade=produto&entidade_id={p}");
+    let (s, l) = chamar(&a.app, Method::GET, &uri, Some(&a.admin), None, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(l.as_array().unwrap().len(), 1);
+    assert_eq!(l[0]["id"], segunda);
+    // Uma ativa por produto tambem no banco.
+    let r =
+        sqlx::query("UPDATE documento SET removido_em = NULL, removido_por = NULL WHERE id = $1")
+            .bind(primeira)
+            .execute(&pool)
+            .await;
+    assert!(r.is_err());
+}
+
+#[sqlx::test]
+async fn foto_permissoes(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = produto(&pool, a.empresa).await;
+    // produto.ver sem produto.editar: ve, nao envia nem remove.
+    let (s, _) = enviar_foto(&a, &a.estoquista, p, PNG).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    let (s, v) = enviar_foto(&a, &a.admin, p, PNG).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let id = v["id"].as_str().unwrap().to_owned();
+    let lista = format!("/documentos?entidade=produto&entidade_id={p}");
+    let (s, l) = chamar(
+        &a.app,
+        Method::GET,
+        &lista,
+        Some(&a.estoquista),
+        Some(a.matriz),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{l}");
+    assert_eq!(l[0]["id"], id.as_str());
+    let (s, _, corpo) = bruto(
+        &a.app,
+        Method::GET,
+        &format!("/documentos/{id}/conteudo"),
+        &a.estoquista,
+        Some(a.matriz),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(corpo, PNG);
+    let uri = format!("/documentos/{id}");
+    let (s, _) = chamar(
+        &a.app,
+        Method::DELETE,
+        &uri,
+        Some(&a.estoquista),
+        Some(a.matriz),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    // Sem filial nem atribuicao global, o estoquista nao tem produto.ver.
+    let (s, _) = chamar(&a.app, Method::GET, &lista, Some(&a.estoquista), None, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    // Produto de outra empresa nao existe.
+    let (outra, _) = criar_empresa_teste(&pool, "45723174000110").await;
+    criar_usuario_teste(
+        &pool,
+        outra,
+        "o@y.com",
+        SENHA,
+        &["produto.ver", "produto.editar"],
+        None,
+    )
+    .await;
+    let t = comum::login_em(&a.app, "45723174000110", "o@y.com", SENHA).await;
+    let (s, _) = enviar_foto(&a, &t, p, PNG).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = chamar(&a.app, Method::GET, &lista, Some(&t), None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = chamar(&a.app, Method::DELETE, &uri, Some(&t), None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    // Quem edita remove; auditado.
+    let (s, _) = chamar(&a.app, Method::DELETE, &uri, Some(&a.admin), None, None).await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    assert_eq!(auditados(&pool, "excluir", Some("documento")).await, 1);
+    let (s, l) = chamar(&a.app, Method::GET, &lista, Some(&a.admin), None, None).await;
+    assert_eq!((s, l), (StatusCode::OK, json!([])));
 }

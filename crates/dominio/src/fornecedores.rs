@@ -256,6 +256,8 @@ pub enum TipoEntidadeDocumento {
     Parceiro,
     Nota,
     Colaborador,
+    /// Foto do produto: tipo `foto`, PNG ou JPEG ate 2 MB, uma ativa por produto.
+    Produto,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

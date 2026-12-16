@@ -63,6 +63,13 @@ export global ProdutosUi {
     // A API recusou trocar unidade ou rastreio (produto ja movimentado): os dois travam.
     in-out property <bool> ja-movimentado;
     in property <[string]> opcoes-fornecedores;
+    // Foto (documento `produto`): `tem-foto` = ha foto ativa; `foto` fica vazia se nao decodificou.
+    in property <image> foto;
+    in property <bool> tem-foto;
+    // "Remover foto" pede confirmacao na mesma linha.
+    in-out property <bool> removendo-foto;
+    callback trocar-foto();
+    callback remover-foto();
     callback novo();
     callback editar(LinhaProduto);
     callback salvar();
@@ -282,6 +289,89 @@ export component DialogoProduto inherits Modal {
     cancelar => {
         ProdutosUi.dialogo-aberto = false;
         root.aviso = "";
+    }
+
+    // Foto so de produto gravado (o documento aponta para o id).
+    if !root.novo: HorizontalLayout {
+        spacing: root.espaco;
+        alignment: start;
+        Rectangle {
+            width: 96px;
+            height: 96px;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: ErroCampo.campo == "arquivo" ? Tema.perigo : Tema.borda;
+            background: Tema.fundo;
+            clip: true;
+            accessible-role: image;
+            accessible-label: ProdutosUi.tem-foto ? @tr("Foto do produto {}", ProdutosUi.descricao) : @tr("Produto sem foto");
+            if ProdutosUi.foto.width > 0: Image {
+                width: parent.width;
+                height: parent.height;
+                source: ProdutosUi.foto;
+                image-fit: contain;
+            }
+            if ProdutosUi.foto.width == 0: Text {
+                text: ProdutosUi.tem-foto ? @tr("Foto ilegível") : @tr("Sem foto");
+                color: Tema.texto-suave;
+                font-size: 12px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            if ProdutosUi.pode-editar && !ProdutosUi.removendo-foto: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Botao {
+                    texto: ProdutosUi.tem-foto ? @tr("Trocar foto") : @tr("Enviar foto");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: !root.ocupado;
+                    clicado => { ProdutosUi.trocar-foto(); }
+                }
+                if ProdutosUi.tem-foto: Botao {
+                    texto: @tr("Remover foto");
+                    estilo: EstiloBotao.fantasma;
+                    habilitado: !root.ocupado;
+                    clicado => { ProdutosUi.removendo-foto = true; }
+                }
+            }
+            if ProdutosUi.removendo-foto: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Text {
+                    text: @tr("Remover a foto deste produto?");
+                    color: Tema.texto;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                }
+                Botao {
+                    texto: @tr("Remover");
+                    estilo: EstiloBotao.perigo;
+                    habilitado: !root.ocupado;
+                    clicado => { ProdutosUi.remover-foto(); }
+                }
+                Botao {
+                    texto: @tr("Cancelar");
+                    estilo: EstiloBotao.secundario;
+                    habilitado: !root.ocupado;
+                    clicado => { ProdutosUi.removendo-foto = false; }
+                }
+            }
+            if ErroCampo.campo == "arquivo": Text {
+                text: ErroCampo.chave == "ARQUIVO_GRANDE_DEMAIS" ? @tr("A foto passa do limite de 2 MB.") : ErroCampo.chave == "DADOS_INVALIDOS" ? @tr("Use uma imagem PNG ou JPEG de até 4096 × 4096 pixels.") : Mensagens.campo(ErroCampo.chave);
+                color: Tema.perigo;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+            if ProdutosUi.pode-editar && ErroCampo.campo != "arquivo": Text {
+                text: @tr("PNG ou JPEG, até 2 MB");
+                color: Tema.texto-suave;
+                font-size: 12px;
+            }
+        }
     }
 
     HorizontalLayout {

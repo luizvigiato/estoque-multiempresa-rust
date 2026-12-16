@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-16 20:36+0000\n"
+"POT-Creation-Date: 2026-12-16 21:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4036,189 +4036,254 @@ msgctxt "ProdutosUi"
 msgid "Fornecedor atual (sem acesso à lista)"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:145
+#: crates/app/ui/telas/produtos.slint:152
 msgctxt "TelaProdutos"
 msgid "Produtos"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:146
+#: crates/app/ui/telas/produtos.slint:153
 msgctxt "TelaProdutos"
 msgid "Cadastro de produtos da empresa"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:153
+#: crates/app/ui/telas/produtos.slint:160
 msgctxt "TelaProdutos"
 msgid "Editar"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:159
+#: crates/app/ui/telas/produtos.slint:166
 msgctxt "TelaProdutos"
 msgid "Novo produto"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:168
+#: crates/app/ui/telas/produtos.slint:175
 msgctxt "TelaProdutos"
 msgid "Estoque mínimo"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:180
+#: crates/app/ui/telas/produtos.slint:187
 msgctxt "TelaProdutos"
 msgid "Buscar"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:181
+#: crates/app/ui/telas/produtos.slint:188
 msgctxt "TelaProdutos"
 msgid "Código, EAN ou descrição"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:190
+#: crates/app/ui/telas/produtos.slint:197
 msgctxt "TelaProdutos"
 msgid "Somente ativos"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:202
+#: crates/app/ui/telas/produtos.slint:209
 msgctxt "TelaProdutos"
 msgid "Código"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:203
+#: crates/app/ui/telas/produtos.slint:210
 msgctxt "TelaProdutos"
 msgid "Descrição"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:204
+#: crates/app/ui/telas/produtos.slint:211
 msgctxt "TelaProdutos"
 msgid "EAN"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:205
+#: crates/app/ui/telas/produtos.slint:212
 msgctxt "TelaProdutos"
 msgid "Unidade"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:206
+#: crates/app/ui/telas/produtos.slint:213
 msgctxt "TelaProdutos"
 msgid "Rastreio"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:207
+#: crates/app/ui/telas/produtos.slint:214
 msgctxt "TelaProdutos"
 msgid "Ativo"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:248
+#: crates/app/ui/telas/produtos.slint:255
 msgctxt "TelaProdutos"
 msgid "Sim"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:248
+#: crates/app/ui/telas/produtos.slint:255
 msgctxt "TelaProdutos"
 msgid "Não"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:257
+#: crates/app/ui/telas/produtos.slint:264
 msgctxt "TelaProdutos"
 msgid "{n} produto carregado"
 msgid_plural "{n} produtos carregados"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/app/ui/telas/produtos.slint:264
+#: crates/app/ui/telas/produtos.slint:271
 msgctxt "TelaProdutos"
 msgid "Carregar mais"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:278
+#: crates/app/ui/telas/produtos.slint:285
 msgctxt "DialogoProduto"
 msgid "Novo produto"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:278
+#: crates/app/ui/telas/produtos.slint:285
 msgctxt "DialogoProduto"
 msgid "Editar produto"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:278
+#: crates/app/ui/telas/produtos.slint:285
 msgctxt "DialogoProduto"
 msgid "Estoque mínimo de {}"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:279
+#: crates/app/ui/telas/produtos.slint:286
 msgctxt "DialogoProduto"
 msgid "Salvar"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:292
+#: crates/app/ui/telas/produtos.slint:307
 msgctxt "DialogoProduto"
-msgid "Código"
+msgid "Foto do produto {}"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:299
+#: crates/app/ui/telas/produtos.slint:307
 msgctxt "DialogoProduto"
-msgid "Descrição"
+msgid "Produto sem foto"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:311
+#: crates/app/ui/telas/produtos.slint:315
 msgctxt "DialogoProduto"
-msgid "EAN (código de barras)"
+msgid "Foto ilegível"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:312
+#: crates/app/ui/telas/produtos.slint:315
 msgctxt "DialogoProduto"
-msgid "13 dígitos"
-msgstr ""
-
-#: crates/app/ui/telas/produtos.slint:320
-msgctxt "DialogoProduto"
-msgid "NCM"
-msgstr ""
-
-#: crates/app/ui/telas/produtos.slint:321
-msgctxt "DialogoProduto"
-msgid "8 dígitos"
+msgid "Sem foto"
 msgstr ""
 
 #: crates/app/ui/telas/produtos.slint:329
 msgctxt "DialogoProduto"
-msgid "Categoria"
+msgid "Trocar foto"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:340
+#: crates/app/ui/telas/produtos.slint:329
 msgctxt "DialogoProduto"
-msgid "Unidade"
+msgid "Enviar foto"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:350
+#: crates/app/ui/telas/produtos.slint:335
 msgctxt "DialogoProduto"
-msgid "Rastreio"
+msgid "Remover foto"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:345
+msgctxt "DialogoProduto"
+msgid "Remover a foto deste produto?"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:351
+msgctxt "DialogoProduto"
+msgid "Remover"
 msgstr ""
 
 #: crates/app/ui/telas/produtos.slint:357
 msgctxt "DialogoProduto"
+msgid "Cancelar"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:364
+msgctxt "DialogoProduto"
+msgid "A foto passa do limite de 2 MB."
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:364
+msgctxt "DialogoProduto"
+msgid "Use uma imagem PNG ou JPEG de até 4096 × 4096 pixels."
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:370
+msgctxt "DialogoProduto"
+msgid "PNG ou JPEG, até 2 MB"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:382
+msgctxt "DialogoProduto"
+msgid "Código"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:389
+msgctxt "DialogoProduto"
+msgid "Descrição"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:401
+msgctxt "DialogoProduto"
+msgid "EAN (código de barras)"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:402
+msgctxt "DialogoProduto"
+msgid "13 dígitos"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:410
+msgctxt "DialogoProduto"
+msgid "NCM"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:411
+msgctxt "DialogoProduto"
+msgid "8 dígitos"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:419
+msgctxt "DialogoProduto"
+msgid "Categoria"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:430
+msgctxt "DialogoProduto"
+msgid "Unidade"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:440
+msgctxt "DialogoProduto"
+msgid "Rastreio"
+msgstr ""
+
+#: crates/app/ui/telas/produtos.slint:447
+msgctxt "DialogoProduto"
 msgid "Produto já movimentado: unidade e rastreio não podem mais mudar."
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:369
+#: crates/app/ui/telas/produtos.slint:459
 msgctxt "DialogoProduto"
 msgid "Fornecedor principal"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:377
+#: crates/app/ui/telas/produtos.slint:467
 msgctxt "DialogoProduto"
 msgid "Estoque mínimo nesta filial"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:378
+#: crates/app/ui/telas/produtos.slint:468
 msgctxt "DialogoProduto"
 msgid "Vazio ou 0 = sem mínimo"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:392
+#: crates/app/ui/telas/produtos.slint:482
 msgctxt "DialogoProduto"
 msgid "Produto ativo"
 msgstr ""
 
-#: crates/app/ui/telas/produtos.slint:398
+#: crates/app/ui/telas/produtos.slint:488
 msgctxt "DialogoProduto"
 msgid "Selecione uma filial no topo para definir o estoque mínimo."
 msgstr ""
