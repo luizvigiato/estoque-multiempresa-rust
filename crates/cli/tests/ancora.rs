@@ -261,3 +261,29 @@ async fn ancora_de_empresa_sem_auditoria(pool: PgPool) {
     let e = erros(&pool, CHAVE, "{nao e json}\n").await;
     assert!(e[0].is_some());
 }
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn ancora_malformada_com_hmac_valido(pool: PgPool) {
+    let a = empresa(&pool, "11222333000181", 1).await;
+    let mut ancora = ancorar(&pool, CHAVE).await.unwrap().remove(0);
+    assert_eq!(ancora.empresa_id, a);
+    // So id ou so hash nao e "empresa sem auditoria", mesmo assinado.
+    ancora.hash = None;
+    cli::ancora::assinar(CHAVE, &mut ancora);
+    let e = erros(&pool, CHAVE, &texto(&[ancora])).await;
+    assert!(e[0].as_deref().unwrap().contains("malformada"), "{e:?}");
+}
+
+#[sqlx::test(migrations = "../api/migrations")]
+async fn rotulo_usa_cnpj_do_banco(pool: PgPool) {
+    empresa(&pool, "11222333000181", 1).await;
+    let mut ancora = ancorar(&pool, CHAVE).await.unwrap().remove(0);
+    // O CNPJ fica fora do HMAC: editado no arquivo, nao muda o rotulo.
+    ancora.cnpj = "99999999000191".into();
+    let r = verificar_ancoras(&pool, CHAVE, &texto(&[ancora]))
+        .await
+        .unwrap();
+    assert!(r[0].0.contains("11222333000181"), "{}", r[0].0);
+    assert!(!r[0].0.contains("99999999000191"), "{}", r[0].0);
+    assert!(r[0].1.is_ok());
+}

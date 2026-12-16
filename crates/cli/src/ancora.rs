@@ -13,7 +13,7 @@ use uuid::Uuid;
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Ancora {
     pub empresa_id: Uuid,
-    /// Informativo: fora do HMAC.
+    /// Informativo: fora do HMAC; a verificacao mostra o CNPJ do banco.
     pub cnpj: String,
     /// `None` quando a empresa ainda nao tinha auditoria.
     pub auditoria_id: Option<i64>,
@@ -46,6 +46,11 @@ fn mac(chave: &[u8], a: &Ancora) -> Hmac<Sha256> {
     let mut m = Hmac::<Sha256>::new_from_slice(chave).expect("HMAC aceita qualquer tamanho");
     m.update(mensagem.as_bytes());
     m
+}
+
+/// Preenche `a.hmac` com a assinatura dos demais campos.
+pub fn assinar(chave: &[u8], a: &mut Ancora) {
+    a.hmac = hex::encode(mac(chave, a).finalize().into_bytes());
 }
 
 /// (empresa, cnpj, ultima linha da auditoria, hash dela).
@@ -81,7 +86,7 @@ pub async fn ancorar(pool: &PgPool, chave: &[u8]) -> anyhow::Result<Vec<Ancora>>
             em: em.clone(),
             hmac: String::new(),
         };
-        a.hmac = hex::encode(mac(chave, &a).finalize().into_bytes());
+        assinar(chave, &mut a);
         ancoras.push(a);
     }
     Ok(ancoras)
@@ -95,8 +100,10 @@ async fn conferir(pool: &PgPool, chave: &[u8], a: &Ancora) -> anyhow::Result<Res
         ));
     }
     // HMAC valido: os campos sao os que `ancorar` gravou.
-    let (Some(id), Some(hash)) = (a.auditoria_id, a.hash.as_deref()) else {
-        return Ok(Ok(()));
+    let (id, hash) = match (a.auditoria_id, a.hash.as_deref()) {
+        (Some(id), Some(hash)) => (id, hash),
+        (None, None) => return Ok(Ok(())),
+        _ => return Ok(Err("ancora malformada: auditoria_id e hash vem juntos".into())),
     };
     let mut tx = pool.begin().await?;
     let atual: Option<Vec<u8>> =
@@ -123,6 +130,15 @@ async fn conferir(pool: &PgPool, chave: &[u8], a: &Ancora) -> anyhow::Result<Res
     Ok(Ok(()))
 }
 
+/// O `cnpj` do arquivo fica fora do HMAC: o rotulo usa o do banco (ou o id, se a empresa sumiu).
+async fn cnpj_no_banco(pool: &PgPool, empresa_id: Uuid) -> anyhow::Result<String> {
+    let cnpj: Option<String> = sqlx::query_scalar("SELECT cnpj FROM empresa WHERE id = $1")
+        .bind(empresa_id)
+        .fetch_optional(pool)
+        .await?;
+    Ok(cnpj.unwrap_or_else(|| empresa_id.to_string()))
+}
+
 /// Confere cada linha do arquivo. Devolve (rotulo, resultado) por linha; `Err` so para
 /// falhas de banco ou arquivo sem ancoras.
 pub async fn verificar_ancoras(
@@ -137,7 +153,12 @@ pub async fn verificar_ancoras(
         }
         let r = match serde_json::from_str::<Ancora>(linha) {
             Ok(a) => (
-                format!("linha {}: empresa {} ({})", n + 1, a.empresa_id, a.cnpj),
+                format!(
+                    "linha {}: empresa {} ({})",
+                    n + 1,
+                    a.empresa_id,
+                    cnpj_no_banco(pool, a.empresa_id).await?
+                ),
                 conferir(pool, chave, &a)
                     .await
                     .with_context(|| format!("linha {}", n + 1))?,
