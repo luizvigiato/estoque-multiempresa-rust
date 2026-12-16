@@ -4,9 +4,8 @@
 //! Teto: toda consulta busca no maximo `LIMITE_LINHAS + 1` linhas; a linha a mais so diz
 //! que o relatorio passou do teto (`RELATORIO_GRANDE_DEMAIS`), sem carregar o resto.
 //!
-//! Fuso: datas e horas sao as do banco (fuso da sessao, o mesmo de `current_date` nas
-//! demais rotas): o periodo `de`/`ate` vira instantes no banco e as horas sao formatadas
-//! por ele.
+//! Fuso: a transacao passa para `FUSO` (`usar_fuso`); o periodo `de`/`ate` vira instantes
+//! e as horas sao formatadas pelo banco nesse fuso, como o app mostra.
 use std::collections::HashMap;
 
 use axum::extract::State;
@@ -46,6 +45,18 @@ use Alinhamento::{Direita as D, Esquerda as E};
 /// Linhas buscadas por relatorio: uma a mais que o teto.
 #[expect(clippy::cast_possible_wrap, reason = "10 001 cabe em i64")]
 const BUSCA: i64 = LIMITE_LINHAS as i64 + 1;
+
+// shortcut: fuso fixo do Brasil; virar configuracao da empresa quando houver cliente em outro fuso.
+const FUSO: &str = "America/Sao_Paulo";
+
+/// Datas (`current_date`, `::date`) e horas da transacao no fuso dos relatorios.
+pub(crate) async fn usar_fuso(tx: &mut PgConnection) -> Result<(), ErroApi> {
+    sqlx::query("SELECT set_config('TimeZone', $1, true)")
+        .bind(FUSO)
+        .execute(tx)
+        .await?;
+    Ok(())
+}
 
 fn colunas(c: &[(&str, &str, Alinhamento)]) -> Vec<Coluna> {
     c.iter()
@@ -188,6 +199,7 @@ pub(crate) async fn montar(
     f: &FiltroRelatorio,
 ) -> Result<Tabela, ErroApi> {
     auth.exigir(Permissao::RelatorioVer)?;
+    usar_fuso(&mut *tx).await?;
     match tipo {
         TipoRelatorio::PosicaoEstoque => posicao(tx, auth, f).await,
         TipoRelatorio::Movimentacoes => movimentacoes_periodo(tx, auth, f).await,

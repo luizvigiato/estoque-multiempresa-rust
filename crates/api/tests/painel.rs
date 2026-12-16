@@ -50,7 +50,8 @@ async fn ambiente(pool: &PgPool) -> Amb {
     .await;
     let app = app(Estado::novo(pool.clone()));
     let token = login(&app, "a@x.com", SENHA).await;
-    let hoje = sqlx::query_scalar("SELECT current_date")
+    // Hoje no fuso dos relatorios (o UTC vira o dia as 21h).
+    let hoje = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date")
         .fetch_one(pool)
         .await
         .unwrap();
@@ -268,4 +269,22 @@ async fn painel_sem_permissao_null(pool: PgPool) {
         assert_eq!(v[c], Value::Null, "{c}: {v}");
     }
     assert_eq!(v["fornecedores_classe_c"], 0);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn pendentes_so_recebimento_na_filial_ativa(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    // So enviada pela Matriz: nao conta nela; conta no destino.
+    a.transferencia(a.filial, a.filial_b).await;
+    let v = a.painel(&a.token, Some(a.filial)).await;
+    assert_eq!(v["transferencias_pendentes"], 0);
+    let v = a.painel(&a.token, Some(a.filial_b)).await;
+    assert_eq!(v["transferencias_pendentes"], 1);
+    // Recebida ou cancelada nao conta.
+    sqlx::query("UPDATE transferencia SET situacao = 'cancelada'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let v = a.painel(&a.token, Some(a.filial_b)).await;
+    assert_eq!(v["transferencias_pendentes"], 0);
 }

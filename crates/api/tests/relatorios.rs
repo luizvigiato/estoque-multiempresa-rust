@@ -53,7 +53,8 @@ async fn ambiente(pool: &PgPool) -> Amb {
     .await;
     let app = app(Estado::novo(pool.clone()));
     let token = login(&app, "a@x.com", SENHA).await;
-    let hoje = sqlx::query_scalar("SELECT current_date")
+    // Hoje no fuso dos relatorios (o UTC vira o dia as 21h).
+    let hoje = sqlx::query_scalar("SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date")
         .fetch_one(pool)
         .await
         .unwrap();
@@ -677,4 +678,74 @@ async fn isolamento_empresas(pool: PgPool) {
         .relatorio(&format!("/relatorios/historico_produto?produto_id={p2}"))
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn horario_do_brasil(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "nenhum").await;
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query(
+        "SELECT set_config('app.empresa_id', $1, true), set_config('app.usuario_id', $2, true)",
+    )
+    .bind(a.empresa.to_string())
+    .bind(a.usuario.to_string())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    // 01:00 UTC do dia 2 = 22:00 do dia 1 em Brasilia.
+    sqlx::query(
+        "INSERT INTO movimentacao (empresa_id, filial_id, produto_id, tipo, quantidade, \
+                                   custo_unitario, valor, usuario_id, criado_em) \
+         VALUES ($1, $2, $3, 'ajuste', 1, 1, 1, $4, '2026-01-02 01:00Z')",
+    )
+    .bind(a.empresa)
+    .bind(a.filial)
+    .bind(p)
+    .bind(a.usuario)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+    let v = a
+        .ok("/relatorios/movimentacoes?de=2026-01-01&ate=2026-01-01")
+        .await;
+    assert_eq!(v["total_linhas"], 1, "{v}");
+    assert_eq!(linhas(&v)[0][0], "01/01/2026 22:00:00");
+    let v = a
+        .ok("/relatorios/movimentacoes?de=2026-01-02&ate=2026-01-02")
+        .await;
+    assert_eq!(v["total_linhas"], 0, "{v}");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn historico_so_filiais_permitidas(pool: PgPool) {
+    let a = ambiente(&pool).await;
+    let p = a.produto("P1", "nenhum").await;
+    a.ajuste(p, "2", "1").await;
+    a.ajuste_em(
+        a.filial_b,
+        json!({"produto_id": p, "quantidade": "3", "custo_unitario": "1",
+               "justificativa": "inventario"}),
+    )
+    .await;
+    let v = a
+        .ok(&format!("/relatorios/historico_produto?produto_id={p}"))
+        .await;
+    assert_eq!(v["total_linhas"], 2);
+    let t = a
+        .outro("h@x.com", &["produto.ver", "relatorio.ver"], Some(a.filial))
+        .await;
+    let (s, v) = chamar(
+        &a.app,
+        Method::GET,
+        &format!("/relatorios/historico_produto?produto_id={p}"),
+        Some(&t),
+        Some(a.filial),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    let filiais: Vec<String> = linhas(&v).into_iter().map(|l| l[1].clone()).collect();
+    assert_eq!(filiais, ["Matriz"]);
 }

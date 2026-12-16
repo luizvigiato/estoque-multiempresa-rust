@@ -11,6 +11,7 @@ use super::{
     documentos::vencendo_em,
     estoque::{consultar_lotes, consultar_saldos},
     qualidade::qualidades,
+    relatorios::usar_fuso,
     transferencias::buscar,
 };
 use crate::{auth::Autenticado, db::tenant::iniciar, erro::ErroApi, estado::Estado};
@@ -35,6 +36,10 @@ pub async fn painel(
 ) -> Result<axum::Json<Painel>, ErroApi> {
     let mut p = Painel::default();
     let mut tx = iniciar(&estado.pool, &auth.ctx).await?;
+    // "Vencendo em 30 dias" e a janela da qualidade contam a partir de hoje no Brasil.
+    usar_fuso(&mut tx).await?;
+    // shortcut: as contagens carregam as listas das telas e contam em Rust; bom para
+    // centenas a milhares de linhas, trocar por variantes com COUNT se crescer.
     if let Some(filial) = auth
         .filial_ativa
         .filter(|_| auth.permissoes.contains(&Permissao::ProdutoVer))
