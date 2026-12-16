@@ -103,7 +103,11 @@ async fn conferir(pool: &PgPool, chave: &[u8], a: &Ancora) -> anyhow::Result<Res
     let (id, hash) = match (a.auditoria_id, a.hash.as_deref()) {
         (Some(id), Some(hash)) => (id, hash),
         (None, None) => return Ok(Ok(())),
-        _ => return Ok(Err("ancora malformada: auditoria_id e hash vem juntos".into())),
+        _ => {
+            return Ok(Err(
+                "ancora malformada: auditoria_id e hash vem juntos".into()
+            ));
+        }
     };
     let mut tx = pool.begin().await?;
     let atual: Option<Vec<u8>> =
