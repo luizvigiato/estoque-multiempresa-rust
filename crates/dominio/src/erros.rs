@@ -24,6 +24,8 @@ pub enum CodigoErro {
     FornecedorIndisponivel,
     /// Arquivo acima do limite de tamanho.
     ArquivoGrandeDemais,
+    /// Relatorio acima de `relatorios::LIMITE_LINHAS` linhas.
+    RelatorioGrandeDemais,
 }
 
 #[cfg(test)]

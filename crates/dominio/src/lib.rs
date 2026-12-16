@@ -8,4 +8,5 @@ pub mod estoque;
 pub mod fornecedores;
 pub mod permissoes;
 pub mod produtos;
+pub mod relatorios;
 pub mod rh;

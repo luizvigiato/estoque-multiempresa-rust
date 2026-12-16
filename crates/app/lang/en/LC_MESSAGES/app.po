@@ -1173,6 +1173,10 @@ msgctxt "Mensagens"
 msgid "O arquivo passa do limite de 10 MB."
 msgstr "The file exceeds the 10 MB limit."
 
+msgctxt "Mensagens"
+msgid "O relatório passa de 10 000 linhas. Use um filtro ou período menor."
+msgstr "The report exceeds 10,000 rows. Use a narrower filter or period."
+
 #: crates/app/ui/tema.slint:32
 msgctxt "Mensagens"
 msgid "Não foi possível conectar ao servidor. Verifique o endereço e a rede."

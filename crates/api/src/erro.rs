@@ -43,7 +43,8 @@ impl ErroApi {
             CodigoErro::DadosInvalidos
             | CodigoErro::EstoqueSaldoInsuficiente
             | CodigoErro::FilialObrigatoria
-            | CodigoErro::FornecedorIndisponivel => StatusCode::UNPROCESSABLE_ENTITY,
+            | CodigoErro::FornecedorIndisponivel
+            | CodigoErro::RelatorioGrandeDemais => StatusCode::UNPROCESSABLE_ENTITY,
             CodigoErro::Interno => StatusCode::INTERNAL_SERVER_ERROR,
             CodigoErro::ServidorOcupado => StatusCode::SERVICE_UNAVAILABLE,
             CodigoErro::ArquivoGrandeDemais => StatusCode::PAYLOAD_TOO_LARGE,
