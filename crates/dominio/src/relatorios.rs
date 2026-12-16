@@ -126,7 +126,13 @@ pub struct Tabela {
 pub fn celula_csv(s: &str) -> String {
     let mut v = String::with_capacity(s.len() + 3);
     // Planilhas executam celulas que comecam com estes caracteres (injecao de formula).
-    if s.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+    // Numero negativo pt-BR puro ("-1.234,50") fica como esta para o Excel ler como numero.
+    let negativo = s.strip_prefix('-').is_some_and(|r| {
+        !r.is_empty()
+            && r.chars()
+                .all(|c| c.is_ascii_digit() || c == '.' || c == ',')
+    });
+    if !negativo && s.starts_with(['=', '+', '-', '@', '\t', '\r']) {
         v.push('\'');
     }
     v.push_str(s);
@@ -220,7 +226,12 @@ mod testes {
         for (entrada, saida) in [
             ("=1+1", "'=1+1"),
             ("+1", "'+1"),
-            ("-2", "'-2"),
+            ("-2", "-2"),
+            ("-1.234,50", "-1.234,50"),
+            ("-3", "-3"),
+            ("-1+1", "'-1+1"),
+            ("-", "'-"),
+            ("--1", "'--1"),
             ("@x", "'@x"),
             ("\tx", "'\tx"),
             ("=HYPERLINK(\"x\")", "\"'=HYPERLINK(\"\"x\"\")\""),
@@ -234,7 +245,7 @@ mod testes {
         let mut t = tabela(&[&["-5", "x"]]);
         t.colunas[0].rotulo = "=perigo".into();
         let s = String::from_utf8(csv(&t)).unwrap();
-        assert_eq!(s, "\u{feff}'=perigo;Quantidade\r\n'-5;x\r\n");
+        assert_eq!(s, "\u{feff}'=perigo;Quantidade\r\n-5;x\r\n");
     }
 
     #[test]
