@@ -4,18 +4,16 @@ Sistema multiempresa de controle de estoque em Rust: uma API (axum + PostgreSQL)
 
 Cobre produtos, estoque como livro-razão (com lote, validade e número de série), notas, transferências entre filiais, fornecedores com classificação A/B/C, RH com dados sensíveis protegidos, relatórios em CSV e PDF, 2FA e instaladores para Linux, Windows e macOS.
 
-![Aba Qualidade de um fornecedor classe A: nota final, histórico de 12 meses e avaliações](docs/imagens/fornecedor-qualidade.png)
+![Estoque da filial Matriz: saldos, mínimo, custo médio e valor em estoque](docs/imagens/estoque.png)
 
 | | |
 |---|---|
 | ![Login com CNPJ da empresa, e-mail e senha](docs/imagens/login.png) | ![Início com os cartões do painel](docs/imagens/inicio.png) |
-| Login por empresa (CNPJ + e-mail + senha), com 2FA opcional | Início: painel de alertas, conforme as permissões do usuário |
-| ![Edição de produto com foto](docs/imagens/produtos.png) | ![Prévia do relatório de posição de estoque](docs/imagens/relatorios.png) |
-| Produto com foto, EAN-13 e NCM validados e fornecedor principal | Prévia de relatório na tela, exportação em CSV e PDF |
-
-![Trilha de auditoria no tema escuro, com a verificação "Trilha íntegra"](docs/imagens/auditoria-escuro.png)
-
-*Trilha de auditoria no tema escuro, depois de “Verificar integridade”.*
+| Login por empresa (CNPJ + e-mail + senha), com 2FA opcional | Início: painel de alertas da filial ativa |
+| ![Edição de produto com foto](docs/imagens/produtos.png) | ![Aba Qualidade de um fornecedor classe A](docs/imagens/fornecedor-qualidade.png) |
+| Produto com foto, EAN-13 e NCM validados e estoque mínimo por filial | Qualidade do fornecedor: conferências, avaliações e histórico de 12 meses |
+| ![Prévia do relatório de posição de estoque](docs/imagens/relatorios.png) | ![Trilha de auditoria no tema escuro, com a verificação "Trilha íntegra"](docs/imagens/auditoria-escuro.png) |
+| Prévia de relatório na tela, exportação em CSV e PDF | Trilha de auditoria (tema escuro) depois de “Verificar integridade” |
 
 As capturas são do app real, com os dados do `seed-demo`, renderizadas sem tela pelo renderizador de software do Slint.
 
@@ -66,7 +64,7 @@ As capturas são do app real, com os dados do `seed-demo`, renderizadas sem tela
 
 ### Contas e administração
 - Cadastros de empresa, filiais, perfis e usuários; documentos (CPF/CNPJ/EAN-13/NF-e) validados no domínio; OpenAPI com Swagger UI.
-- **Permissões por filial**: perfis com permissões atribuídos globalmente ou a uma filial; permissões de nível empresa exigem atribuição global. `usuario.gerenciar` equivale a administrador (quem a tem pode se conceder qualquer permissão), então conceda só a administradores.
+- **Permissões por filial**: perfis com permissões atribuídos globalmente ou a uma filial; permissões de nível empresa exigem atribuição global, e quem tem atribuição global escolhe qualquer filial ativa no seletor do app. `usuario.gerenciar` equivale a administrador (quem a tem pode se conceder qualquer permissão), então conceda só a administradores.
 - **Senha e 2FA no app**: trocar a própria senha, “Segurança da conta” com QR do TOTP e códigos de recuperação, e, para o administrador, redefinir senha e remover o 2FA de outro usuário.
 - App com tema claro e escuro, interface em português e catálogo em inglês.
 
@@ -317,7 +315,7 @@ cargo test --workspace
 
 Nos testes, `DATABASE_URL` é o superusuário, porque cada `#[sqlx::test]` cria o próprio banco e aplica as migrations. Os testes de API sobem o roteador real contra esse banco. Os do app sobem a API em processo e dirigem a interface Slint sem tela (`i-slint-backend-testing`), clicando pelos rótulos acessíveis.
 
-- **500 testes** em 54 binários de teste (domínio, API, app e CLI), todos passando. Entre eles: isolamento entre empresas, permissões por filial, concorrência no saldo, auditoria conferida linha a linha em cada rota de escrita, adulteração detectada pela âncora, 2FA com TOTP calculado e o seed com a cadeia válida.
+- **503 testes** em 55 binários de teste (domínio, API, app e CLI), todos passando. Entre eles: isolamento entre empresas, permissões por filial, concorrência no saldo, auditoria conferida linha a linha em cada rota de escrita, adulteração detectada pela âncora, 2FA com TOTP calculado e o seed com a cadeia válida.
 - **Clippy pedante** no workspace inteiro (`clippy::pedantic`), com `-D warnings` no CI.
 - **`cargo audit`** no CI. Dois avisos são ignorados de propósito: vêm só dos drivers MySQL/SQLite opcionais do sqlx, que aparecem no `Cargo.lock` mas não são compilados.
 - **CI** (GitHub Actions, Rust 1.99 fixo): `cargo fmt --check`, clippy, testes contra PostgreSQL 18 e `msgfmt --check` nos catálogos de tradução.
@@ -325,7 +323,6 @@ Nos testes, `DATABASE_URL` é o superusuário, porque cada `#[sqlx::test]` cria 
 ## Limites conhecidos
 
 - **Sem envio de e-mail**: não há “esqueci minha senha”. A redefinição é feita pelo administrador, que repassa a senha temporária por fora.
-- **Seletor de filial no app**: o seletor lista só as filiais em que o usuário tem atribuição própria. Quem tem só atribuição global trabalha em “Todas as filiais”, e as telas que exigem uma filial ativa (notas, estoque, transferências, estoque mínimo) pedem para escolher uma que não está no seletor. É o caso dos usuários do `seed-demo`. A API aceita qualquer filial para atribuição global; a correção é no app.
 - **Chave do 2FA sem rotação**: trocar `API_CHAVE_2FA` invalida os segredos existentes, e não há recifragem.
 - **Bloqueio por tentativas usado contra o dono**: quem tem uma sessão roubada (ou sabe a senha) consegue provocar o bloqueio de 15 minutos com senhas atuais erradas na troca de senha.
 - **IP atrás de proxy**: `X-Forwarded-For` não é lido (veja [Segurança em produção](#segurança-em-produção)).
