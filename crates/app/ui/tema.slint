@@ -61,6 +61,7 @@ export global Mensagens {
         if chave == "DOCUMENTO_ENVIADO" { return @tr("Documento enviado."); }
         if chave == "DOCUMENTO_BAIXADO" { return @tr("Documento salvo."); }
         if chave == "DOCUMENTO_REMOVIDO" { return @tr("Documento removido."); }
+        if chave == "RELATORIO_EXPORTADO" { return @tr("Relatório exportado e salvo."); }
         if chave == "FILIAL_ATIVA_TROCADA" { return @tr("Alterações salvas. A filial ativa deixou de estar disponível; o seletor mudou de filial."); }
         erro(chave)
     }
@@ -68,7 +69,7 @@ export global Mensagens {
     pure public function sucesso(chave: string) -> bool {
         chave == "CONEXAO_OK" || chave == "CONFIG_SALVA" || chave == "SALVO" || chave == "FILIAL_ATIVA_TROCADA" || chave == "EXCLUIDO" || chave == "AJUSTE_SALVO" || chave == "NOTA_REGISTRADA" || chave == "NOTA_ESTORNADA"
             || chave == "TRANSFERENCIA_ENVIADA" || chave == "TRANSFERENCIA_RECEBIDA" || chave == "TRANSFERENCIA_CANCELADA"
-            || chave == "DOCUMENTO_ENVIADO" || chave == "DOCUMENTO_BAIXADO" || chave == "DOCUMENTO_REMOVIDO"
+            || chave == "DOCUMENTO_ENVIADO" || chave == "DOCUMENTO_BAIXADO" || chave == "DOCUMENTO_REMOVIDO" || chave == "RELATORIO_EXPORTADO"
     }
 
     /// Mensagem curta sob um campo destacado.
@@ -80,6 +81,8 @@ export global Mensagens {
         if codigo == "OBRIGATORIO" { return @tr("Campo obrigatório."); }
         if codigo == "DATA_INVALIDA" { return @tr("Data inválida."); }
         if codigo == "PERIODO_INVALIDO" { return @tr("Antes da data inicial."); }
+        if codigo == "PERIODO_LONGO" { return @tr("Use um período de até 366 dias."); }
+        if codigo == "DIAS_INVALIDOS" { return @tr("Use de 1 a 365 dias."); }
         if codigo == "QUANTIDADE_INTEIRA" { return @tr("Esta unidade aceita só quantidades inteiras."); }
         if codigo == "SERIE_REPETIDA" { return @tr("Número de série repetido."); }
         if codigo == "RECEBIDA_MAIOR" { return @tr("Mais do que foi enviado."); }

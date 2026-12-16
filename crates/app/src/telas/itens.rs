@@ -224,7 +224,12 @@ pub(super) fn conectar(s: &Shell, j: &AppWindow) {
     let g = j.global::<ItensUi>();
     let (agora, pausada) = busca_com_pausa(
         s,
-        &[Tela::Notas, Tela::Transferencias, Tela::Parceiros],
+        &[
+            Tela::Notas,
+            Tela::Transferencias,
+            Tela::Parceiros,
+            Tela::Relatorios,
+        ],
         buscar_produtos,
     );
     g.on_buscar_produto(agora);

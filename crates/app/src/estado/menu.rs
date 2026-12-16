@@ -1,5 +1,53 @@
 use super::{Tela, sessao::Sessao};
-use dominio::permissoes::Permissao;
+use dominio::{permissoes::Permissao, relatorios::TipoRelatorio};
+use std::collections::HashSet;
+
+/// Relatorios na ordem da tela (`RelatoriosUi.tipos` guarda o indice aqui).
+pub const TIPOS_RELATORIO: [TipoRelatorio; 7] = [
+    TipoRelatorio::PosicaoEstoque,
+    TipoRelatorio::Movimentacoes,
+    TipoRelatorio::AbaixoMinimo,
+    TipoRelatorio::Vencendo,
+    TipoRelatorio::HistoricoProduto,
+    TipoRelatorio::RankingFornecedores,
+    TipoRelatorio::Auditoria,
+];
+
+/// "Todas as filiais" na posicao de estoque: `produto.ver` global ou em mais de uma filial.
+#[must_use]
+pub fn pode_todas_filiais(s: &Sessao) -> bool {
+    let filiais: HashSet<_> =
+        s.eu.atribuicoes
+            .iter()
+            .filter(|a| a.permissoes.contains(&Permissao::ProdutoVer))
+            .filter_map(|a| a.filial_id)
+            .collect();
+    s.permissoes_globais().contains(&Permissao::ProdutoVer) || filiais.len() > 1
+}
+
+/// Relatorios que a API deixa gerar: `relatorio.ver` efetiva mais a permissao do dado (as
+/// regras de `rotas/relatorios.rs`); os de estoque da filial exigem filial ativa.
+#[must_use]
+pub fn relatorios_disponiveis(s: &Sessao) -> Vec<TipoRelatorio> {
+    let e = s.permissoes();
+    if !e.contains(&Permissao::RelatorioVer) {
+        return Vec::new();
+    }
+    let na_filial = s.filial_ativa.is_some() && e.contains(&Permissao::ProdutoVer);
+    let auditoria = s.permissoes_globais().contains(&Permissao::AuditoriaVer);
+    TIPOS_RELATORIO
+        .into_iter()
+        .filter(|t| match t {
+            TipoRelatorio::PosicaoEstoque => na_filial || pode_todas_filiais(s),
+            TipoRelatorio::Movimentacoes
+            | TipoRelatorio::AbaixoMinimo
+            | TipoRelatorio::Vencendo => na_filial,
+            TipoRelatorio::HistoricoProduto => e.contains(&Permissao::ProdutoVer),
+            TipoRelatorio::RankingFornecedores => e.contains(&Permissao::FornecedorVer),
+            TipoRelatorio::Auditoria => auditoria,
+        })
+        .collect()
+}
 
 #[must_use]
 pub fn itens_menu(s: &Sessao) -> Vec<Tela> {
@@ -23,6 +71,9 @@ pub fn itens_menu(s: &Sessao) -> Vec<Tela> {
     }
     if e.contains(&Permissao::RhVer) {
         v.push(Tela::Colaboradores);
+    }
+    if !relatorios_disponiveis(s).is_empty() {
+        v.push(Tela::Relatorios);
     }
     v.extend([Tela::Empresa, Tela::Filiais]);
     if g.contains(&Permissao::UsuarioGerenciar) {
@@ -96,6 +147,7 @@ mod testes {
                 Tela::Transferencias,
                 Tela::Parceiros,
                 Tela::Colaboradores,
+                Tela::Relatorios,
                 Tela::Empresa,
                 Tela::Filiais,
                 Tela::Usuarios,
@@ -184,6 +236,59 @@ mod testes {
         // Outra filial ativa: a permissao nao vale nela.
         let s = sessao(vec![atrib(Some(a), vec![Permissao::RhVer])], Some(b));
         assert!(!itens_menu(&s).contains(&Tela::Colaboradores));
+    }
+
+    #[test]
+    fn relatorios_pela_permissao_do_dado() {
+        use TipoRelatorio as T;
+        let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
+        // Consulta numa filial: sem auditoria (exige global) e sem "todas" (uma filial so).
+        let s = sessao(vec![atrib(Some(a), perfil("Consulta"))], Some(a));
+        assert_eq!(
+            relatorios_disponiveis(&s),
+            [
+                T::PosicaoEstoque,
+                T::Movimentacoes,
+                T::AbaixoMinimo,
+                T::Vencendo,
+                T::HistoricoProduto,
+                T::RankingFornecedores
+            ]
+        );
+        assert!(!pode_todas_filiais(&s));
+        assert!(itens_menu(&s).contains(&Tela::Relatorios));
+        // relatorio.ver de outra filial nao vale: sem menu.
+        let s = sessao(
+            vec![
+                atrib(Some(a), perfil("Consulta")),
+                atrib(Some(b), vec![Permissao::ProdutoVer]),
+            ],
+            Some(b),
+        );
+        assert_eq!(relatorios_disponiveis(&s), []);
+        assert!(!itens_menu(&s).contains(&Tela::Relatorios));
+        assert!(pode_todas_filiais(&s), "produto.ver em duas filiais");
+        // Global sem filial ativa: so o que nao depende da filial (posicao com "todas").
+        let s = sessao(vec![atrib(None, perfil("Administrador"))], None);
+        assert_eq!(
+            relatorios_disponiveis(&s),
+            [
+                T::PosicaoEstoque,
+                T::HistoricoProduto,
+                T::RankingFornecedores,
+                T::Auditoria
+            ]
+        );
+        // auditoria.ver so na filial nao libera a trilha.
+        let s = sessao(
+            vec![atrib(
+                Some(a),
+                vec![Permissao::RelatorioVer, Permissao::AuditoriaVer],
+            )],
+            Some(a),
+        );
+        assert_eq!(relatorios_disponiveis(&s), []);
+        assert!(!itens_menu(&s).contains(&Tela::Relatorios));
     }
 
     #[test]

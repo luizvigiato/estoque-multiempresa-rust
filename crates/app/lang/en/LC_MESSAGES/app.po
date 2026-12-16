@@ -4304,3 +4304,321 @@ msgstr "At most 30 days (10 for cash allowance)."
 msgctxt "Mensagens"
 msgid "Este colaborador já tem usuário ou foi desligado. A lista foi atualizada."
 msgstr "This employee already has a user or was terminated. The list was refreshed."
+
+msgctxt "Navegacao"
+msgid "Relatórios"
+msgstr "Reports"
+
+msgctxt "AuditoriaUi"
+msgid "Exportação"
+msgstr "Export"
+
+msgctxt "AuditoriaUi"
+msgid "Relatório"
+msgstr "Report"
+
+msgctxt "RelatoriosUi"
+msgid "Todos"
+msgstr "All"
+
+msgctxt "RelatoriosUi"
+msgid "Entrada"
+msgstr "Inbound"
+
+msgctxt "RelatoriosUi"
+msgid "Saída"
+msgstr "Outbound"
+
+msgctxt "RelatoriosUi"
+msgid "Ajuste"
+msgstr "Adjustment"
+
+msgctxt "RelatoriosUi"
+msgid "Transferência (saída)"
+msgstr "Transfer (out)"
+
+msgctxt "RelatoriosUi"
+msgid "Transferência (entrada)"
+msgstr "Transfer (in)"
+
+msgctxt "RelatoriosUi"
+msgid "Perda em trânsito"
+msgstr "Loss in transit"
+
+msgctxt "RelatoriosUi"
+msgid "Estorno"
+msgstr "Reversal"
+
+msgctxt "RelatoriosUi"
+msgid "Posição de estoque"
+msgstr "Stock position"
+
+msgctxt "RelatoriosUi"
+msgid "Movimentações por período"
+msgstr "Movements by period"
+
+msgctxt "RelatoriosUi"
+msgid "Produtos abaixo do mínimo"
+msgstr "Products below minimum"
+
+msgctxt "RelatoriosUi"
+msgid "Lotes próximos ao vencimento"
+msgstr "Batches close to expiry"
+
+msgctxt "RelatoriosUi"
+msgid "Histórico do produto"
+msgstr "Product history"
+
+msgctxt "RelatoriosUi"
+msgid "Ranking de fornecedores"
+msgstr "Supplier ranking"
+
+msgctxt "RelatoriosUi"
+msgid "Trilha de auditoria"
+msgstr "Audit trail"
+
+msgctxt "RelatoriosUi"
+msgid "Saldo, custo médio e valor de cada produto na filial ativa ou em todas as permitidas."
+msgstr "Balance, average cost and value of each product in the active branch or in all allowed branches."
+
+msgctxt "RelatoriosUi"
+msgid "Entradas, saídas, ajustes e transferências da filial ativa num período de até 366 dias."
+msgstr "Inbound, outbound, adjustments and transfers of the active branch over a period of up to 366 days."
+
+msgctxt "RelatoriosUi"
+msgid "Produtos da filial ativa com saldo menor que o estoque mínimo."
+msgstr "Products in the active branch with a balance below the minimum stock."
+
+msgctxt "RelatoriosUi"
+msgid "Lotes com saldo da filial ativa que vencem nos próximos dias, vencidos inclusive."
+msgstr "Batches with balance in the active branch expiring in the coming days, expired ones included."
+
+msgctxt "RelatoriosUi"
+msgid "Movimentações de um produto (ou de uma série) nas filiais que você pode ver."
+msgstr "Movements of a product (or of a serial number) in the branches you can see."
+
+msgctxt "RelatoriosUi"
+msgid "Fornecedores pela nota de qualidade, com classe, conferências e avaliações."
+msgstr "Suppliers by quality score, with class, inspections and reviews."
+
+msgctxt "RelatoriosUi"
+msgid "Registros da auditoria num período de até 366 dias, filtráveis por entidade."
+msgstr "Audit records over a period of up to 366 days, filterable by entity."
+
+msgctxt "RelatoriosUi"
+msgid "Filial"
+msgstr "Branch"
+
+msgctxt "RelatoriosUi"
+msgid "Código"
+msgstr "Code"
+
+msgctxt "RelatoriosUi"
+msgid "Descrição"
+msgstr "Description"
+
+msgctxt "RelatoriosUi"
+msgid "Unidade"
+msgstr "Unit"
+
+msgctxt "RelatoriosUi"
+msgid "Quantidade"
+msgstr "Quantity"
+
+msgctxt "RelatoriosUi"
+msgid "Custo médio"
+msgstr "Average cost"
+
+msgctxt "RelatoriosUi"
+msgid "Valor"
+msgstr "Value"
+
+msgctxt "RelatoriosUi"
+msgid "Data e hora"
+msgstr "Date and time"
+
+msgctxt "RelatoriosUi"
+msgid "Tipo"
+msgstr "Type"
+
+msgctxt "RelatoriosUi"
+msgid "Lote"
+msgstr "Batch"
+
+msgctxt "RelatoriosUi"
+msgid "Séries"
+msgstr "Serial numbers"
+
+msgctxt "RelatoriosUi"
+msgid "Custo unitário"
+msgstr "Unit cost"
+
+msgctxt "RelatoriosUi"
+msgid "Usuário"
+msgstr "User"
+
+msgctxt "RelatoriosUi"
+msgid "Mínimo"
+msgstr "Minimum"
+
+msgctxt "RelatoriosUi"
+msgid "Falta"
+msgstr "Shortfall"
+
+msgctxt "RelatoriosUi"
+msgid "Validade"
+msgstr "Expiry"
+
+msgctxt "RelatoriosUi"
+msgid "Posição"
+msgstr "Rank"
+
+msgctxt "RelatoriosUi"
+msgid "Fornecedor"
+msgstr "Supplier"
+
+msgctxt "RelatoriosUi"
+msgid "Situação"
+msgstr "Status"
+
+msgctxt "RelatoriosUi"
+msgid "Nota automática"
+msgstr "Automatic score"
+
+msgctxt "RelatoriosUi"
+msgid "Nota manual"
+msgstr "Manual score"
+
+msgctxt "RelatoriosUi"
+msgid "Nota final"
+msgstr "Final score"
+
+msgctxt "RelatoriosUi"
+msgid "Classe"
+msgstr "Class"
+
+msgctxt "RelatoriosUi"
+msgid "Conferências"
+msgstr "Inspections"
+
+msgctxt "RelatoriosUi"
+msgid "Avaliações"
+msgstr "Reviews"
+
+msgctxt "RelatoriosUi"
+msgid "Ação"
+msgstr "Action"
+
+msgctxt "RelatoriosUi"
+msgid "Entidade"
+msgstr "Entity"
+
+msgctxt "RelatoriosUi"
+msgid "Id da entidade"
+msgstr "Entity id"
+
+msgctxt "RelatoriosUi"
+msgid "IP"
+msgstr "IP"
+
+msgctxt "TabelaRelatorio"
+msgid "Gerando a prévia…"
+msgstr "Generating the preview…"
+
+msgctxt "TabelaRelatorio"
+msgid "Nenhuma linha com estes filtros."
+msgstr "No rows for these filters."
+
+msgctxt "TabelaRelatorio"
+msgid "Escolha os filtros e clique em Gerar prévia. A prévia mostra até 200 linhas; o arquivo exportado traz todas."
+msgstr "Choose the filters and click Generate preview. The preview shows up to 200 rows; the exported file has all of them."
+
+msgctxt "CampoData"
+msgid "dd/mm/aaaa"
+msgstr "dd/mm/yyyy"
+
+msgctxt "TelaRelatorios"
+msgid "Relatórios"
+msgstr "Reports"
+
+msgctxt "TelaRelatorios"
+msgid "Prévia na tela e exportação em CSV ou PDF"
+msgstr "On-screen preview and CSV or PDF export"
+
+msgctxt "TelaRelatorios"
+msgid "Todas as filiais permitidas"
+msgstr "All allowed branches"
+
+msgctxt "TelaRelatorios"
+msgid "De"
+msgstr "From"
+
+msgctxt "TelaRelatorios"
+msgid "Até"
+msgstr "To"
+
+msgctxt "TelaRelatorios"
+msgid "Tipo de movimentação"
+msgstr "Movement type"
+
+msgctxt "TelaRelatorios"
+msgid "Entidade"
+msgstr "Entity"
+
+msgctxt "TelaRelatorios"
+msgid "Vencendo em até (dias)"
+msgstr "Expiring within (days)"
+
+msgctxt "TelaRelatorios"
+msgid "1 a 365"
+msgstr "1 to 365"
+
+msgctxt "TelaRelatorios"
+msgid "Série"
+msgstr "Serial number"
+
+msgctxt "TelaRelatorios"
+msgid "Opcional"
+msgstr "Optional"
+
+msgctxt "TelaRelatorios"
+msgid "Sem filtros: todos os fornecedores."
+msgstr "No filters: all suppliers."
+
+msgctxt "TelaRelatorios"
+msgid "Sem filtros: usa a filial ativa."
+msgstr "No filters: uses the active branch."
+
+msgctxt "TelaRelatorios"
+msgid "Gerar prévia"
+msgstr "Generate preview"
+
+msgctxt "TelaRelatorios"
+msgid "Exportar CSV"
+msgstr "Export CSV"
+
+msgctxt "TelaRelatorios"
+msgid "Exportar PDF"
+msgstr "Export PDF"
+
+msgctxt "TelaRelatorios"
+msgid "Mostrando {} de {} linhas. Exporte para ver todas."
+msgstr "Showing {} of {} rows. Export to see all of them."
+
+msgctxt "Mensagens"
+msgid "Relatório exportado e salvo."
+msgstr "Report exported and saved."
+
+msgctxt "Mensagens"
+msgid "Use um período de até 366 dias."
+msgstr "Use a period of up to 366 days."
+
+msgctxt "Mensagens"
+msgid "Use de 1 a 365 dias."
+msgstr "Use 1 to 365 days."
+
+msgctxt "TelaRelatorios"
+msgid "{n} linha"
+msgid_plural "{n} linhas"
+msgstr[0] "{n} row"
+msgstr[1] "{n} rows"

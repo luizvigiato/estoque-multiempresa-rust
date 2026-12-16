@@ -1,0 +1,513 @@
+import { CheckBox, ScrollView, Spinner } from "std-widgets.slint";
+import { Tema } from "../tema.slint";
+import { CampoTexto, ErroCampo } from "../componentes/campo_texto.slint";
+import { Botao, EstiloBotao } from "../componentes/botao.slint";
+import { CabecalhoTela } from "empresa.slint";
+import { CampoCombo } from "produtos.slint";
+import { BuscaProduto } from "itens.slint";
+import { AuditoriaUi } from "auditoria.slint";
+
+// `codigo` estavel da API (traduzido aqui); `rotulo` em pt-BR e o reserva de codigo novo.
+export struct ColunaRelatorio {
+    codigo: string,
+    rotulo: string,
+    direita: bool,
+    largura: length, // minima, pelo texto mais longo; sobra de largura e dividida na proporcao
+}
+
+export struct LinhaRelatorio {
+    celulas: [string],
+    rotulo: string, // celulas juntas, para leitor de tela
+}
+
+export struct ParRelatorio {
+    rotulo: string,
+    valor: string,
+}
+
+// Dados da tela Relatorios (lidos e preenchidos por `telas::relatorios`).
+// Tipos sao indices de `relatorios::TIPOS`: 0 posicao, 1 movimentacoes, 2 abaixo do minimo,
+// 3 vencendo, 4 historico do produto, 5 ranking de fornecedores, 6 auditoria.
+export global RelatoriosUi {
+    in property <[int]> tipos; // os que o usuario pode gerar
+    in property <int> tipo: -1;
+    in property <bool> pode-todas;
+    in property <bool> todas-fixo; // sem filial ativa a posicao e sempre de todas
+    in-out property <bool> todas;
+    in-out property <string> de;
+    in-out property <string> ate;
+    in-out property <string> dias: "30";
+    in-out property <string> serie;
+    in-out property <int> tipo-mov: 0;
+    in-out property <int> entidade: 0;
+
+    in property <bool> gerando;
+    in property <bool> tem-previa;
+    in property <[ColunaRelatorio]> colunas;
+    in property <[LinhaRelatorio]> linhas;
+    in property <length> largura-total; // colunas + espacos + margens
+    in property <int> total-linhas;
+    in property <string> total-texto; // formatado (1.234)
+    in property <string> mostradas-texto;
+    in property <string> filtros; // filtros aplicados, ja em texto
+    in property <[ParRelatorio]> totais;
+
+    callback selecionar(int);
+    callback gerar();
+    callback exportar(int); // 0 CSV, 1 PDF
+
+    out property <[string]> opcoes-tipo-mov: [
+        @tr("Todos"),
+        @tr("Entrada"),
+        @tr("Saída"),
+        @tr("Ajuste"),
+        @tr("Transferência (saída)"),
+        @tr("Transferência (entrada)"),
+        @tr("Perda em trânsito"),
+        @tr("Estorno"),
+    ];
+
+    pure public function titulo(tipo: int) -> string {
+        if tipo == 0 { return @tr("Posição de estoque"); }
+        if tipo == 1 { return @tr("Movimentações por período"); }
+        if tipo == 2 { return @tr("Produtos abaixo do mínimo"); }
+        if tipo == 3 { return @tr("Lotes próximos ao vencimento"); }
+        if tipo == 4 { return @tr("Histórico do produto"); }
+        if tipo == 5 { return @tr("Ranking de fornecedores"); }
+        if tipo == 6 { return @tr("Trilha de auditoria"); }
+        ""
+    }
+
+    pure public function descricao(tipo: int) -> string {
+        if tipo == 0 { return @tr("Saldo, custo médio e valor de cada produto na filial ativa ou em todas as permitidas."); }
+        if tipo == 1 { return @tr("Entradas, saídas, ajustes e transferências da filial ativa num período de até 366 dias."); }
+        if tipo == 2 { return @tr("Produtos da filial ativa com saldo menor que o estoque mínimo."); }
+        if tipo == 3 { return @tr("Lotes com saldo da filial ativa que vencem nos próximos dias, vencidos inclusive."); }
+        if tipo == 4 { return @tr("Movimentações de um produto (ou de uma série) nas filiais que você pode ver."); }
+        if tipo == 5 { return @tr("Fornecedores pela nota de qualidade, com classe, conferências e avaliações."); }
+        if tipo == 6 { return @tr("Registros da auditoria num período de até 366 dias, filtráveis por entidade."); }
+        ""
+    }
+
+    pure public function rotulo-coluna(codigo: string, rotulo: string) -> string {
+        if codigo == "filial" { return @tr("Filial"); }
+        if codigo == "codigo" { return @tr("Código"); }
+        if codigo == "descricao" { return @tr("Descrição"); }
+        if codigo == "unidade" { return @tr("Unidade"); }
+        if codigo == "quantidade" { return @tr("Quantidade"); }
+        if codigo == "custo_medio" { return @tr("Custo médio"); }
+        if codigo == "valor" { return @tr("Valor"); }
+        if codigo == "data_hora" { return @tr("Data e hora"); }
+        if codigo == "tipo" { return @tr("Tipo"); }
+        if codigo == "lote" { return @tr("Lote"); }
+        if codigo == "series" { return @tr("Séries"); }
+        if codigo == "custo_unitario" { return @tr("Custo unitário"); }
+        if codigo == "usuario" { return @tr("Usuário"); }
+        if codigo == "minimo" { return @tr("Mínimo"); }
+        if codigo == "falta" { return @tr("Falta"); }
+        if codigo == "validade" { return @tr("Validade"); }
+        if codigo == "posicao" { return @tr("Posição"); }
+        if codigo == "fornecedor" { return @tr("Fornecedor"); }
+        if codigo == "situacao" { return @tr("Situação"); }
+        if codigo == "nota_automatica" { return @tr("Nota automática"); }
+        if codigo == "nota_manual" { return @tr("Nota manual"); }
+        if codigo == "nota" { return @tr("Nota final"); }
+        if codigo == "classe" { return @tr("Classe"); }
+        if codigo == "conferencias" { return @tr("Conferências"); }
+        if codigo == "avaliacoes" { return @tr("Avaliações"); }
+        if codigo == "acao" { return @tr("Ação"); }
+        if codigo == "entidade" { return @tr("Entidade"); }
+        if codigo == "entidade_id" { return @tr("Id da entidade"); }
+        if codigo == "ip" { return @tr("IP"); }
+        rotulo
+    }
+}
+
+// Relatorio da lista (botao com foco, Enter/Espaco).
+component ItemRelatorio inherits Rectangle {
+    in property <int> tipo;
+    in property <bool> ativo;
+    callback clicado();
+
+    height: max(40px, i-texto.preferred-height + 20px);
+    border-radius: 8px;
+    background: ativo ? Tema.primaria-suave : i-toque.has-hover ? Tema.realce : transparent;
+    accessible-role: button;
+    accessible-label: RelatoriosUi.titulo(tipo);
+    accessible-action-default => { clicado(); }
+
+    i-foco := FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " {
+                root.clicado();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    i-toque := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            i-foco.focus();
+            root.clicado();
+        }
+    }
+
+    i-texto := Text {
+        x: 12px;
+        width: parent.width - 24px;
+        text: RelatoriosUi.titulo(root.tipo);
+        color: root.ativo ? Tema.primaria : Tema.texto;
+        font-size: 13px;
+        font-weight: root.ativo ? 700 : 500;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+
+    if i-foco.has-focus: Rectangle {
+        border-radius: root.border-radius;
+        border-width: 2px;
+        border-color: Tema.primaria;
+    }
+}
+
+// Tabela generica da previa: colunas vindas da API, rolagem nas duas direcoes; o cabecalho
+// acompanha a rolagem horizontal do corpo.
+component TabelaRelatorio inherits Rectangle {
+    in property <bool> carregando;
+
+    background: Tema.superficie;
+    border-color: Tema.borda;
+    border-width: 1px;
+    border-radius: 10px;
+    clip: true;
+    accessible-role: list;
+    accessible-label: RelatoriosUi.titulo(RelatoriosUi.tipo);
+
+    VerticalLayout {
+        padding: 1px;
+
+        Rectangle {
+            height: 40px;
+            background: Tema.realce;
+            clip: true;
+
+            HorizontalLayout {
+                x: i-corpo.content-x;
+                width: i-corpo.content-width;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 16px;
+                for c in RelatoriosUi.colunas: Text {
+                    min-width: c.largura;
+                    preferred-width: c.largura;
+                    horizontal-stretch: c.largura / 1px;
+                    text: RelatoriosUi.rotulo-coluna(c.codigo, c.rotulo);
+                    horizontal-alignment: c.direita ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    vertical-alignment: center;
+                    color: Tema.texto-suave;
+                    font-size: 12px;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+            }
+
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Tema.borda;
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+
+            i-corpo := ScrollView {
+                width: 100%;
+                height: 100%;
+                content-width: max(RelatoriosUi.largura-total, self.visible-width);
+                content-height: i-linhas.preferred-height;
+
+                i-linhas := VerticalLayout {
+                    width: i-corpo.content-width;
+                    alignment: start;
+
+                    for l[i] in RelatoriosUi.linhas: Rectangle {
+                        height: 36px;
+                        background: Math.mod(i, 2) == 1 ? Tema.fundo : transparent;
+                        accessible-role: list-item;
+                        accessible-label: l.rotulo;
+
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            spacing: 16px;
+                            for v[k] in l.celulas: Text {
+                                min-width: RelatoriosUi.colunas[k].largura;
+                                preferred-width: RelatoriosUi.colunas[k].largura;
+                                horizontal-stretch: RelatoriosUi.colunas[k].largura / 1px;
+                                text: v;
+                                horizontal-alignment: RelatoriosUi.colunas[k].direita ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                vertical-alignment: center;
+                                color: Tema.texto;
+                                font-size: 13px;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if RelatoriosUi.linhas.length == 0: VerticalLayout {
+                alignment: center;
+                padding: 24px;
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: center;
+                    if root.carregando: Spinner {
+                        width: 28px;
+                        height: 28px;
+                        indeterminate: true;
+                    }
+                }
+                Text {
+                    text: root.carregando ? @tr("Gerando a prévia…")
+                        : RelatoriosUi.tem-previa ? @tr("Nenhuma linha com estes filtros.")
+                        : @tr("Escolha os filtros e clique em Gerar prévia. A prévia mostra até 200 linhas; o arquivo exportado traz todas.");
+                    color: Tema.texto-suave;
+                    font-size: 14px;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+// Campo de data com o formato na dica.
+component CampoData inherits CampoTexto {
+    min-width: 112px;
+    preferred-width: 140px;
+    horizontal-stretch: 0;
+    dica: @tr("dd/mm/aaaa");
+}
+
+export component TelaRelatorios inherits VerticalLayout {
+    in property <bool> ocupado;
+
+    property <int> t: RelatoriosUi.tipo;
+    property <bool> sem-filtros: t == 2 || t == 5 || (t == 0 && !RelatoriosUi.pode-todas);
+
+    spacing: 16px;
+
+    CabecalhoTela {
+        titulo: @tr("Relatórios");
+        subtitulo: @tr("Prévia na tela e exportação em CSV ou PDF");
+        carregando: root.ocupado;
+    }
+
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 16px;
+
+        // Lista dos relatorios
+        Rectangle {
+            width: 200px;
+            background: Tema.superficie;
+            border-color: Tema.borda;
+            border-width: 1px;
+            border-radius: 10px;
+
+            VerticalLayout {
+                padding: 8px;
+                spacing: 2px;
+                alignment: start;
+                for tipo in RelatoriosUi.tipos: ItemRelatorio {
+                    tipo: tipo;
+                    ativo: tipo == RelatoriosUi.tipo;
+                    clicado => { RelatoriosUi.selecionar(tipo); }
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 12px;
+
+            // Filtros e acoes do relatorio escolhido
+            Rectangle {
+                background: Tema.superficie;
+                border-color: Tema.borda;
+                border-width: 1px;
+                border-radius: 10px;
+                height: i-filtros.preferred-height;
+
+                i-filtros := VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: RelatoriosUi.titulo(root.t);
+                            color: Tema.texto;
+                            font-size: 15px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: RelatoriosUi.descricao(root.t);
+                            color: Tema.texto-suave;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    if root.t == 0 && RelatoriosUi.pode-todas: CheckBox {
+                        text: @tr("Todas as filiais permitidas");
+                        checked <=> RelatoriosUi.todas;
+                        enabled: !RelatoriosUi.todas-fixo;
+                    }
+
+                    if root.t == 1 || root.t == 6: HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        CampoData {
+                            rotulo: @tr("De");
+                            campo: "de";
+                            texto <=> RelatoriosUi.de;
+                            confirmado => { RelatoriosUi.gerar(); }
+                        }
+                        CampoData {
+                            rotulo: @tr("Até");
+                            campo: "ate";
+                            texto <=> RelatoriosUi.ate;
+                            confirmado => { RelatoriosUi.gerar(); }
+                        }
+                        if root.t == 1: CampoCombo {
+                            min-width: 150px;
+                            preferred-width: 200px;
+                            rotulo: @tr("Tipo de movimentação");
+                            campo: "tipo";
+                            opcoes: RelatoriosUi.opcoes-tipo-mov;
+                            indice <=> RelatoriosUi.tipo-mov;
+                        }
+                        if root.t == 6: CampoCombo {
+                            min-width: 150px;
+                            preferred-width: 200px;
+                            rotulo: @tr("Entidade");
+                            campo: "entidade";
+                            opcoes: AuditoriaUi.opcoes-entidades;
+                            indice <=> RelatoriosUi.entidade;
+                        }
+                    }
+
+                    if root.t == 3: HorizontalLayout {
+                        alignment: start;
+                        CampoTexto {
+                            min-width: 112px;
+                            preferred-width: 200px;
+                            rotulo: @tr("Vencendo em até (dias)");
+                            dica: @tr("1 a 365");
+                            campo: "dias";
+                            texto <=> RelatoriosUi.dias;
+                            confirmado => { RelatoriosUi.gerar(); }
+                        }
+                    }
+
+                    if root.t == 4: HorizontalLayout {
+                        spacing: 12px;
+                        BuscaProduto {
+                            horizontal-stretch: 1;
+                            livre: !root.ocupado;
+                            com-adicionar: false;
+                            campo: "produto_id";
+                        }
+                        CampoTexto {
+                            min-width: 100px;
+                            preferred-width: 140px;
+                            horizontal-stretch: 0;
+                            rotulo: @tr("Série");
+                            dica: @tr("Opcional");
+                            campo: "serie";
+                            texto <=> RelatoriosUi.serie;
+                            confirmado => { RelatoriosUi.gerar(); }
+                        }
+                    }
+
+                    if root.sem-filtros: Text {
+                        text: root.t == 5 ? @tr("Sem filtros: todos os fornecedores.") : @tr("Sem filtros: usa a filial ativa.");
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Botao {
+                            texto: @tr("Gerar prévia");
+                            habilitado: !root.ocupado && root.t >= 0;
+                            clicado => { RelatoriosUi.gerar(); }
+                        }
+                        Botao {
+                            texto: @tr("Exportar CSV");
+                            estilo: EstiloBotao.secundario;
+                            habilitado: !root.ocupado && root.t >= 0;
+                            clicado => { RelatoriosUi.exportar(0); }
+                        }
+                        Botao {
+                            texto: @tr("Exportar PDF");
+                            estilo: EstiloBotao.secundario;
+                            habilitado: !root.ocupado && root.t >= 0;
+                            clicado => { RelatoriosUi.exportar(1); }
+                        }
+                    }
+                }
+            }
+
+            // Resumo da previa: filtros aplicados e quantas linhas
+            if RelatoriosUi.tem-previa: VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: RelatoriosUi.filtros;
+                    color: Tema.texto-suave;
+                    font-size: 13px;
+                    overflow: elide;
+                }
+                Text {
+                    text: RelatoriosUi.linhas.length < RelatoriosUi.total-linhas
+                        ? @tr("Mostrando {} de {} linhas. Exporte para ver todas.", RelatoriosUi.mostradas-texto, RelatoriosUi.total-texto)
+                        : @tr("{n} linha" | "{n} linhas" % RelatoriosUi.total-linhas);
+                    color: RelatoriosUi.linhas.length < RelatoriosUi.total-linhas ? Tema.alerta : Tema.texto-suave;
+                    font-size: 13px;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+            }
+
+            TabelaRelatorio {
+                vertical-stretch: 1;
+                carregando: RelatoriosUi.gerando;
+            }
+
+            if RelatoriosUi.tem-previa && RelatoriosUi.totais.length > 0: HorizontalLayout {
+                alignment: end;
+                spacing: 16px;
+                for p in RelatoriosUi.totais: HorizontalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: p.rotulo + ":";
+                        color: Tema.texto-suave;
+                        font-size: 13px;
+                    }
+                    Text {
+                        text: p.valor;
+                        color: Tema.texto;
+                        font-size: 14px;
+                        font-weight: 700;
+                    }
+                }
+            }
+        }
+    }
+}

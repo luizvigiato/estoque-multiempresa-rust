@@ -22,6 +22,7 @@ import { TelaColaboradores, DialogoSituacaoColaborador, DialogoSensiveis, Dialog
 import { ItensUi, ItemNotaUi } from "telas/itens.slint";
 import { DocumentosUi, LinhaDocumento, DialogoEnvioDocumento, DialogoRemocaoDocumento } from "telas/documentos.slint";
 import { TelaTransferencias, DialogoTransferencia, DialogoRecebimento, DialogoCancelamento, TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi } from "telas/transferencias.slint";
+import { TelaRelatorios, RelatoriosUi, ColunaRelatorio, LinhaRelatorio, ParRelatorio } from "telas/relatorios.slint";
 import { ErroCampo } from "componentes/campo_texto.slint";
 
 export { Tema, Mensagens, PerfilUi, PainelUi, CartaoPainel, EmpresaUi, FiliaisUi, LinhaFilial, ErroCampo }
@@ -32,9 +33,10 @@ export { EstoqueUi, LinhaSaldo, LinhaTransito, LinhaMovimento, ItemSerie }
 export { NotasUi, LinhaNota, ItemNotaUi, DetalheNota, LinhaItemNota, ItensUi }
 export { DocumentosUi, LinhaDocumento }
 export { ColaboradoresUi, LinhaColaborador, LinhaFerias }
+export { RelatoriosUi, ColunaRelatorio, LinhaRelatorio, ParRelatorio }
 export { TransferenciasUi, LinhaTransferencia, DetalheTransferencia, LinhaItemTransferencia, ItemRecebimentoUi }
 
-export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, colaboradores, usuarios, perfis, auditoria, sobre }
+export enum Tela { configuracao, login, inicio, empresa, filiais, produtos, parceiros, estoque, notas, transferencias, colaboradores, relatorios, usuarios, perfis, auditoria, sobre }
 
 global Navegacao {
     pure public function rotulo(t: Tela) -> string {
@@ -47,6 +49,7 @@ global Navegacao {
         if t == Tela.notas { return @tr("Notas"); }
         if t == Tela.transferencias { return @tr("Transferências"); }
         if t == Tela.colaboradores { return @tr("Colaboradores"); }
+        if t == Tela.relatorios { return @tr("Relatórios"); }
         if t == Tela.usuarios { return @tr("Usuários"); }
         if t == Tela.perfis { return @tr("Perfis"); }
         if t == Tela.auditoria { return @tr("Auditoria"); }
@@ -64,6 +67,7 @@ global Navegacao {
         if t == Tela.notas { return Icones.notas; }
         if t == Tela.transferencias { return Icones.transferencias; }
         if t == Tela.colaboradores { return Icones.colaboradores; }
+        if t == Tela.relatorios { return Icones.relatorios; }
         if t == Tela.usuarios { return Icones.usuarios; }
         if t == Tela.perfis { return Icones.perfis; }
         if t == Tela.auditoria { return Icones.auditoria; }
@@ -461,7 +465,12 @@ export component AppWindow inherits Window {
                     ocupado: root.ocupado;
                 }
 
-                if tela-atual != Tela.colaboradores && tela-atual != Tela.empresa && tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque && tela-atual != Tela.notas && tela-atual != Tela.transferencias: Rectangle { }
+                if tela-atual == Tela.relatorios: TelaRelatorios {
+                    vertical-stretch: 1;
+                    ocupado: root.ocupado;
+                }
+
+                if tela-atual != Tela.relatorios && tela-atual != Tela.colaboradores && tela-atual != Tela.empresa && tela-atual != Tela.filiais && tela-atual != Tela.usuarios && tela-atual != Tela.perfis && tela-atual != Tela.auditoria && tela-atual != Tela.produtos && tela-atual != Tela.parceiros && tela-atual != Tela.estoque && tela-atual != Tela.notas && tela-atual != Tela.transferencias: Rectangle { }
             }
         }
     }

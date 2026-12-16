@@ -285,6 +285,9 @@ component EditorItem inherits Rectangle {
 export component BuscaProduto inherits HorizontalLayout {
     in property <bool> livre;
     in property <bool> pode-adicionar: true;
+    // Sem o botao: so escolhe o produto (filtro de relatorio); `campo` destaca o combo.
+    in property <bool> com-adicionar: true;
+    in property <string> campo;
     callback adicionar();
 
     spacing: 12px;
@@ -303,10 +306,11 @@ export component BuscaProduto inherits HorizontalLayout {
         min-width: 160px;
         rotulo: @tr("Produto");
         opcoes: ItensUi.opcoes-produto;
+        campo: root.campo;
         indice <=> ItensUi.produto;
         habilitado: root.livre && ItensUi.opcoes-produto.length > 0;
     }
-    VerticalLayout {
+    if root.com-adicionar: VerticalLayout {
         alignment: end;
         Botao {
             texto: @tr("Adicionar");

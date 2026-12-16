@@ -8,7 +8,7 @@ use super::{
     documentos::{self, Arquivos, ArquivosNativos},
     empresa, estoque, filiais, inicio,
     itens::{self, Pendente},
-    notas, parceiros, perfis, produtos, transferencias, usuarios,
+    notas, parceiros, perfis, produtos, relatorios, transferencias, usuarios,
 };
 use crate::cliente::{Cliente, ErroCliente};
 use crate::config::{Config, Tema};
@@ -58,6 +58,7 @@ pub(crate) struct Estado {
     pub(crate) estoque: estoque::Consulta,
     pub(crate) notas: notas::Consulta,
     pub(crate) transferencias: transferencias::Consulta,
+    pub(crate) relatorios: relatorios::Consulta,
     pub(crate) itens: itens::Editor,
     pub(crate) documentos: documentos::Painel,
     /// Dialogos de arquivo (nativos no app; falsos nos testes).
@@ -145,6 +146,7 @@ pub fn conectar_com_arquivos(
             estoque: estoque::Consulta::default(),
             notas: notas::Consulta::default(),
             transferencias: transferencias::Consulta::default(),
+            relatorios: relatorios::Consulta::default(),
             itens: itens::Editor::default(),
             documentos: documentos::Painel::default(),
             arquivos,
@@ -241,6 +243,7 @@ fn conectar_telas(s: &Shell, janela: &AppWindow) {
     estoque::conectar(s, janela);
     notas::conectar(s, janela);
     transferencias::conectar(s, janela);
+    relatorios::conectar(s, janela);
     itens::conectar(s, janela);
     documentos::conectar(s, janela);
 }
@@ -254,6 +257,8 @@ impl Shell {
             }
         }
         colaboradores::esquecer_sensiveis(self, j);
+        // A previa e de outra filial (e a tela pode sair do menu).
+        relatorios::esquecer(self, j);
         self.atualizar_menu(j);
         self.carregar_tela(j);
     }
@@ -275,6 +280,7 @@ impl Shell {
         // O detalhe do parceiro (sem alteracoes, ou o descarte ja foi confirmado) fecha.
         j.global::<crate::ParceirosUi>().set_detalhe_aberto(false);
         colaboradores::fechar(self, j);
+        relatorios::esquecer(self, j);
         j.set_tela_atual(tela);
         self.carregar_tela(j);
     }
@@ -476,6 +482,7 @@ impl Shell {
             crate::Tela::Notas => notas::carregar(self, j),
             crate::Tela::Transferencias => transferencias::carregar(self, j),
             crate::Tela::Colaboradores => colaboradores::carregar(self, j),
+            crate::Tela::Relatorios => relatorios::carregar(self, j),
             _ => {}
         }
     }
@@ -550,6 +557,7 @@ impl Shell {
         e.estoque = estoque::Consulta::default();
         e.notas = notas::Consulta::default();
         e.transferencias = transferencias::Consulta::default();
+        e.relatorios = relatorios::Consulta::default();
         e.itens = itens::Editor::default();
         e.documentos = documentos::Painel::default();
         drop(e);
@@ -568,6 +576,7 @@ impl Shell {
         estoque::limpar(j);
         notas::limpar(j);
         transferencias::limpar(j);
+        relatorios::limpar(j);
         itens::limpar(j);
         documentos::limpar(j);
         j.set_confirmar_descarte(false);
@@ -617,6 +626,7 @@ pub fn para_ui(t: Tela) -> crate::Tela {
         Tela::Notas => U::Notas,
         Tela::Transferencias => U::Transferencias,
         Tela::Colaboradores => U::Colaboradores,
+        Tela::Relatorios => U::Relatorios,
         Tela::Usuarios => U::Usuarios,
         Tela::Perfis => U::Perfis,
         Tela::Auditoria => U::Auditoria,

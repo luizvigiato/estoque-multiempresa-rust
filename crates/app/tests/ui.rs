@@ -99,6 +99,30 @@ fn rotulo_acao_e_entidade_traduzem_codigos_da_api() {
     assert_eq!(g.invoke_rotulo_acao("nova_acao".into()), "nova_acao");
 }
 
+#[test]
+fn rotulos_de_relatorio_traduzem_codigos_da_api() {
+    use app::{
+        RelatoriosUi,
+        telas::relatorios::{COLUNAS, TIPOS},
+    };
+    let j = janela();
+    let g = j.global::<RelatoriosUi>();
+    for c in COLUNAS {
+        assert_ne!(
+            g.invoke_rotulo_coluna(c.into(), "reserva".into()),
+            "reserva",
+            "{c}"
+        );
+    }
+    // Codigo desconhecido (API mais nova): mostra o rotulo que veio da API.
+    assert_eq!(g.invoke_rotulo_coluna("novo".into(), "Novo".into()), "Novo");
+    for i in 0..TIPOS.len() {
+        let i = i32::try_from(i).unwrap();
+        assert_ne!(g.invoke_titulo(i), "", "{i}");
+        assert_ne!(g.invoke_descricao(i), "", "{i}");
+    }
+}
+
 const FALLBACK: &str = "Erro inesperado.";
 
 fn chave(c: dominio::erros::CodigoErro) -> String {
