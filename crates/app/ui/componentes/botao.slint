@@ -8,6 +8,8 @@ export component Botao inherits Rectangle {
     in property <bool> habilitado: true;
     callback clicado();
 
+    public function focar() { i-foco.focus(); }
+
     property <bool> cheio: estilo == EstiloBotao.primario || estilo == EstiloBotao.perigo;
     property <color> base: estilo == EstiloBotao.perigo ? Tema.perigo : Tema.primaria;
 

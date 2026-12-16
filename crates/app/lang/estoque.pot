@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-16 22:39+0000\n"
+"POT-Creation-Date: 2026-12-16 22:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -87,58 +87,58 @@ msgctxt "AppWindow"
 msgid "Todas as filiais"
 msgstr ""
 
-#: crates/app/ui/app.slint:183 crates/app/ui/app.slint:280
+#: crates/app/ui/app.slint:184 crates/app/ui/app.slint:281
 msgctxt "AppWindow"
 msgid "Estoque"
 msgstr ""
 
-#: crates/app/ui/app.slint:252 crates/app/ui/app.slint:414
+#: crates/app/ui/app.slint:253 crates/app/ui/app.slint:415
 msgctxt "AppWindow"
 msgid "Usar tema claro"
 msgstr ""
 
-#: crates/app/ui/app.slint:252 crates/app/ui/app.slint:414
+#: crates/app/ui/app.slint:253 crates/app/ui/app.slint:415
 msgctxt "AppWindow"
 msgid "Usar tema escuro"
 msgstr ""
 
-#: crates/app/ui/app.slint:297
+#: crates/app/ui/app.slint:298
 msgctxt "AppWindow"
 msgid "Versão {}"
 msgstr ""
 
-#: crates/app/ui/app.slint:340
+#: crates/app/ui/app.slint:341
 msgctxt "AppWindow"
 msgid "Filial ativa"
 msgstr ""
 
-#: crates/app/ui/app.slint:355
+#: crates/app/ui/app.slint:356
 msgctxt "AppWindow"
 msgid "Menu do usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:422 crates/app/ui/app.slint:808
-#: crates/app/ui/app.slint:422 crates/app/ui/app.slint:808
+#: crates/app/ui/app.slint:423 crates/app/ui/app.slint:820
+#: crates/app/ui/app.slint:423 crates/app/ui/app.slint:820
 msgctxt "AppWindow"
 msgid "Sair"
 msgstr ""
 
-#: crates/app/ui/app.slint:680
+#: crates/app/ui/app.slint:691
 msgctxt "AppWindow"
 msgid "Trocar senha"
 msgstr ""
 
-#: crates/app/ui/app.slint:689
+#: crates/app/ui/app.slint:700
 msgctxt "AppWindow"
 msgid "Segurança da conta"
 msgstr ""
 
-#: crates/app/ui/app.slint:721
+#: crates/app/ui/app.slint:733
 msgctxt "AppWindow"
 msgid "Remover 2FA"
 msgstr ""
 
-#: crates/app/ui/app.slint:722
+#: crates/app/ui/app.slint:734
 msgctxt "AppWindow"
 msgid ""
 "{} passará a entrar só com a senha até ativar a verificação em duas "
@@ -146,94 +146,94 @@ msgid ""
 "recuperação."
 msgstr ""
 
-#: crates/app/ui/app.slint:723
+#: crates/app/ui/app.slint:735
 msgctxt "AppWindow"
 msgid "Remover"
 msgstr ""
 
-#: crates/app/ui/app.slint:760
+#: crates/app/ui/app.slint:772
 msgctxt "AppWindow"
 msgid "Desativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:760
+#: crates/app/ui/app.slint:772
 msgctxt "AppWindow"
 msgid "Reativar usuário"
 msgstr ""
 
-#: crates/app/ui/app.slint:762
+#: crates/app/ui/app.slint:774
 msgctxt "AppWindow"
 msgid "{} não poderá mais entrar e as sessões abertas serão encerradas."
 msgstr ""
 
-#: crates/app/ui/app.slint:763
+#: crates/app/ui/app.slint:775
 msgctxt "AppWindow"
 msgid "{} poderá entrar novamente com a senha atual."
 msgstr ""
 
-#: crates/app/ui/app.slint:764
+#: crates/app/ui/app.slint:776
 msgctxt "AppWindow"
 msgid "Desativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:764
+#: crates/app/ui/app.slint:776
 msgctxt "AppWindow"
 msgid "Reativar"
 msgstr ""
 
-#: crates/app/ui/app.slint:778
+#: crates/app/ui/app.slint:790
 msgctxt "AppWindow"
 msgid "Excluir perfil"
 msgstr ""
 
-#: crates/app/ui/app.slint:779
+#: crates/app/ui/app.slint:791
 msgctxt "AppWindow"
 msgid "Excluir o perfil “{}”? Esta ação não pode ser desfeita."
 msgstr ""
 
-#: crates/app/ui/app.slint:780
+#: crates/app/ui/app.slint:792
 msgctxt "AppWindow"
 msgid "Excluir"
 msgstr ""
 
 #. Parceiros e colaboradores: detalhe; notas e transferencias: itens.
-#: crates/app/ui/app.slint:793
+#: crates/app/ui/app.slint:805
 msgctxt "AppWindow"
 msgid "Descartar alterações?"
 msgstr ""
 
 #. Parceiros e colaboradores: detalhe; notas e transferencias: itens.
-#: crates/app/ui/app.slint:793
+#: crates/app/ui/app.slint:805
 msgctxt "AppWindow"
 msgid "Descartar itens?"
 msgstr ""
 
-#: crates/app/ui/app.slint:795
+#: crates/app/ui/app.slint:807
 msgctxt "AppWindow"
 msgid "As alterações deste parceiro ainda não foram salvas e serão perdidas."
 msgstr ""
 
-#: crates/app/ui/app.slint:797
+#: crates/app/ui/app.slint:809
 msgctxt "AppWindow"
 msgid "As alterações deste colaborador ainda não foram salvas e serão perdidas."
 msgstr ""
 
-#: crates/app/ui/app.slint:798
+#: crates/app/ui/app.slint:810
 msgctxt "AppWindow"
 msgid "Os itens adicionados ainda não foram registrados e serão perdidos."
 msgstr ""
 
-#: crates/app/ui/app.slint:799
+#: crates/app/ui/app.slint:811
 msgctxt "AppWindow"
 msgid "Descartar"
 msgstr ""
 
-#: crates/app/ui/app.slint:800
+#: crates/app/ui/app.slint:812
 msgctxt "AppWindow"
 msgid "Continuar editando"
 msgstr ""
 
-#: crates/app/ui/app.slint:809
+#: crates/app/ui/app.slint:821
 msgctxt "AppWindow"
 msgid "Deseja encerrar a sessão?"
 msgstr ""

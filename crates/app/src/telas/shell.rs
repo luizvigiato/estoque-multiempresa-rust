@@ -676,6 +676,7 @@ impl Shell {
         itens::limpar(j);
         documentos::limpar(j);
         j.set_confirmar_descarte(false);
+        j.set_menu_usuario(false);
         j.set_login_senha(SharedString::new());
         j.set_itens_menu(modelo(Vec::new()));
         j.set_filiais(modelo(Vec::new()));

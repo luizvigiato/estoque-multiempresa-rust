@@ -98,6 +98,20 @@ async fn troca_e_redefinicao_de_senha(pool: PgPool) {
             assert_eq!(v, "", "senhas somem da UI");
         }
 
+        // Menu do usuario: abre com foco no primeiro item, Esc fecha, sair zera.
+        clicar(&j, "Menu do usuário");
+        assert!(j.get_menu_usuario());
+        let esc = slint::SharedString::from(slint::platform::Key::Escape);
+        j.window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: esc.clone() });
+        j.window()
+            .dispatch_event(slint::platform::WindowEvent::KeyReleased { text: esc });
+        assert!(!j.get_menu_usuario(), "Esc fecha o menu");
+        j.set_menu_usuario(true);
+        j.invoke_sair();
+        assert!(!j.get_menu_usuario(), "sair fecha o menu");
+        entrar(&j, "ana@x.com", NOVA);
+
         // Troca voluntaria pelo menu do usuario no topo.
         clicar(&j, "Menu do usuário");
         clicar(&j, "Trocar senha");

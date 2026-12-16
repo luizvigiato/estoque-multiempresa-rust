@@ -172,7 +172,8 @@ export component AppWindow inherits Window {
 
     // `senha`: troca obrigatoria apos entrar com senha temporaria (sem menu).
     property <bool> autenticacao: tela-atual == Tela.configuracao || tela-atual == Tela.login || tela-atual == Tela.senha;
-    property <bool> menu-usuario;
+    // in-out: `ir_para_login` fecha o menu ao encerrar a sessao.
+    in-out property <bool> menu-usuario;
     property <bool> confirmar-saida;
     property <bool> escuro: Tema.escuro;
 
@@ -674,24 +675,35 @@ export component AppWindow inherits Window {
             border-color: Tema.borda;
             drop-shadow-blur: 16px;
             drop-shadow-color: #00000030;
-            i-acoes := VerticalLayout {
-                padding: 6px;
-                Botao {
-                    texto: @tr("Trocar senha");
-                    estilo: EstiloBotao.fantasma;
-                    clicado => {
+            // Esc fecha o menu: o foco esta num item (o primeiro, ao abrir).
+            FocusScope {
+                key-pressed(e) => {
+                    if e.text == Key.Escape {
                         root.menu-usuario = false;
-                        root.aviso = "";
-                        SenhaUi.dialogo-aberto = true;
+                        return accept;
                     }
+                    reject
                 }
-                Botao {
-                    texto: @tr("Segurança da conta");
-                    estilo: EstiloBotao.fantasma;
-                    clicado => {
-                        root.menu-usuario = false;
-                        root.aviso = "";
-                        DoisFatoresUi.abrir-seguranca();
+                i-acoes := VerticalLayout {
+                    padding: 6px;
+                    Botao {
+                        init => { self.focar(); }
+                        texto: @tr("Trocar senha");
+                        estilo: EstiloBotao.fantasma;
+                        clicado => {
+                            root.menu-usuario = false;
+                            root.aviso = "";
+                            SenhaUi.dialogo-aberto = true;
+                        }
+                    }
+                    Botao {
+                        texto: @tr("Segurança da conta");
+                        estilo: EstiloBotao.fantasma;
+                        clicado => {
+                            root.menu-usuario = false;
+                            root.aviso = "";
+                            DoisFatoresUi.abrir-seguranca();
+                        }
                     }
                 }
             }
