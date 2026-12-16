@@ -1,6 +1,5 @@
 use super::{Tela, sessao::Sessao};
 use dominio::{permissoes::Permissao, relatorios::TipoRelatorio};
-use std::collections::HashSet;
 
 /// Relatorios na ordem da tela (`RelatoriosUi.tipos` guarda o indice aqui).
 pub const TIPOS_RELATORIO: [TipoRelatorio; 7] = [
@@ -13,16 +12,12 @@ pub const TIPOS_RELATORIO: [TipoRelatorio; 7] = [
     TipoRelatorio::Auditoria,
 ];
 
-/// "Todas as filiais" na posicao de estoque: `produto.ver` global ou em mais de uma filial.
+/// "Todas as filiais" na posicao de estoque, como a API: `produto.ver` global ou em alguma filial.
 #[must_use]
 pub fn pode_todas_filiais(s: &Sessao) -> bool {
-    let filiais: HashSet<_> =
-        s.eu.atribuicoes
-            .iter()
-            .filter(|a| a.permissoes.contains(&Permissao::ProdutoVer))
-            .filter_map(|a| a.filial_id)
-            .collect();
-    s.permissoes_globais().contains(&Permissao::ProdutoVer) || filiais.len() > 1
+    s.eu.atribuicoes
+        .iter()
+        .any(|a| a.permissoes.contains(&Permissao::ProdutoVer))
 }
 
 /// Relatorios que a API deixa gerar: `relatorio.ver` efetiva mais a permissao do dado (as
@@ -242,7 +237,7 @@ mod testes {
     fn relatorios_pela_permissao_do_dado() {
         use TipoRelatorio as T;
         let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
-        // Consulta numa filial: sem auditoria (exige global) e sem "todas" (uma filial so).
+        // Consulta numa filial: sem auditoria (exige global); "todas" = as filiais com produto.ver.
         let s = sessao(vec![atrib(Some(a), perfil("Consulta"))], Some(a));
         assert_eq!(
             relatorios_disponiveis(&s),
@@ -255,8 +250,13 @@ mod testes {
                 T::RankingFornecedores
             ]
         );
-        assert!(!pode_todas_filiais(&s));
+        assert!(
+            pode_todas_filiais(&s),
+            "como a API: produto.ver em uma filial basta"
+        );
         assert!(itens_menu(&s).contains(&Tela::Relatorios));
+        let s = sessao(vec![atrib(Some(a), vec![Permissao::RelatorioVer])], Some(a));
+        assert!(!pode_todas_filiais(&s), "sem produto.ver em filial nenhuma");
         // relatorio.ver de outra filial nao vale: sem menu.
         let s = sessao(
             vec![
