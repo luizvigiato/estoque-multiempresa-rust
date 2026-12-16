@@ -874,7 +874,12 @@ async fn paginacao_de_notas(pool: PgPool) {
 async fn campos_unicos_existem(pool: PgPool) {
     for (restricao, _) in api::erro::CAMPOS_UNICOS {
         let existe: bool =
-            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = $1)")
+            // Restricao ou indice unico (ex.: `lower(email)` so cabe em indice).
+            sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = $1) \
+                 OR EXISTS (SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid \
+                            WHERE c.relname = $1 AND i.indisunique)",
+            )
                 .bind(restricao)
                 .fetch_one(&pool)
                 .await
