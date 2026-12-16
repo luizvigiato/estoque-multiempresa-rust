@@ -354,7 +354,14 @@ fn mostrar(j: &AppWindow, t: &Tabela) {
         .iter()
         .map(|l| LinhaRelatorio {
             celulas: modelo(l.iter().map(|c| c.as_str().into()).collect()),
-            rotulo: l.join(", ").into(),
+            rotulo: t
+                .colunas
+                .iter()
+                .zip(l)
+                .map(|(c, v)| format!("{}: {v}", c.rotulo))
+                .collect::<Vec<_>>()
+                .join("; ")
+                .into(),
         })
         .collect();
     let espacos = ESPACO * f32::from(u16::try_from(larguras.len().saturating_sub(1)).unwrap_or(0));

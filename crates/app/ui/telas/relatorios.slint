@@ -17,7 +17,7 @@ export struct ColunaRelatorio {
 
 export struct LinhaRelatorio {
     celulas: [string],
-    rotulo: string, // celulas juntas, para leitor de tela
+    rotulo: string, // "coluna: valor; ...", para leitor de tela
 }
 
 export struct ParRelatorio {
@@ -134,6 +134,7 @@ component ItemRelatorio inherits Rectangle {
     background: ativo ? Tema.primaria-suave : i-toque.has-hover ? Tema.realce : transparent;
     accessible-role: button;
     accessible-label: RelatoriosUi.titulo(tipo);
+    accessible-checked: ativo;
     accessible-action-default => { clicado(); }
 
     i-foco := FocusScope {
@@ -223,6 +224,30 @@ component TabelaRelatorio inherits Rectangle {
         Rectangle {
             vertical-stretch: 1;
 
+            // Setas rolam a previa pelo teclado (as linhas nao recebem foco).
+            i-rolagem := FocusScope {
+                enabled: RelatoriosUi.linhas.length > 0;
+                key-pressed(e) => {
+                    if e.text == Key.LeftArrow {
+                        i-corpo.content-x = min(0px, i-corpo.content-x + 48px);
+                        return accept;
+                    }
+                    if e.text == Key.RightArrow {
+                        i-corpo.content-x = max(i-corpo.visible-width - i-corpo.content-width, i-corpo.content-x - 48px);
+                        return accept;
+                    }
+                    if e.text == Key.UpArrow {
+                        i-corpo.content-y = min(0px, i-corpo.content-y + 36px);
+                        return accept;
+                    }
+                    if e.text == Key.DownArrow {
+                        i-corpo.content-y = max(i-corpo.visible-height - i-corpo.content-height, i-corpo.content-y - 36px);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
             i-corpo := ScrollView {
                 width: 100%;
                 height: 100%;
@@ -257,6 +282,11 @@ component TabelaRelatorio inherits Rectangle {
                         }
                     }
                 }
+            }
+
+            if i-rolagem.has-focus: Rectangle {
+                border-width: 2px;
+                border-color: Tema.primaria;
             }
 
             if RelatoriosUi.linhas.length == 0: VerticalLayout {

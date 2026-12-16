@@ -180,6 +180,12 @@ async fn relatorios_previa_e_exportacao(pool: PgPool) {
         let totais: Vec<_> = r.get_totais().iter().collect();
         assert_eq!(totais.len(), 1);
         assert!(r.get_filtros().contains("Matriz"));
+        // Leitor de tela: "coluna: valor; ..." pelos rotulos da API.
+        let rotulo = r.get_linhas().row_data(0).unwrap().rotulo;
+        assert!(
+            rotulo.contains("Código: ") && rotulo.contains("; "),
+            "{rotulo}"
+        );
 
         // Exportar CSV: nome sugerido pela API, BOM, linha `exportar` na auditoria.
         r.invoke_exportar(0);
