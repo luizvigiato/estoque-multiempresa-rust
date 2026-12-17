@@ -37,7 +37,14 @@ jobs:
           versao=$(cargo pkgid -p app | sed 's/.*[#@]//')
           test "${GITHUB_REF_NAME#v}" = "$versao" || { echo "tag $GITHUB_REF_NAME != versao $versao do crates/app"; exit 1; }
       # Cada SO gera só os formatos dele (.deb/.AppImage, .msi, .dmg); os demais são ignorados.
-      - run: cargo packager --release -p app -o dist
+      # O cargo-packager baixa o AppRun com modo 0744 e o appimagetool recusa (exige 0755):
+      # se falhar, corrige o arquivo em cache e gera de novo.
+      - shell: bash
+        run: |
+          cargo packager --release -p app -o dist || {
+            chmod 755 ~/.cache/.cargo-packager/AppImage/AppRun-* || true
+            cargo packager --release -p app -o dist
+          }
         env:
           # linuxdeploy (AppImage) é ele próprio um AppImage: roda extraído, sem depender de FUSE.
           APPIMAGE_EXTRACT_AND_RUN: 1
